@@ -9,6 +9,7 @@
     <nav class="hidden flex-1 justify-center gap-7 text-sm md:flex">
       <a href="#funciones" class="!text-neutral-600 hover:!text-neutral-900 dark:!text-neutral-400 dark:hover:!text-neutral-100">Funciones</a>
       <a href="#kiosko" class="!text-neutral-600 hover:!text-neutral-900 dark:!text-neutral-400 dark:hover:!text-neutral-100">Kiosko</a>
+      <a href="#app" class="!text-neutral-600 hover:!text-neutral-900 dark:!text-neutral-400 dark:hover:!text-neutral-100">App</a>
       <a href="#precios" class="!text-neutral-600 hover:!text-neutral-900 dark:!text-neutral-400 dark:hover:!text-neutral-100">Precios</a>
       <a href="#preguntas" class="!text-neutral-600 hover:!text-neutral-900 dark:!text-neutral-400 dark:hover:!text-neutral-100">Preguntas</a>
       <a href="#contacto" class="!text-neutral-600 hover:!text-neutral-900 dark:!text-neutral-400 dark:hover:!text-neutral-100">Contacto</a>
@@ -28,6 +29,10 @@
 
 <app-landing-features></app-landing-features>
 
+<app-landing-app></app-landing-app>
+
+<app-landing-testimonials *ngIf="testimonials" [reviews]="testimonials"></app-landing-testimonials>
+
 <app-landing-pricing
   [plans]="plans"
   [plansError]="plansError"
@@ -37,16 +42,14 @@
   (askCustom)="askForCustomPlan()"
 ></app-landing-pricing>
 
+<app-landing-faq></app-landing-faq>
+
 <app-landing-contact
   [employees]="employees"
   [offices]="offices"
   [whatsappUrl]="whatsappUrl"
   [supportEmail]="supportEmail"
 ></app-landing-contact>
-
-<app-landing-testimonials *ngIf="testimonials" [reviews]="testimonials"></app-landing-testimonials>
-
-<app-landing-faq></app-landing-faq>
 
 <section class="px-4 py-24">
   <div class="mx-auto max-w-4xl rounded-3xl bg-neutral-900 px-8 py-16 text-center dark:bg-neutral-100" appReveal="zoom">

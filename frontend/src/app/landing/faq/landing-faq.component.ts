@@ -24,15 +24,19 @@ export class LandingFaqComponent {
     },
     {
       q: '¿Cómo evitan que alguien cheque por otro en el kiosko?',
-      a: 'El kiosko toma una foto en cada checada. Si una credencial se pierde, la regeneras y la anterior deja de funcionar.',
+      a: 'El kiosko puede tomar una foto en cada checada. Si una credencial se pierde, la regeneras y la anterior deja de funcionar.',
     },
     {
       q: '¿Mis datos están separados de otras empresas?',
-      a: 'Sí. Los planes Free y Básico comparten una base aislada por empresa, Plus usa una base exclusiva para clientes Plus, y Premium tiene una base de datos dedicada.',
+      a: 'Sí. La información de cada empresa está aislada de las demás, y en el plan Premium tienes una base de datos dedicada solo para tu empresa.',
     },
     {
-      q: '¿Necesito tarjeta para la prueba?',
-      a: 'No. Registras tu empresa, confirmas tu correo y empiezas tu periodo de prueba.',
+      q: '¿Necesito tarjeta para empezar?',
+      a: 'Para el plan Free, no: registras tu empresa, confirmas tu correo y listo. Los planes de pago incluyen días de prueba gratis y piden una tarjeta al iniciarlos; el primer cobro llega un día antes de que termine la prueba.',
+    },
+    {
+      q: '¿El plan Free tiene anuncios?',
+      a: 'Sí, la app de los empleados muestra anuncios en el plan Free. Tú y tus administradores no los ven, y los planes de pago no tienen anuncios.',
     },
   ];
 

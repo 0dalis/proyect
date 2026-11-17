@@ -1,0 +1,38 @@
+<section id="app" class="scroll-mt-20 px-4 py-24">
+  <div class="mx-auto grid max-w-6xl items-center gap-12 lg:grid-cols-2">
+    <div appReveal="left">
+      <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">App móvil</span>
+      <h2 class="mt-5 text-4xl font-semibold tracking-tight">Checan desde su celular. <span class="text-blue-600">Sin checadores.</span></h2>
+      <p class="mt-4 text-lg leading-relaxed text-neutral-500 dark:text-neutral-400">
+        Tus empleados registran su entrada desde la obra, la oficina o en home office. Solo necesitan la app y su PIN, y
+        listo.
+      </p>
+      <p class="mt-3 text-sm text-neutral-500 dark:text-neutral-400">
+        <i class="bi bi-tablet" aria-hidden="true"></i>
+        ¿Prefieren no usar su celular? Activa el <a href="#kiosko">modo kiosko</a> en una tablet o computadora y checan ahí
+        con su credencial QR o su PIN.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-2">
+        <span *ngFor="let m of appModules" class="rounded-full bg-neutral-100 px-3 py-1 text-xs text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ m }}</span>
+      </div>
+      <div class="mt-8 flex flex-wrap items-center gap-4">
+        <a [href]="playStoreUrl" target="_blank" rel="noopener" class="btn btn-primary !rounded-full !px-6 !py-3 !text-base">
+          <i class="bi bi-google-play" aria-hidden="true"></i> Disponible en Google Play
+        </a>
+        <span class="inline-flex items-center gap-2 text-sm text-neutral-500">
+          <i class="bi bi-apple" aria-hidden="true"></i> iOS próximamente
+        </span>
+      </div>
+    </div>
+
+    <!-- Imágenes de la sección: frontend/public/landing/ -->
+    <div class="relative mx-auto w-full max-w-sm" appReveal="right">
+      <img src="landing/app-obrero.jpg" alt="Trabajador en obra checando su asistencia desde el celular"
+           width="1280" height="1920" loading="lazy"
+           class="aspect-[4/5] w-full rounded-3xl object-cover shadow-xl" />
+      <img src="landing/app-arquitecta.jpg" alt="Arquitecta en su escritorio usando la app en el celular"
+           width="1920" height="1280" loading="lazy"
+           class="absolute -bottom-8 -left-4 w-3/5 rounded-2xl border-4 border-white object-cover shadow-xl sm:-left-16 dark:border-neutral-900" />
+    </div>
+  </div>
+</section>

@@ -5,6 +5,7 @@ import { Plan, Testimonials } from '../models';
 import { AuthService } from '../services/auth.service';
 import { PublicoService } from '../services/publico.service';
 import { ThemeToggleComponent } from '../content/shippets/theme-toggle/theme-toggle.component';
+import { LandingAppComponent } from './app/landing-app.component';
 import { LandingContactComponent } from './contact/landing-contact.component';
 import { LandingFaqComponent } from './faq/landing-faq.component';
 import { LandingFeaturesComponent } from './features/landing-features.component';
@@ -31,6 +32,7 @@ import { LandingTestimonialsComponent } from './testimonials/landing-testimonial
     LandingTestimonialsComponent,
     LandingFaqComponent,
     LandingContactComponent,
+    LandingAppComponent,
   ],
   templateUrl: './landing.component.html',
   styleUrl: './ios-palette.css',

@@ -48,7 +48,7 @@ export class LandingFeaturesComponent {
     },
     {
       icon: 'cash-coin',
-      title: 'Pre-nómina y bonos',
+      title: 'Pre-nómina y bonos (Plus y Premium)',
       text: 'Bonos de puntualidad y asistencia con reglas que tú configuras, como "menos de 3 retardos".',
     },
   ];
