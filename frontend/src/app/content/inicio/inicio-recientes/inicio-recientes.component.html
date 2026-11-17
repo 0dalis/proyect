@@ -1,0 +1,47 @@
+<div class="grid gap-5 lg:grid-cols-2">
+  <section class="card">
+    <div class="mb-2 flex items-center">
+      <h3 class="flex-1 text-base">Últimas checadas</h3>
+      <a routerLink="/panel/asistencia" class="text-sm">Ver todas</a>
+    </div>
+    <div
+      *ngFor="let record of records"
+      class="flex items-center gap-3 border-b border-neutral-100 py-2.5 last:border-0 dark:border-neutral-800"
+    >
+      <div class="min-w-0 flex-1">
+        <div class="truncate text-sm font-semibold">
+          {{ record.employee?.first_name }} {{ record.employee?.last_name }}
+        </div>
+        <div class="text-xs text-neutral-500">
+          {{ record.type === 'check_in' ? 'Entrada' : 'Salida' }} · {{ channels[record.channel] }}
+        </div>
+      </div>
+      <span class="text-sm text-neutral-600 tabular-nums dark:text-neutral-400">{{
+        record.recorded_at | tzDate: 'time' : record.office?.timezone
+      }}</span>
+      <span class="badge" [class]="record.status">{{ labels[record.status] }}</span>
+    </div>
+    <p *ngIf="!records.length" class="py-6 text-center text-sm text-neutral-500">Aún no hay checadas hoy.</p>
+  </section>
+
+  <section class="card">
+    <div class="mb-2 flex items-center">
+      <h3 class="flex-1 text-base">{{ seesTeam ? 'Solicitudes por revisar' : 'Mis solicitudes' }}</h3>
+      <a routerLink="/panel/solicitudes" class="text-sm">Ver todas</a>
+    </div>
+    <div
+      *ngFor="let request of requests"
+      class="flex items-center gap-3 border-b border-neutral-100 py-2.5 last:border-0 dark:border-neutral-800"
+    >
+      <div class="min-w-0 flex-1">
+        <div class="truncate text-sm font-semibold">
+          {{ request.employee?.first_name }} {{ request.employee?.last_name }}
+        </div>
+        <div class="truncate text-xs text-neutral-500">{{ request.reason }}</div>
+      </div>
+      <span class="text-xs text-neutral-500">{{ request.starts_on | date: 'd MMM' }}</span>
+      <span class="badge" [class]="request.status">{{ labels[request.status] }}</span>
+    </div>
+    <p *ngIf="!requests.length" class="py-6 text-center text-sm text-neutral-500">Nada pendiente por ahora.</p>
+  </section>
+</div>

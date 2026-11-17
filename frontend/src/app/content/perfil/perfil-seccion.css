@@ -1,0 +1,6 @@
+/* Común a las secciones de Mi perfil: tarjetas apiladas con el mismo espacio */
+:host {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+}

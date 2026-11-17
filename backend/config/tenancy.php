@@ -12,6 +12,21 @@ return [
 
     'migrations_path' => 'database/migrations/tenant',
 
+    /*
+    | Las empresas que suben a Premium pasan a su base dedicada en una ventana
+    | programada (companies:move-to-dedicated), no en el momento del cambio.
+    | Día: 0 = domingo ... 6 = sábado. Hora en la zona indicada.
+    */
+    'move_window' => [
+        'day' => (int) env('TENANT_MOVE_DAY', 6),
+        'time' => env('TENANT_MOVE_TIME', '02:00'),
+        'timezone' => env('TENANT_MOVE_TIMEZONE', 'America/Mexico_City'),
+    ],
+
+    // Segundos de espera tras marcar "migrando", para que terminen las
+    // peticiones que ya estaban en curso antes de empezar a copiar.
+    'move_grace_seconds' => (int) env('TENANT_MOVE_GRACE_SECONDS', 5),
+
     // Checadas repetidas dentro de este lapso se ignoran
     'duplicate_punch_minutes' => 5,
 

@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\RegisterAttendance;
 use App\Enums\AttendanceChannel;
 use App\Enums\AttendanceType;
 use App\Enums\Role;
@@ -12,8 +11,6 @@ use App\Models\Employee;
 use App\Models\Holiday;
 use App\Models\Office;
 use App\Models\Shift;
-use App\Support\MexicanHolidays;
-use App\Support\VacationBalance;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -43,11 +40,11 @@ class HoursHolidaysAndPayrollPeriodsTest extends TestCase
         ]);
     }
 
-    private function punch(Employee $employee, string $time, string $timezone = 'America/Mexico_City'): AttendanceRecord
+    private function punch(Employee $employee, string $time, string $timezone = 'America/Mexico_City', AttendanceChannel $channel = AttendanceChannel::KioskPin): AttendanceRecord
     {
         app(TenantManager::class)->connect($this->company);
 
-        return app(RegisterAttendance::class)->handle($employee->refresh(), AttendanceChannel::KioskPin, [], Carbon::parse($time, $timezone));
+        return $this->registerAttendance($employee->refresh(), $channel, [], Carbon::parse($time, $timezone));
     }
 
     public function test_the_database_session_stores_utc(): void
@@ -116,13 +113,15 @@ class HoursHolidaysAndPayrollPeriodsTest extends TestCase
 
     public function test_official_holidays_are_loaded_and_not_counted_as_absences(): void
     {
-        $this->assertArrayHasKey('2026-09-16', MexicanHolidays::forYear(2026));
-        $this->assertArrayHasKey('2026-02-02', MexicanHolidays::forYear(2026));
-        $this->assertArrayHasKey('2030-10-01', MexicanHolidays::forYear(2030));
+        // MexicanHolidays::forYear ya no existe: el cálculo vive en holidayController@loadOfficial
+        $dates = fn ($response) => collect($response->json('holidays'))->map(fn ($h) => substr($h['date'], 0, 10))->all();
 
         $owner = $this->ownerOf($this->company);
-        $this->as($owner)->postJson('/api/holidays/official', ['year' => 2026])->assertOk()->assertJsonPath('added', 7);
+        $first = $this->as($owner)->postJson('/api/holidays/official', ['year' => 2026])->assertOk()->assertJsonPath('added', 7);
+        $this->assertContains('2026-09-16', $dates($first));
+        $this->assertContains('2026-02-02', $dates($first));
         $this->as($owner)->postJson('/api/holidays/official', ['year' => 2026])->assertOk()->assertJsonPath('added', 0);
+        $this->assertContains('2030-10-01', $dates($this->as($owner)->postJson('/api/holidays/official', ['year' => 2030])->assertOk()));
 
         $this->travelTo(Carbon::parse('2026-09-19 12:00', 'America/Mexico_City'));
         // Semana del 14 al 18; el miércoles 16 es festivo y no vino
@@ -142,8 +141,9 @@ class HoursHolidaysAndPayrollPeriodsTest extends TestCase
         app(TenantManager::class)->connect($this->company);
         Holiday::query()->create(['date' => '2026-09-16', 'name' => 'Independencia', 'is_official' => true]);
         $this->travelTo(Carbon::parse('2026-09-17 12:00', 'America/Mexico_City'));
-        $this->punch($this->employee, '2026-09-16 09:00');
-        $this->punch($this->employee, '2026-09-16 18:00');
+        // En festivo el kiosko/app no aceptan checadas: RH lo registra a mano
+        $this->punch($this->employee, '2026-09-16 09:00', channel: AttendanceChannel::Manual);
+        $this->punch($this->employee, '2026-09-16 18:00', channel: AttendanceChannel::Manual);
 
         $row = $this->as($this->ownerOf($this->company))->getJson('/api/payroll?from=2026-09-16&to=2026-09-16')->json('rows.0');
 
@@ -153,12 +153,12 @@ class HoursHolidaysAndPayrollPeriodsTest extends TestCase
 
     public function test_vacation_days_follow_the_lft_table(): void
     {
-        $this->assertSame(0, VacationBalance::daysFor(0));
-        $this->assertSame(12, VacationBalance::daysFor(1));
-        $this->assertSame(20, VacationBalance::daysFor(5));
-        $this->assertSame(22, VacationBalance::daysFor(10));
-        $this->assertSame(24, VacationBalance::daysFor(11));
-        $this->assertSame(32, VacationBalance::daysFor(31));
+        $this->assertSame(0, $this->vacationDaysFor(0));
+        $this->assertSame(12, $this->vacationDaysFor(1));
+        $this->assertSame(20, $this->vacationDaysFor(5));
+        $this->assertSame(22, $this->vacationDaysFor(10));
+        $this->assertSame(24, $this->vacationDaysFor(11));
+        $this->assertSame(32, $this->vacationDaysFor(31));
     }
 
     public function test_employees_can_only_request_the_vacation_days_they_have(): void

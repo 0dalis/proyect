@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+/* Tipografía de lectura para los documentos (el contenido viene de los hijos) */
+.legal ::ng-deep {
+  color: var(--color-neutral-700);
+  line-height: 1.7;
+}
+
+.legal ::ng-deep h1 { margin-bottom: 0.25rem; font-size: 1.75rem; }
+.legal ::ng-deep h2 { margin: 2rem 0 0.5rem; font-size: 1.15rem; }
+.legal ::ng-deep h3 { margin: 1.25rem 0 0.25rem; font-size: 1rem; }
+.legal ::ng-deep p,
+.legal ::ng-deep ul,
+.legal ::ng-deep table { margin-bottom: 0.9rem; }
+.legal ::ng-deep ul { padding-left: 1.25rem; list-style: disc; }
+.legal ::ng-deep li { margin-bottom: 0.3rem; }
+.legal ::ng-deep strong { color: var(--color-neutral-900); }
+.legal ::ng-deep .meta { margin-bottom: 1.5rem; color: var(--color-neutral-500); font-size: 0.85rem; }
+.legal ::ng-deep .callout {
+  margin: 1.25rem 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-blue-200);
+  border-radius: 0.75rem;
+  background: var(--color-blue-50);
+  color: var(--color-neutral-900);
+}
+.legal ::ng-deep table { width: 100%; font-size: 0.875rem; }
+
+/* Modo oscuro */
+:host-context(.dark) .legal ::ng-deep { color: var(--color-neutral-300); }
+:host-context(.dark) .legal ::ng-deep strong { color: var(--color-neutral-100); }
+:host-context(.dark) .legal ::ng-deep .meta { color: var(--color-neutral-400); }
+:host-context(.dark) .legal ::ng-deep .callout { border-color: var(--color-blue-900); background: var(--color-blue-950); color: var(--color-neutral-100); }

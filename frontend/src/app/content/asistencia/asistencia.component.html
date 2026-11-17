@@ -1,0 +1,155 @@
+<app-page-header
+  heading="Asistencia"
+  description="Checadas de app, kiosko y registros manuales. Toca una fila para ver dónde se registró."
+>
+  <button *ngIf="canManage" type="button" class="btn btn-primary" (click)="openManualModal()">
+    <i class="bi bi-plus-lg"></i> Registro manual
+  </button>
+</app-page-header>
+
+<!-- Filtros -->
+<div class="card mb-4 flex flex-wrap items-center gap-3 !p-3">
+  <label class="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400">
+    Desde <input type="date" class="field !w-auto !py-1" [(ngModel)]="from" (change)="loadRecords()" />
+  </label>
+  <label class="flex items-center gap-2 text-sm text-neutral-600 dark:text-neutral-400">
+    Hasta <input type="date" class="field !w-auto !py-1" [(ngModel)]="to" (change)="loadRecords()" />
+  </label>
+  <select class="field !w-auto !py-1" aria-label="Estado" [(ngModel)]="status" (change)="loadRecords()">
+    <option value="">Todos los estados</option>
+    <option value="on_time">A tiempo</option>
+    <option value="late">Retardos</option>
+    <option value="absent">Faltas</option>
+    <option value="early_leave">Salidas anticipadas</option>
+  </select>
+  <label *ngIf="myEmployeeId && auth.user?.role !== 'employee'" class="flex items-center gap-2 text-sm">
+    <input type="checkbox" [(ngModel)]="onlyMine" (change)="loadRecords()" /> Solo mis checadas
+  </label>
+</div>
+
+<app-skeleton *ngIf="loading" type="table" [rows]="8" [columns]="6"></app-skeleton>
+
+<div *ngIf="!loading" class="card overflow-x-auto !p-0">
+  <table>
+    <thead>
+      <tr>
+        <th class="pl-5">Empleado</th>
+        <th>Jornada</th>
+        <th>Movimiento</th>
+        <th>Hora</th>
+        <th>Estado</th>
+        <th>Canal</th>
+        <th>Ubicación</th>
+        <th *ngIf="canManage" class="pr-5"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr
+        *ngFor="let record of records"
+        class="cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/50"
+        (click)="selected = record"
+      >
+        <td class="pl-5 font-semibold">{{ record.employee?.first_name }} {{ record.employee?.last_name }}</td>
+        <td class="text-sm text-neutral-600 dark:text-neutral-400">{{ record.work_date | date: 'EEE d MMM' }}</td>
+        <td>{{ record.type === 'check_in' ? 'Entrada' : 'Salida' }}</td>
+        <td class="tabular-nums" [title]="record.office?.timezone ?? ''">
+          {{ record.recorded_at | tzDate: 'time' : record.office?.timezone }}
+          <span *ngIf="record.overtime_minutes" class="block text-xs text-blue-600">
+            +{{ hours(record.overtime_minutes) }} extra
+          </span>
+        </td>
+        <td>
+          <span class="badge" [class]="'badge ' + record.status">{{ labels[record.status] }}</span>
+          <span *ngIf="record.minutes_late" class="text-xs text-neutral-500"> {{ record.minutes_late }} min</span>
+          <span *ngIf="record.is_justified" class="badge ml-1">Justificado</span>
+        </td>
+        <td class="text-sm text-neutral-600 dark:text-neutral-400">{{ channels[record.channel] }}</td>
+        <td class="text-sm">
+          <span *ngIf="record.geofence_skipped" class="badge">Home office</span>
+          <ng-container *ngIf="!record.geofence_skipped">
+            <span *ngIf="record.distance_meters !== null">a {{ record.distance_meters | number: '1.0-0' }} m</span>
+            <span *ngIf="record.distance_meters === null" class="text-neutral-400">—</span>
+          </ng-container>
+        </td>
+        <td *ngIf="canManage" class="pr-5 text-right" (click)="$event.stopPropagation()">
+          <button
+            *ngIf="record.status !== 'on_time'"
+            type="button"
+            class="btn px-2.5 py-1 text-xs"
+            (click)="toggleJustified(record)"
+          >
+            {{ record.is_justified ? 'Quitar justificación' : 'Justificar' }}
+          </button>
+        </td>
+      </tr>
+      <tr *ngIf="!records.length">
+        <td colspan="8" class="py-10 text-center text-neutral-500">No hay checadas en este periodo.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Dónde se registró -->
+<app-modal
+  *ngIf="selected as record"
+  heading="{{ record.employee?.first_name }} {{ record.employee?.last_name }}"
+  size="lg"
+  (closed)="selected = null"
+>
+  <p class="mb-3 text-sm text-neutral-500">
+    {{ record.type === 'check_in' ? 'Entrada' : 'Salida' }} ·
+    {{ record.recorded_at | tzDate: 'datetime' : record.office?.timezone }} (hora de {{ record.office?.name }}) ·
+    {{ channels[record.channel] }}
+    <ng-container *ngIf="record.accuracy_meters">
+      · precisión GPS ±{{ record.accuracy_meters | number: '1.0-0' }} m
+    </ng-container>
+  </p>
+  <div *ngIf="record.latitude !== null && record.office?.latitude; else sinCoordenadas" class="h-80">
+    <app-geofence-map
+      class="block h-full"
+      [latitude]="record.office!.latitude"
+      [longitude]="record.office!.longitude"
+      [radius]="record.office!.geofence_radius"
+      [marker]="{ latitude: record.latitude!, longitude: record.longitude!, label: 'Checó aquí' }"
+    ></app-geofence-map>
+  </div>
+  <ng-template #sinCoordenadas>
+    <p class="py-6 text-center text-neutral-500">Checada sin coordenadas (kiosko, registro manual o sin GPS).</p>
+  </ng-template>
+  <div modal-footer>
+    <button class="btn" type="button" (click)="selected = null">Cerrar</button>
+  </div>
+</app-modal>
+
+<!-- Registro manual -->
+<app-modal *ngIf="isManualModalOpen" heading="Registro manual" (closed)="closeManualModal()">
+  <p class="mb-4 text-sm text-neutral-500">
+    Para cuando alguien olvidó checar o falló el kiosko. Se aplican las reglas de su turno; si ya tiene entrada ese
+    día, se registra como salida.
+  </p>
+  <form [formGroup]="manualForm" id="manual-form" class="grid gap-3" (ngSubmit)="saveManual()">
+    <div>
+      <label class="label" for="m-employee">Empleado</label>
+      <select id="m-employee" class="field" formControlName="employee_id" [class.invalid]="isFieldInvalid('employee_id')">
+        <option *ngFor="let employee of employees" [ngValue]="employee.id">
+          {{ employee.first_name }} {{ employee.last_name }} · {{ employee.employee_code }}
+        </option>
+      </select>
+      <p *ngIf="isFieldInvalid('employee_id')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('employee_id') }}</p>
+    </div>
+    <div>
+      <label class="label" for="m-date">Fecha y hora (de la oficina del empleado)</label>
+      <input id="m-date" type="datetime-local" class="field" formControlName="recorded_at" [class.invalid]="isFieldInvalid('recorded_at')" />
+      <p *ngIf="isFieldInvalid('recorded_at')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('recorded_at') }}</p>
+    </div>
+    <div>
+      <label class="label" for="m-reason">Motivo{{ auth.isOwner() ? ' (opcional)' : '' }}</label>
+      <input id="m-reason" type="text" maxlength="300" class="field" formControlName="reason" placeholder="Ej. olvidó checar, falla del kiosko" [class.invalid]="isFieldInvalid('reason')" />
+      <p *ngIf="isFieldInvalid('reason')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('reason') }}</p>
+    </div>
+  </form>
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closeManualModal()">Cancelar</button>
+    <button class="btn btn-primary" type="submit" form="manual-form" [disabled]="manualForm.invalid">Registrar</button>
+  </div>
+</app-modal>

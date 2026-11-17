@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\RegisterAttendance;
 use App\Enums\AttendanceChannel;
 use App\Enums\Role;
 use App\Models\Area;
@@ -65,6 +64,7 @@ class RoutePermissionsTest extends TestCase
             // nomina.php
             'pre-nómina' => ['GET', 'payroll?from=2026-09-01&to=2026-09-15', self::ADMINS],
             'reglas de bonos' => ['GET', 'bonus-rules', self::ADMINS],
+            'mis bonos' => ['GET', 'me/bonus-progress', self::ALL],
             // organizacion.php
             'oficinas' => ['GET', 'offices', self::ADMINS],
             'crear turno' => ['POST', 'shifts', self::ADMINS],
@@ -88,7 +88,6 @@ class RoutePermissionsTest extends TestCase
             // inicio.php y sesion.php
             'tablero' => ['GET', 'dashboard', self::ALL],
             'mi perfil' => ['GET', 'me', self::ALL],
-            'mantener sesión' => ['GET', 'session/ping', self::ALL],
             'mi foto' => ['GET', 'me/avatar', self::ALL],
             'subir mi foto' => ['POST', 'me/avatar', self::ALL],
             'quitar mi foto' => ['DELETE', 'me/avatar', self::ALL],
@@ -118,7 +117,7 @@ class RoutePermissionsTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-09-28 09:25', 'America/Mexico_City'));
         app(TenantManager::class)->connect($company);
-        $record = app(RegisterAttendance::class)->handle($target->refresh(), AttendanceChannel::KioskPin);
+        $record = $this->registerAttendance($target->refresh(), AttendanceChannel::KioskPin);
         $request = EmployeeRequest::query()->create([
             'employee_id' => $target->id, 'type' => 'justification', 'starts_on' => '2026-09-28', 'reason' => 'Tráfico',
         ]);

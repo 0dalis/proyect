@@ -44,4 +44,10 @@ return [
         'min_score' => (float) env('RECAPTCHA_MIN_SCORE', 0.5),
     ],
 
+    // Push de la app móvil (FCM HTTP v1): ruta al JSON de la cuenta de servicio
+    // de Firebase. Sin él no se envían push; la campana de la app sigue igual.
+    'firebase' => [
+        'credentials' => env('FIREBASE_CREDENTIALS'),
+    ],
+
 ];

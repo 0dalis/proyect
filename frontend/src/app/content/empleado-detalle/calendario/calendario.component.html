@@ -1,0 +1,66 @@
+<section class="card">
+  <div class="cal-card" #calendarCard>
+    <div class="mb-4 flex items-center gap-2.5">
+      <span class="grid size-8 place-items-center rounded-lg bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900">
+        <i class="bi bi-calendar3"></i>
+      </span>
+      <h2 class="flex-1 text-base">Calendario de asistencia</h2>
+      <div class="flex items-center gap-1.5">
+        <button type="button" class="cal-nav btn px-2 py-1 text-xs" aria-label="Mes anterior" [disabled]="!canGoPrev" (click)="move(-1)">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <span class="min-w-33 text-center text-sm font-semibold capitalize">{{ label }}</span>
+        <button type="button" class="cal-nav btn px-2 py-1 text-xs" aria-label="Mes siguiente" [disabled]="!canGoNext" (click)="move(1)">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="cal-weekdays">
+      <span *ngFor="let day of weekdays">{{ day }}</span>
+    </div>
+
+    <app-skeleton *ngIf="loading" type="lines" [rows]="6"></app-skeleton>
+
+    <div *ngIf="!loading" class="cal-grid">
+      <ng-container *ngFor="let day of cells; let i = index">
+        <button
+          *ngIf="day; else emptyCell"
+          type="button"
+          class="cal-day"
+          [attr.data-tone]="tone(day)"
+          [class.is-today]="day.date === today"
+          [title]="title(day)"
+          [attr.aria-label]="dayNumber(day) + ': ' + title(day)"
+          [disabled]="!isOpenable(day)"
+          [style.animation-delay.ms]="i * 12"
+          (click)="selected = day"
+        >
+          <span class="cal-day__num">{{ dayNumber(day) }}</span>
+          <span class="cal-day__badge" [class.cal-day__badge--empty]="!icon(day)">
+            <i *ngIf="icon(day) as iconClass" class="bi" [class]="'bi ' + iconClass" aria-hidden="true"></i>
+          </span>
+        </button>
+        <ng-template #emptyCell><div class="cal-day cal-day--empty"></div></ng-template>
+      </ng-container>
+    </div>
+
+    <ul class="cal-legend">
+      <li *ngFor="let item of legend" class="cal-legend__pill">
+        <span class="cal-dot" [attr.data-tone]="item.tone"></span>
+        {{ item.label }}
+      </li>
+      <li class="cal-legend__today"><span class="cal-dot cal-dot--today"></span> Hoy</li>
+    </ul>
+  </div>
+</section>
+
+<app-dia-detalle
+  *ngIf="selected"
+  [day]="selected"
+  [employeeId]="employee.id"
+  [canManage]="canManage"
+  [isOwner]="isOwner"
+  (changed)="onDayChanged()"
+  (closed)="selected = null"
+></app-dia-detalle>

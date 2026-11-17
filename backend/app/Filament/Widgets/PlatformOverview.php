@@ -4,7 +4,6 @@ namespace App\Filament\Widgets;
 
 use App\Enums\CompanyStatus;
 use App\Models\Plan;
-use App\Support\PlatformMetrics;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Carbon;
 
@@ -28,16 +27,16 @@ class PlatformOverview extends Widget
 
     protected function getViewData(): array
     {
-        $metrics = app(PlatformMetrics::class);
-        $status = $metrics->companiesByStatus();
-        $users = $metrics->userTotals();
-        $tenant = $metrics->tenantTotals();
-        $organization = $metrics->organizationTotals();
-        $revenue = $metrics->revenueByPlan();
-        $companiesGrowth = $metrics->registrationsByMonth();
-        $usersGrowth = $metrics->usersByMonth();
-        $punches = $metrics->punchesByDay(14);
-        $byPlan = $metrics->companiesByPlan();
+        $metrics = new class { use \App\Traits\functions; };
+        $status = $metrics->platformMetricsCompaniesByStatus();
+        $users = $metrics->platformMetricsUserTotals();
+        $tenant = $metrics->platformMetricsTenantTotals();
+        $organization = $metrics->platformMetricsOrganizationTotals();
+        $revenue = $metrics->platformMetricsRevenueByPlan();
+        $companiesGrowth = $metrics->platformMetricsRegistrationsByMonth();
+        $usersGrowth = $metrics->platformMetricsUsersByMonth();
+        $punches = $metrics->platformMetricsPunchesByDay(14);
+        $byPlan = $metrics->platformMetricsCompaniesByPlan();
         $inactive = $status[CompanyStatus::Suspended->value] + $status[CompanyStatus::Cancelled->value] + $status[CompanyStatus::DeletionPending->value];
 
         return [
@@ -53,10 +52,10 @@ class PlatformOverview extends Widget
                 ['label' => 'Áreas', 'value' => $organization['areas'], 'icon' => 'bi-diagram-3', 'tone' => 'purple',
                     'muted' => $users['with_app'].' con app'],
             ],
-            'subscriptions' => $metrics->subscriptionBuckets(),
-            'revenueTotal' => $metrics->monthlyRevenue(),
-            'revenueAtRisk' => $metrics->revenueAtRisk(),
-            'trialPipeline' => $metrics->trialPipeline(),
+            'subscriptions' => $metrics->platformMetricsSubscriptionBuckets(),
+            'revenueTotal' => $metrics->platformMetricsMonthlyRevenue(),
+            'revenueAtRisk' => $metrics->platformMetricsRevenueAtRisk(),
+            'trialPipeline' => $metrics->platformMetricsTrialPipeline(),
             // Pastel: ingreso por plan (solo los planes que generan ingreso)
             'revenueChart' => [
                 'type' => 'pie',
@@ -98,7 +97,7 @@ class PlatformOverview extends Widget
             ],
             'growthChart' => [
                 'type' => 'line',
-                'labels' => array_map(PlatformMetrics::monthLabel(...), array_keys($companiesGrowth)),
+                'labels' => array_map($metrics->platformMetricsMonthLabel(...), array_keys($companiesGrowth)),
                 'series' => [
                     ['label' => 'Empresas', 'data' => array_values($companiesGrowth), 'color' => '#6366f1'],
                     ['label' => 'Usuarios', 'data' => array_values($usersGrowth), 'color' => '#10b981'],
@@ -116,7 +115,7 @@ class PlatformOverview extends Widget
                 'tier' => $plan->database_tier->label(),
                 'count' => $byPlan[$plan->name] ?? 0,
             ]),
-            'companies' => $metrics->companyDetails(),
+            'companies' => $metrics->platformMetricsCompanyDetails(),
             'companiesTotal' => array_sum($status),
         ];
     }

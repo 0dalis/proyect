@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Actions\ActivateCompany;
+use App\Traits\functions;
 use App\Models\Plan;
 use App\Models\SuperAdmin;
 use App\Models\SystemSetting;
@@ -16,7 +16,7 @@ class PlatformSeeder extends Seeder
     public function run(): void
     {
         SystemSetting::put('trial_days', 14);
-        ActivateCompany::ensurePermissionsExist();
+        (new class { use functions; })->ensurePermissionsExist();
 
         SuperAdmin::query()->updateOrCreate(
             ['email' => 'superadmin@asistcontrol.test'],

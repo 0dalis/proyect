@@ -1,0 +1,173 @@
+/*
+ * Modal de turno con estilo iOS (paleta de src/styles.css):
+ * secciones agrupadas como en Ajustes, días como pastillas, atajos como chips
+ * y una línea de tiempo verde / naranja / rojo suave para a tiempo, retardo y falta.
+ */
+
+/* Título de sección: gris, pequeño y en mayúsculas, como las listas agrupadas de iOS */
+.group-title {
+  margin: 0 0 0.375rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-neutral-500);
+}
+
+/* Tarjeta de la sección */
+.group {
+  border-radius: 1rem;
+  background: var(--color-neutral-50);
+  padding: 1rem;
+}
+:host-context(.dark) .group {
+  background: color-mix(in srgb, var(--color-neutral-800) 60%, transparent);
+}
+
+/* Día: pastilla redonda; activa en azul iOS */
+.day-pill {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-neutral-200);
+  background: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-neutral-600);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    transform 0.1s;
+}
+.day-pill:active {
+  transform: scale(0.94);
+}
+.day-pill--on {
+  border-color: var(--color-blue-500);
+  background: var(--color-blue-500);
+  color: #fff;
+}
+.day-pill:focus-visible,
+.chip:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-blue-500) 50%, transparent);
+  outline-offset: 2px;
+}
+:host-context(.dark) .day-pill:not(.day-pill--on) {
+  border-color: var(--color-neutral-700);
+  background: var(--color-neutral-900);
+  color: var(--color-neutral-300);
+}
+
+/* Atajos (Lun–Vie, Todos, Agregar día): chips tintados de azul */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-blue-600);
+  background: color-mix(in srgb, var(--color-blue-500) 12%, transparent);
+  cursor: pointer;
+}
+.chip:hover {
+  background: color-mix(in srgb, var(--color-blue-500) 18%, transparent);
+}
+.chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+:host-context(.dark) .chip {
+  color: var(--color-blue-400);
+}
+
+/* Etiqueta "Nocturno" */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-weight: 600;
+}
+.pill--indigo {
+  color: var(--color-indigo-600);
+  background: color-mix(in srgb, var(--color-indigo-500) 12%, transparent);
+}
+:host-context(.dark) .pill--indigo {
+  color: var(--color-indigo-400);
+}
+
+/* Fila de horario especial */
+.special-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.5rem;
+}
+:host-context(.dark) .special-row {
+  background: var(--color-neutral-900);
+}
+
+/* Valor grande del deslizador (15 min) */
+.slider-value {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Línea de tiempo: a tiempo → retardo → falta */
+.timeline {
+  display: flex;
+  height: 0.625rem;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 9999px;
+}
+.timeline__seg {
+  min-width: 2px;
+  transition: width 0.2s ease;
+}
+.timeline__seg--on {
+  background: var(--color-green-500);
+}
+.timeline__seg--late {
+  background: var(--color-amber-500);
+}
+.timeline__seg--absent {
+  background: var(--color-red-500);
+}
+
+/* Puntos de la leyenda */
+.dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.125rem;
+  border-radius: 9999px;
+  vertical-align: middle;
+}
+.dot--on {
+  background: var(--color-green-500);
+}
+.dot--late {
+  background: var(--color-amber-500);
+}
+.dot--absent {
+  background: var(--color-red-500);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-pill,
+  .timeline__seg {
+    transition: none;
+  }
+}

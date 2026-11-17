@@ -1,0 +1,130 @@
+<app-page-header heading="Configuración de la empresa" description="Solo el dueño puede cambiar esta configuración."></app-page-header>
+
+<div class="grid max-w-[640px] gap-5">
+  <!-- Código de empresa (lo usan los empleados para entrar a la app) -->
+  <div class="card flex flex-wrap items-center gap-4">
+    <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-xl text-blue-700 dark:bg-blue-950 dark:text-blue-400">
+      <i class="bi bi-building-lock" aria-hidden="true"></i>
+    </span>
+    <div class="flex-1">
+      <div class="text-xs text-neutral-500">Código de empresa</div>
+      <div class="font-mono text-2xl font-bold tracking-widest">{{ code }}</div>
+      <p class="text-xs text-neutral-500">
+        Tus empleados entran a la app con su correo, este código y su contraseña. Se incluye en el correo que reciben al activarles la
+        app.
+      </p>
+    </div>
+    <button class="btn px-2.5 py-1 text-xs" type="button" (click)="copyCode()">
+      <i class="bi bi-clipboard" aria-hidden="true"></i> Copiar
+    </button>
+  </div>
+
+  <div
+    *ngIf="!auth.isOwner(); else ajustes"
+    class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200"
+  >
+    Pide al dueño de la empresa que haga estos cambios.
+  </div>
+
+  <ng-template #ajustes>
+    <div class="card">
+      <app-image-upload
+        [photoUrl]="auth.user?.company?.logo_url ?? null"
+        [initials]="companyInitial"
+        [busy]="uploadingLogo"
+        label="Logotipo de la empresa"
+        hint="Ocupa el lugar de la letra en la marca del menú lateral. JPG, PNG o WebP · máximo 2 MB"
+        (upload)="uploadLogo($event)"
+        (removed)="removeLogo()"
+      ></app-image-upload>
+    </div>
+
+    <form class="card grid gap-4" [formGroup]="settingsForm" (ngSubmit)="saveSettings()">
+      <div>
+        <label class="label" for="company-name">Nombre de la empresa</label>
+        <input id="company-name" class="field" formControlName="name" [class.invalid]="isFieldInvalid('name')" />
+        <p *ngIf="isFieldInvalid('name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('name') }}</p>
+      </div>
+
+      <div>
+        <label class="label" for="brand-color">Color de la app móvil</label>
+        <div class="flex items-center gap-3">
+          <input
+            id="brand-color"
+            type="color"
+            class="h-10 w-14 cursor-pointer rounded-lg border border-neutral-300 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-900"
+            formControlName="brand_color"
+            aria-describedby="brand-color-hint"
+          />
+          <span class="font-mono text-sm uppercase">{{ settingsForm.value.brand_color }}</span>
+          <button
+            type="button"
+            class="btn px-2.5 py-1 text-xs"
+            (click)="settingsForm.patchValue({ brand_color: '#4F46E5' }); settingsForm.markAsDirty()"
+          >
+            Usar el de AsistControl
+          </button>
+        </div>
+        <p id="brand-color-hint" class="mt-1 text-sm text-neutral-500">
+          La app de tus empleados usa este color y el logotipo de arriba después de iniciar sesión. Elige un tono oscuro para
+          que el texto blanco se lea bien.
+        </p>
+      </div>
+
+      <div>
+        <h3 class="mb-2 text-base font-semibold">Acceso de los empleados</h3>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" formControlName="employees_can_use_web" />
+          Los empleados pueden entrar a la versión web (con los límites de su rol)
+        </label>
+        <p class="mt-1 text-sm text-neutral-500">
+          Si lo desactivas, los empleados solo usan la app móvil. Gerentes y administradores siempre pueden entrar.
+        </p>
+      </div>
+
+      <div>
+        <h3 class="mb-2 text-base font-semibold">Módulos</h3>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" formControlName="payroll_enabled" /> Sueldos (pre-nómina)</label>
+        <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" formControlName="bonuses_enabled" /> Bonos y prestaciones</label>
+      </div>
+
+      <!-- Reglas de la empresa para bonos y pre-nómina -->
+      <div *ngIf="settingsForm.value.payroll_enabled || settingsForm.value.bonuses_enabled">
+        <h3 class="mb-2 text-base font-semibold">Retardos y faltas</h3>
+        <label class="flex flex-wrap items-center gap-2 text-sm" for="lates-per-absence">
+          Cada
+          <input
+            id="lates-per-absence"
+            class="field w-20"
+            type="number"
+            min="1"
+            max="20"
+            formControlName="lates_per_absence"
+            placeholder="—"
+          />
+          retardos sin justificar cuentan como 1 falta <strong>solo para bonos</strong>
+        </label>
+        <p class="mt-1 text-sm text-neutral-500">
+          Ejemplo: con 3, quien llega tarde 3 veces pierde el bono de asistencia, pero su sueldo no cambia. Déjalo vacío
+          para no convertir retardos.
+        </p>
+        <p *ngIf="isFieldInvalid('lates_per_absence')" class="mt-1 text-xs text-red-600">
+          {{ getErrorMessage('lates_per_absence') }}
+        </p>
+
+        <label class="mt-3 flex items-center gap-2 text-sm">
+          <input type="checkbox" formControlName="deduct_seventh_day" />
+          Descontar el séptimo día proporcional por cada falta sin justificar
+        </label>
+        <p class="mt-1 text-sm text-neutral-500">
+          Además del día no trabajado, se descuenta 1/6 de día (art. 69 de la LFT). El sistema no hace descuentos fijos por
+          falta o retardo: serían multas, que la ley prohíbe (art. 107).
+        </p>
+      </div>
+
+      <div>
+        <button class="btn btn-primary" type="submit">Guardar</button>
+      </div>
+    </form>
+  </ng-template>
+</div>

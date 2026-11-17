@@ -1,0 +1,80 @@
+<section class="card !border-red-200 dark:!border-red-900">
+  <h3 class="text-base !text-red-600">
+    <i class="bi bi-exclamation-octagon" aria-hidden="true"></i> Eliminar perfil de empresa de AsistControl
+  </h3>
+  <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+    Cierra de inmediato el acceso de todos (dueño, administradores, empleados y kioskos) y cancela tu suscripción.
+    Recibirás un enlace para descargar tus datos, válido por 48 horas. A los 30 días eliminaremos de forma definitiva
+    toda la información de tu empresa y de tus empleados.
+  </p>
+  <div class="mt-5 flex justify-end">
+    <button class="btn btn-danger" type="button" (click)="openDeleteModal()">
+      <i class="bi bi-trash3" aria-hidden="true"></i> Eliminar empresa
+    </button>
+  </div>
+</section>
+
+<app-modal *ngIf="isDeleteModalOpen" heading="Eliminar perfil de empresa de AsistControl" (closed)="closeDeleteModal()">
+  <div
+    class="mb-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400"
+  >
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span>
+      Esta acción cierra el acceso de inmediato y, pasados 30 días, borra todos los datos de
+      <strong>{{ auth.user?.company?.name }}</strong>. Después no se podrán recuperar.
+    </span>
+  </div>
+
+  <form [formGroup]="deletionForm" (ngSubmit)="deleteCompany()" class="grid gap-4">
+    <div>
+      <label class="label" for="deletion-reason">¿Por qué quieres eliminar tu empresa?</label>
+      <textarea
+        id="deletion-reason"
+        rows="3"
+        maxlength="2000"
+        class="field"
+        formControlName="reason"
+        placeholder="Cuéntanos el motivo (mínimo 20 caracteres)"
+        [class.invalid]="isFieldInvalid('reason')"
+      ></textarea>
+      <p *ngIf="isFieldInvalid('reason')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('reason') }}</p>
+    </div>
+
+    <div>
+      <label class="label" for="deletion-confirmation">
+        Para confirmar, escribe <strong class="select-all">{{ phrase }}</strong>
+      </label>
+      <input
+        id="deletion-confirmation"
+        class="field"
+        autocomplete="off"
+        spellcheck="false"
+        formControlName="confirmation"
+        [class.invalid]="isFieldInvalid('confirmation')"
+      />
+      <p *ngIf="isFieldInvalid('confirmation')" class="mt-1 text-xs text-red-600">
+        {{ getErrorMessage('confirmation') }}
+      </p>
+    </div>
+
+    <div>
+      <label class="label" for="deletion-password">Tu contraseña</label>
+      <input
+        id="deletion-password"
+        class="field"
+        type="password"
+        autocomplete="current-password"
+        formControlName="password"
+        [class.invalid]="isFieldInvalid('password')"
+      />
+      <p *ngIf="isFieldInvalid('password')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('password') }}</p>
+    </div>
+  </form>
+
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closeDeleteModal()">Cancelar</button>
+    <button class="btn btn-danger" type="button" (click)="deleteCompany()" [disabled]="deleting || deletionForm.invalid">
+      {{ deleting ? 'Enviando…' : 'Entiendo, eliminar mi empresa' }}
+    </button>
+  </div>
+</app-modal>

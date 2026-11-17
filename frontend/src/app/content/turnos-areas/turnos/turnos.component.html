@@ -1,0 +1,453 @@
+<app-page-header
+  heading="Turnos"
+  description="Cada turno pertenece a una oficina y define horario, días, tolerancia y falta."
+>
+  <button
+    class="btn btn-primary"
+    type="button"
+    (click)="openShiftModal()"
+    [disabled]="officesLoaded && !offices.length"
+  >
+    + Nuevo turno
+  </button>
+</app-page-header>
+
+<!-- Cada turno pertenece a una oficina: sin oficinas no hay turnos -->
+<p
+  *ngIf="officesLoaded && !offices.length"
+  class="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-700 dark:bg-amber-950 dark:text-amber-400"
+>
+  <i class="bi bi-info-circle" aria-hidden="true"></i>
+  Primero crea una oficina para poder ligarle turnos.
+  <a routerLink="/panel/oficinas" class="font-semibold underline">Ir a Oficinas</a>
+</p>
+
+<app-skeleton *ngIf="loading" type="cards" [cards]="3"></app-skeleton>
+
+<div *ngIf="!loading && !shifts.length" class="card py-10 text-center">
+  <i class="bi bi-clock text-2xl text-neutral-400" aria-hidden="true"></i>
+  <p class="mt-2 font-semibold">Aún no hay turnos</p>
+  <p class="text-sm text-neutral-500">Crea el primero para asignarlo a tus empleados.</p>
+</div>
+
+<div *ngIf="!loading && shifts.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  <article *ngFor="let shift of shifts" class="card flex flex-col gap-3">
+    <!-- Oficina a la que pertenece -->
+    <span
+      class="inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-400"
+    >
+      <i class="bi bi-building" aria-hidden="true"></i> {{ shift.office?.name ?? 'Sin oficina' }}
+    </span>
+
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <h4 class="text-base font-semibold">{{ shift.name }}</h4>
+      <span class="chip inline-flex items-center gap-1 tabular-nums">
+        <i class="bi bi-clock" aria-hidden="true"></i>
+        {{ shift.starts_at.slice(0, 5) }}–{{ shift.ends_at.slice(0, 5) }}
+        <i
+          *ngIf="shift.ends_at <= shift.starts_at"
+          class="bi bi-moon-stars text-indigo-500"
+          title="Nocturno"
+        ></i>
+      </span>
+    </div>
+
+    <p class="text-sm text-neutral-500">
+      Comida {{ shift.break_minutes }} min · Tolerancia {{ shift.tolerance_minutes }} min · Falta
+      {{ shift.absence_after_minutes }} min
+    </p>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="inline-flex gap-0.5" aria-label="Días activos">
+        <span
+          *ngFor="let day of weekdays"
+          class="w-5 rounded text-center text-xs"
+          [title]="day.label"
+          [class]="
+            shift.weekdays.includes(day.value)
+              ? 'bg-blue-50 font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-400'
+              : 'text-neutral-400'
+          "
+          >{{ day.short }}</span
+        >
+      </span>
+      <span class="text-xs text-neutral-500">
+        · {{ shift.employees_count ?? 0 }}
+        {{ shift.employees_count === 1 ? 'empleado' : 'empleados' }}
+      </span>
+    </div>
+
+    <div *ngIf="specialLabels(shift).length" class="text-xs text-neutral-500">
+      <span *ngFor="let label of specialLabels(shift)" class="block">
+        <i class="bi bi-calendar-event" aria-hidden="true"></i> {{ label }}
+      </span>
+    </div>
+
+    <div class="mt-auto flex gap-2 pt-1">
+      <button class="btn px-2.5 py-1 text-xs" type="button" (click)="openShiftModal(shift)">
+        <i class="bi bi-pencil" aria-hidden="true"></i> Editar
+      </button>
+      <button
+        class="btn px-2.5 py-1 text-xs text-red-600"
+        type="button"
+        (click)="deleteShift(shift)"
+      >
+        <i class="bi bi-trash3" aria-hidden="true"></i> Eliminar
+      </button>
+    </div>
+  </article>
+</div>
+
+<!--
+  Modal estilo iOS: secciones agrupadas (título gris pequeño + tarjeta
+  redondeada), días como pastillas y tolerancia / falta con deslizadores.
+-->
+<app-modal
+  *ngIf="isShiftModalOpen"
+  [heading]="editingId ? 'Editar turno' : 'Nuevo turno'"
+  size="lg"
+  (closed)="closeShiftModal()"
+>
+  <form [formGroup]="shiftForm" class="grid gap-5" (ngSubmit)="saveShift()">
+    <!-- General -->
+    <section>
+      <h4 class="group-title">General</h4>
+      <div class="group grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="label" for="shift-name">Nombre</label>
+          <input
+            id="shift-name"
+            class="field"
+            formControlName="name"
+            placeholder="Ej. Vigilancia nocturna"
+            [class.invalid]="isFieldInvalid('name')"
+          />
+          <p *ngIf="isFieldInvalid('name')" class="mt-1 text-xs text-red-600">
+            {{ getErrorMessage('name') }}
+          </p>
+        </div>
+        <div>
+          <label class="label" for="shift-office">Oficina</label>
+          <select
+            id="shift-office"
+            class="field"
+            formControlName="office_id"
+            [class.invalid]="isFieldInvalid('office_id')"
+          >
+            <option *ngFor="let office of offices" [ngValue]="office.id">{{ office.name }}</option>
+          </select>
+          <p *ngIf="isFieldInvalid('office_id')" class="mt-1 text-xs text-red-600">
+            {{ getErrorMessage('office_id') }}
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Horario -->
+    <section>
+      <h4 class="group-title">Horario</h4>
+      <div class="group">
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label class="label" for="shift-start">Entrada</label>
+            <input
+              id="shift-start"
+              class="field"
+              type="time"
+              formControlName="starts_at"
+              [class.invalid]="isFieldInvalid('starts_at')"
+            />
+            <p *ngIf="isFieldInvalid('starts_at')" class="mt-1 text-xs text-red-600">
+              {{ getErrorMessage('starts_at') }}
+            </p>
+          </div>
+          <div>
+            <label class="label" for="shift-end">Salida</label>
+            <input
+              id="shift-end"
+              class="field"
+              type="time"
+              formControlName="ends_at"
+              [class.invalid]="isFieldInvalid('ends_at')"
+            />
+            <p *ngIf="isFieldInvalid('ends_at')" class="mt-1 text-xs text-red-600">
+              {{ getErrorMessage('ends_at') }}
+            </p>
+          </div>
+          <div>
+            <label class="label" for="shift-break">Comida (min)</label>
+            <input
+              id="shift-break"
+              class="field"
+              type="number"
+              min="0"
+              max="240"
+              step="5"
+              formControlName="break_minutes"
+              [class.invalid]="isFieldInvalid('break_minutes')"
+            />
+            <p *ngIf="isFieldInvalid('break_minutes')" class="mt-1 text-xs text-red-600">
+              {{ getErrorMessage('break_minutes') }}
+            </p>
+          </div>
+        </div>
+        <!-- Resumen en vivo de la jornada (define el valor de la hora extra) -->
+        <div class="mt-3 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+          <span *ngIf="workSummary"
+            ><i class="bi bi-clock" aria-hidden="true"></i> {{ workSummary }}</span
+          >
+          <span *ngIf="isOvernight" class="pill pill--indigo">
+            <i class="bi bi-moon-stars" aria-hidden="true"></i> Nocturno · sale al día siguiente
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Días -->
+    <section>
+      <h4 class="group-title">Días</h4>
+      <div class="group">
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Días activos">
+          <button
+            *ngFor="let day of weekdays"
+            type="button"
+            class="day-pill"
+            [class.day-pill--on]="selectedDays.includes(day.value)"
+            [attr.aria-pressed]="selectedDays.includes(day.value)"
+            [attr.aria-label]="day.label"
+            [title]="day.label"
+            (click)="toggleDay(day.value)"
+          >
+            {{ day.short }}
+          </button>
+          <span class="flex-1"></span>
+          <button class="chip" type="button" (click)="setDays([1, 2, 3, 4, 5])">Lun–Vie</button>
+          <button class="chip" type="button" (click)="setDays([1, 2, 3, 4, 5, 6])">Lun–Sáb</button>
+          <button class="chip" type="button" (click)="setDays([1, 2, 3, 4, 5, 6, 7])">Todos</button>
+        </div>
+        <p *ngIf="isFieldInvalid('weekdays')" class="mt-1 text-xs text-red-600">
+          {{ getErrorMessage('weekdays') }}
+        </p>
+
+        <!-- Días con otro horario: ej. lunes a jueves de 9 a 18 y viernes de 9 a 17 -->
+        <div
+          formArrayName="special"
+          class="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-700"
+        >
+          <div class="mb-2 flex flex-wrap items-center gap-2">
+            <span class="text-sm font-semibold">Horario especial</span>
+            <span class="flex-1"></span>
+            <button
+              class="chip"
+              type="button"
+              (click)="addSpecialDay()"
+              [disabled]="!availableSpecialDays().length"
+            >
+              <i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar día
+            </button>
+          </div>
+          <p *ngIf="!special.length" class="text-xs text-neutral-500">
+            Para días activos con otro horario, por ejemplo salir más temprano los viernes.
+          </p>
+          <div
+            *ngFor="let row of special.controls; let i = index"
+            [formGroupName]="i"
+            class="special-row"
+          >
+            <select class="field !w-auto min-w-32" formControlName="day" aria-label="Día">
+              <option *ngFor="let day of availableSpecialDays(row.value.day)" [ngValue]="day.value">
+                {{ day.label }}
+              </option>
+            </select>
+            <input
+              class="field !w-auto"
+              type="time"
+              formControlName="starts_at"
+              aria-label="Entrada"
+            />
+            <span class="text-neutral-500">a</span>
+            <input
+              class="field !w-auto"
+              type="time"
+              formControlName="ends_at"
+              aria-label="Salida"
+            />
+            <input
+              class="field !w-20"
+              type="number"
+              min="0"
+              max="240"
+              step="5"
+              formControlName="break_minutes"
+              aria-label="Comida en minutos"
+              title="Comida (min)"
+            />
+            <span class="text-xs text-neutral-500">min comida</span>
+            <button
+              class="btn btn-ghost px-2.5 py-1 text-xs"
+              type="button"
+              (click)="removeSpecialDay(i)"
+              aria-label="Quitar horario especial"
+            >
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Retardos y faltas -->
+    <section>
+      <h4 class="group-title">Retardos y faltas</h4>
+      <div class="group grid gap-4">
+        <div>
+          <div class="flex items-baseline gap-2">
+            <label class="label mb-0 flex-1" for="shift-tolerance">Tolerancia</label>
+            <span class="slider-value text-green-700 dark:text-green-400"
+              >{{ shiftForm.value.tolerance_minutes }} min</span
+            >
+          </div>
+          <input
+            id="shift-tolerance"
+            type="range"
+            [min]="minMinutes"
+            [max]="toleranceMax"
+            step="1"
+            formControlName="tolerance_minutes"
+            [style.--fill]="fill(shiftForm.value.tolerance_minutes, minMinutes, toleranceMax)"
+            [style.--range-fill]="'var(--color-green-500)'"
+            aria-describedby="shift-tolerance-hint"
+          />
+          <p id="shift-tolerance-hint" class="text-xs text-neutral-500">
+            Hasta aquí cuenta como entrada a tiempo.
+          </p>
+        </div>
+
+        <div>
+          <div class="flex items-baseline gap-2">
+            <label class="label mb-0 flex-1" for="shift-absence">Falta después de</label>
+            <span class="slider-value text-amber-700 dark:text-amber-400"
+              >{{ shiftForm.value.absence_after_minutes }} min</span
+            >
+          </div>
+          <input
+            id="shift-absence"
+            type="range"
+            [min]="absenceMin"
+            [max]="maxMinutes"
+            step="1"
+            formControlName="absence_after_minutes"
+            [style.--fill]="fill(shiftForm.value.absence_after_minutes, absenceMin, maxMinutes)"
+            [style.--range-fill]="'var(--color-amber-500)'"
+            aria-describedby="shift-absence-hint"
+          />
+          <p id="shift-absence-hint" class="text-xs text-neutral-500">
+            Entre la tolerancia y este límite es retardo; después es falta. Siempre queda al menos 1
+            min después de la tolerancia: si mueves uno, el otro lo sigue.
+          </p>
+        </div>
+
+        <!-- Línea de tiempo en vivo con la hora de entrada -->
+        <div aria-live="polite">
+          <div class="timeline" aria-hidden="true">
+            <span class="timeline__seg timeline__seg--on" [style.width.%]="timeline.onTime"></span>
+            <span class="timeline__seg timeline__seg--late" [style.width.%]="timeline.late"></span>
+            <span
+              class="timeline__seg timeline__seg--absent"
+              [style.width.%]="timeline.absent"
+            ></span>
+          </div>
+          <div class="mt-2 grid grid-cols-3 gap-2 text-xs">
+            <span
+              ><i class="dot dot--on" aria-hidden="true"></i> A tiempo hasta
+              <strong>{{ clockAt(shiftForm.value.tolerance_minutes) }}</strong></span
+            >
+            <span class="text-center">
+              <i class="dot dot--late" aria-hidden="true"></i> Retardo hasta
+              <strong>{{ clockAt(shiftForm.value.absence_after_minutes) }}</strong>
+            </span>
+            <span class="text-right"
+              ><i class="dot dot--absent" aria-hidden="true"></i> Falta después</span
+            >
+          </div>
+        </div>
+
+        <p
+          *ngIf="adjustedRange"
+          class="rounded-lg bg-amber-50 p-2 text-xs text-amber-700 dark:bg-amber-950 dark:text-amber-400"
+        >
+          <i class="bi bi-info-circle" aria-hidden="true"></i>
+          Este turno tenía valores fuera del rango de {{ minMinutes }} a {{ maxMinutes }} min y se
+          ajustaron. Se guardan al dar Guardar.
+        </p>
+        <p *ngIf="isFieldInvalid('tolerance_minutes')" class="text-xs text-red-600">
+          {{ getErrorMessage('tolerance_minutes') }}
+        </p>
+        <p *ngIf="isFieldInvalid('absence_after_minutes')" class="text-xs text-red-600">
+          {{ getErrorMessage('absence_after_minutes') }}
+        </p>
+      </div>
+    </section>
+
+    <!-- Ventana para checar: fuera de ella (o en descanso/festivo) solo RH registra a mano -->
+    <section>
+      <h4 class="group-title">Horario para checar</h4>
+      <div class="group grid gap-4">
+        <div>
+          <div class="flex items-baseline gap-2">
+            <label class="label mb-0 flex-1" for="shift-early">Entrada desde</label>
+            <span class="slider-value text-blue-700 dark:text-blue-400"
+              >{{ duration(shiftForm.value.early_checkin_minutes) }} antes ·
+              {{ offsetClock('starts_at', -shiftForm.value.early_checkin_minutes) }}</span
+            >
+          </div>
+          <input
+            id="shift-early"
+            type="range"
+            min="0"
+            max="240"
+            step="15"
+            formControlName="early_checkin_minutes"
+            [style.--fill]="fill(shiftForm.value.early_checkin_minutes, 0, 240)"
+            [style.--range-fill]="'var(--color-blue-500)'"
+            aria-describedby="shift-early-hint"
+          />
+          <p id="shift-early-hint" class="text-xs text-neutral-500">
+            Antes de esta hora la app y el kiosko no aceptan la entrada. Llegar antes no cuenta como
+            hora extra.
+          </p>
+        </div>
+
+        <div>
+          <div class="flex items-baseline gap-2">
+            <label class="label mb-0 flex-1" for="shift-late">Salida hasta</label>
+            <span class="slider-value text-blue-700 dark:text-blue-400"
+              >{{ duration(shiftForm.value.late_checkout_minutes) }} después ·
+              {{ offsetClock('ends_at', shiftForm.value.late_checkout_minutes) }}</span
+            >
+          </div>
+          <input
+            id="shift-late"
+            type="range"
+            min="30"
+            max="480"
+            step="15"
+            formControlName="late_checkout_minutes"
+            [style.--fill]="fill(shiftForm.value.late_checkout_minutes, 30, 480)"
+            [style.--range-fill]="'var(--color-blue-500)'"
+            aria-describedby="shift-late-hint"
+          />
+          <p id="shift-late-hint" class="text-xs text-neutral-500">
+            Después de la hora de salida cuenta como tiempo extra. Pasada esta hora, RH registra la
+            salida a mano. En días de descanso y festivos no se puede checar.
+          </p>
+        </div>
+      </div>
+    </section>
+  </form>
+
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closeShiftModal()">Cancelar</button>
+    <button class="btn btn-primary" type="button" (click)="saveShift()">Guardar</button>
+  </div>
+</app-modal>

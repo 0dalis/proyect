@@ -1,0 +1,209 @@
+<app-page-header
+  heading="Pre-nómina"
+  description="Sueldo del periodo, menos faltas sin justificar, más tiempo extra, festivos trabajados y bonos. No incluye impuestos (ISR, IMSS)."
+>
+  <button type="button" class="btn" (click)="exportCsv()">
+    <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Exportar a Excel (CSV)
+  </button>
+  <button *ngIf="!viewing" type="button" class="btn btn-primary" (click)="closePeriod()" [disabled]="!canClose || closing">
+    <i class="bi bi-lock" aria-hidden="true"></i> Cerrar periodo
+  </button>
+</app-page-header>
+
+<!-- Consultando un periodo cerrado -->
+<div
+  *ngIf="viewing; else calculo"
+  class="flex flex-wrap items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200"
+>
+  <i class="bi bi-lock-fill" aria-hidden="true"></i>
+  <span class="flex-1">
+    Estás viendo <strong>{{ viewing.name }}</strong>, cerrada el {{ dateLabel(viewing.closed_at) }} por
+    {{ viewing.closed_by_name }}. Son las cifras guardadas al cerrar.
+  </span>
+  <button class="btn px-2.5 py-1 text-xs" type="button" (click)="viewing = null">Volver al cálculo</button>
+</div>
+
+<ng-template #calculo>
+  <app-period-picker [period]="period" (periodChange)="changePeriod($event)"></app-period-picker>
+
+  <div
+    *ngIf="data?.closed_periods?.length"
+    class="mt-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+  >
+    <i class="bi bi-lock" aria-hidden="true"></i>
+    <span>
+      Estas fechas incluyen una pre-nómina cerrada:
+      <button
+        *ngFor="let closed of data!.closed_periods"
+        type="button"
+        class="mx-1 cursor-pointer font-semibold underline"
+        (click)="viewClosed(closed)"
+      >
+        {{ closed.name }}</button
+      >. Lo que ves aquí es un recálculo; lo pagado es lo guardado al cerrar.
+    </span>
+  </div>
+</ng-template>
+
+<div *ngIf="loading" class="mt-4 grid gap-4">
+  <app-skeleton type="cards"></app-skeleton>
+  <app-skeleton type="table" [rows]="8" [columns]="7"></app-skeleton>
+</div>
+
+<ng-container *ngIf="!loading && totals as t">
+  <!-- Totales -->
+  <div class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7">
+    <div class="card">
+      <div class="text-xs text-neutral-500">Sueldos del periodo</div>
+      <div class="mt-1 text-xl font-semibold tabular-nums">{{ t.base | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</div>
+    </div>
+    <div class="card">
+      <div class="text-xs text-neutral-500">Descuentos por faltas</div>
+      <div class="mt-1 text-xl font-semibold tabular-nums">−{{ t.deductions | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</div>
+    </div>
+    <div class="card">
+      <div class="text-xs text-neutral-500">Tiempo extra</div>
+      <div class="mt-1 text-xl font-semibold tabular-nums">+{{ t.overtime | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</div>
+    </div>
+    <div class="card">
+      <div class="text-xs text-neutral-500">Festivos trabajados</div>
+      <div class="mt-1 text-xl font-semibold tabular-nums">+{{ t.holidays | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</div>
+    </div>
+    <div class="card">
+      <div class="text-xs text-neutral-500">Bonos</div>
+      <div class="mt-1 text-xl font-semibold tabular-nums">+{{ t.bonuses | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</div>
+    </div>
+    <!-- Vales, fondo de ahorro, transporte... (periodos cerrados antes de v1 no traen el total) -->
+    <div class="card">
+      <div class="text-xs text-neutral-500">Prestaciones</div>
+      <div class="mt-1 text-xl font-semibold tabular-nums">+{{ t.benefits ?? 0 | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</div>
+    </div>
+    <div class="card !border-blue-200 !bg-blue-50 dark:!border-blue-900 dark:!bg-blue-950/50">
+      <div class="text-xs text-neutral-500">Total a pagar</div>
+      <div class="mt-1 text-xl font-semibold text-blue-700 tabular-nums dark:text-blue-400">
+        {{ t.total | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+      </div>
+    </div>
+  </div>
+
+  <div
+    *ngIf="!viewing && data && !data.bonuses_enabled"
+    class="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200"
+  >
+    El módulo de bonos está apagado. El dueño puede activarlo en
+    <a routerLink="/panel/configuracion" class="font-semibold underline">Configuración</a>.
+  </div>
+
+  <!-- Detalle por empleado -->
+  <div class="card mt-4 overflow-x-auto !p-0">
+    <table>
+      <thead>
+        <tr>
+          <th class="pl-5">Empleado</th>
+          <th class="text-right">Sueldo</th>
+          <th class="text-right">Días trab.</th>
+          <th class="text-right">Faltas s/j</th>
+          <th class="text-right">Base</th>
+          <th class="text-right">Descuentos</th>
+          <th class="text-right" title="9 h por semana al doble, el resto al triple">Tiempo extra</th>
+          <th class="text-right" title="Día doble adicional">Festivos</th>
+          <th>Bonos</th>
+          <th>Prestaciones</th>
+          <th class="pr-5 text-right">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of rows">
+          <td class="pl-5">
+            <div class="font-semibold">{{ row.employee.name }}</div>
+            <div class="text-xs text-neutral-500">{{ row.employee.area }}</div>
+          </td>
+          <td class="text-right text-xs text-neutral-500 tabular-nums">
+            <ng-container *ngIf="row.employee.salary; else sinSueldo">
+              {{ row.employee.salary | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+              {{ salaryPeriods[row.employee.salary_period ?? ''] }}
+            </ng-container>
+            <ng-template #sinSueldo><span class="badge late">Sin sueldo</span></ng-template>
+          </td>
+          <td class="text-right tabular-nums">{{ row.metrics.worked_days }}</td>
+          <td class="text-right tabular-nums">{{ row.metrics.unjustified_absences }}</td>
+          <td class="text-right tabular-nums">{{ row.base | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}</td>
+          <td class="text-right tabular-nums">
+            {{ row.deductions ? '−' + (row.deductions | currency: 'MXN' : 'symbol-narrow' : '1.2-2') : '—' }}
+            <!-- Séptimo día proporcional (si la empresa lo activó en Configuración) -->
+            <div *ngIf="row.seventh_day" class="text-xs text-neutral-500">
+              incl. {{ row.seventh_day | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }} séptimo día
+            </div>
+          </td>
+          <td class="text-right tabular-nums">
+            <ng-container *ngIf="row.overtime.amount; else guion">
+              {{ row.overtime.amount | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
+              <div class="text-xs text-neutral-500">
+                {{ row.overtime.double_hours }} h ×2
+                <ng-container *ngIf="row.overtime.triple_hours"> · {{ row.overtime.triple_hours }} h ×3</ng-container>
+              </div>
+            </ng-container>
+          </td>
+          <td class="text-right tabular-nums">
+            <ng-container *ngIf="row.holiday_pay; else guion">
+              {{ row.holiday_pay | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
+              <div class="text-xs text-neutral-500">{{ row.metrics.holidays_worked }} día(s)</div>
+            </ng-container>
+          </td>
+          <td>
+            <div class="flex flex-wrap gap-1">
+              <span *ngFor="let bonus of row.bonuses" class="badge on_time">
+                <i class="bi bi-check-lg" aria-hidden="true"></i> {{ bonus.name }}
+                {{ bonus.amount | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+                <!-- Bono semanal que se ganó en varias semanas del rango -->
+                <ng-container *ngIf="(bonus.windows ?? 1) > 1"> ({{ bonus.windows }}×)</ng-container>
+              </span>
+              <span *ngIf="!row.bonuses.length" class="text-xs text-neutral-400">—</span>
+            </div>
+          </td>
+          <td>
+            <div class="flex flex-wrap gap-1">
+              <span *ngFor="let benefit of row.benefits ?? []" class="badge">
+                <i class="bi bi-gift" aria-hidden="true"></i> {{ benefit.name }}
+                {{ benefit.amount | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+              </span>
+              <span *ngIf="!row.benefits?.length" class="text-xs text-neutral-400">—</span>
+            </div>
+          </td>
+          <td class="pr-5 text-right font-semibold tabular-nums">
+            {{ row.total | currency: 'MXN' : 'symbol-narrow' : '1.2-2' }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</ng-container>
+
+<ng-template #guion>—</ng-template>
+
+<!-- Periodos cerrados -->
+<section class="card mt-8">
+  <h3 class="flex items-center gap-2 text-base font-semibold">
+    <i class="bi bi-archive" aria-hidden="true"></i> Periodos cerrados
+  </h3>
+  <p class="mt-1 text-sm text-neutral-500">
+    Cada cierre guarda las cifras de ese momento. Sus fechas quedan bloqueadas para no cambiar lo que ya se pagó.
+  </p>
+  <ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+    <li *ngFor="let closed of closedPeriods" class="flex flex-wrap items-center gap-3 py-3">
+      <div class="min-w-0 flex-1">
+        <div class="font-semibold">{{ closed.name }}</div>
+        <div class="text-xs text-neutral-500">
+          {{ dateLabel(closed.starts_on) }} al {{ dateLabel(closed.ends_on) }} · {{ closed.items_count }} empleados ·
+          cerró {{ closed.closed_by_name }}
+        </div>
+      </div>
+      <strong class="tabular-nums">{{ closed.totals.total | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
+      <button class="btn px-2.5 py-1 text-xs" type="button" (click)="viewClosed(closed)">Ver</button>
+      <button *ngIf="auth.isOwner()" class="btn btn-ghost px-2.5 py-1 text-xs" type="button" (click)="reopen(closed)">
+        <i class="bi bi-unlock" aria-hidden="true"></i> Reabrir
+      </button>
+    </li>
+    <li *ngIf="!closedPeriods.length" class="py-4 text-sm text-neutral-500">Aún no has cerrado ninguna pre-nómina.</li>
+  </ul>
+</section>

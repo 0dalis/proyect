@@ -39,7 +39,10 @@ class AuthenticateKiosk
             return $this->unauthorized();
         }
 
-        $kiosk->forceFill(['last_seen_at' => now()])->saveQuietly();
+        // Durante la copia a la base dedicada no se escribe en la base de origen
+        if (! $this->tenants->isMoving($company)) {
+            $kiosk->forceFill(['last_seen_at' => now()])->saveQuietly();
+        }
         $request->attributes->set('kiosk', $kiosk);
 
         return $next($request);

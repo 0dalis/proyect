@@ -1,0 +1,76 @@
+<app-page-header
+  heading="Bitácora"
+  description="Cada acción del sistema: qué se hizo, quién lo hizo y cuándo. Las acciones sobre un empleado también aparecen en su detalle."
+>
+  <button type="button" class="btn" (click)="exportCsv()">
+    <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Exportar
+  </button>
+</app-page-header>
+
+<form
+  [formGroup]="filtersForm"
+  (ngSubmit)="loadEntries()"
+  class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
+>
+  <div class="flex gap-1 rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800">
+    <button
+      *ngFor="let scope of scopes"
+      type="button"
+      class="btn px-2.5 py-1 text-xs"
+      [class.btn-ghost]="filtersForm.value.scope !== scope.value"
+      [class.btn-primary]="filtersForm.value.scope === scope.value"
+      (click)="setScope(scope.value)"
+    >
+      <i class="bi bi-{{ scope.icon }}" aria-hidden="true"></i> {{ scope.label }}
+    </button>
+  </div>
+
+  <input type="date" class="field !w-auto !py-1" formControlName="from" (change)="loadEntries()" aria-label="Desde" />
+  <span class="text-neutral-400">–</span>
+  <input type="date" class="field !w-auto !py-1" formControlName="to" (change)="loadEntries()" aria-label="Hasta" />
+
+  <select class="field !w-auto !py-1" formControlName="user_id" aria-label="Usuario">
+    <option [ngValue]="null">Todos los usuarios</option>
+    <option *ngFor="let user of users" [ngValue]="user.id">{{ user.name }}</option>
+  </select>
+
+  <select class="field !w-auto !py-1" formControlName="action" aria-label="Acción">
+    <option value="">Todas las acciones</option>
+    <option *ngFor="let action of actionOptions" [value]="action.value">{{ action.label }}</option>
+  </select>
+
+  <div class="relative min-w-48 flex-1">
+    <i
+      class="bi bi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-neutral-400"
+      aria-hidden="true"
+    ></i>
+    <input
+      class="field !py-1 !pl-8"
+      placeholder="Buscar en descripción, usuario o empleado"
+      formControlName="search"
+      aria-label="Buscar"
+    />
+  </div>
+</form>
+
+<app-skeleton *ngIf="loading" type="list" [rows]="8"></app-skeleton>
+
+<section *ngIf="!loading" class="card">
+  <p class="mb-2 text-sm text-neutral-500">{{ total }} registro(s)</p>
+  <app-activity-timeline [entries]="entries" [actions]="actions" [linkEmployees]="true"></app-activity-timeline>
+
+  <div *ngIf="lastPage > 1" class="mt-4 flex items-center justify-center gap-2">
+    <button type="button" class="btn px-2.5 py-1 text-xs" [disabled]="page === 1" (click)="loadEntries(page - 1)">
+      <i class="bi bi-chevron-left" aria-hidden="true"></i> Anterior
+    </button>
+    <span class="text-sm text-neutral-500">Página {{ page }} de {{ lastPage }}</span>
+    <button
+      type="button"
+      class="btn px-2.5 py-1 text-xs"
+      [disabled]="page === lastPage"
+      (click)="loadEntries(page + 1)"
+    >
+      Siguiente <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</section>

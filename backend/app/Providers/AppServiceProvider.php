@@ -2,9 +2,6 @@
 
 namespace App\Providers;
 
-use App\Billing\BillingGateway;
-use App\Billing\DemoBillingGateway;
-use App\Billing\StripeBillingGateway;
 use App\Enums\Permission;
 use App\Enums\Role;
 use App\Models\Company;
@@ -13,6 +10,7 @@ use App\Models\SuperAdmin;
 use App\Models\SuperAdminAuditLog;
 use App\Models\User;
 use App\Tenancy\TenantManager;
+use App\Traits\functions;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +18,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Cashier\Cashier;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,11 +29,6 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantManager::class);
-
-        // Sin claves de Stripe solo se permite el modo demo fuera de producción
-        $this->app->bind(BillingGateway::class, fn ($app) => filled(config('cashier.secret')) || $app->isProduction()
-            ? $app->make(StripeBillingGateway::class)
-            : $app->make(DemoBillingGateway::class));
     }
 
     /**
@@ -49,6 +44,9 @@ class AppServiceProvider extends ServiceProvider
 
         // El dueño tiene todos los permisos de su empresa, incluso los que se agreguen después
         Gate::before(fn ($user) => $user instanceof User && $user->is_owner ? true : null);
+
+        // Sesión de la app: vence tras sanctum.app_idle_days sin usarse
+        Sanctum::authenticateAccessTokensUsing(fn (PersonalAccessToken $token, bool $isValid) => $isValid && ! (new class { use functions; })->appSessionIsIdle($token));
 
         $this->defineRoleGates();
         $this->auditSuperAdmins();

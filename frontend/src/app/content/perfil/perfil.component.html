@@ -1,0 +1,82 @@
+<app-page-header
+  heading="Mi perfil"
+  description="Tus datos, tu seguridad y cómo se ve AsistControl para ti."
+></app-page-header>
+
+<div *ngIf="loading" class="grid gap-5 lg:grid-cols-[18rem_1fr]">
+  <app-skeleton type="cards" [cards]="1"></app-skeleton>
+  <app-skeleton type="lines" [rows]="8"></app-skeleton>
+</div>
+
+<div *ngIf="!loading" class="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+  <!-- Identidad + menú de secciones -->
+  <aside class="grid gap-4 lg:sticky lg:top-4">
+    <section class="card flex flex-col items-center gap-3">
+      <div
+        class="grid size-20 place-items-center overflow-hidden rounded-full bg-blue-50 text-2xl font-semibold text-blue-600 dark:bg-blue-950 dark:text-blue-400"
+      >
+        <img *ngIf="auth.user?.avatar_url; else noAvatar" [src]="auth.user?.avatar_url" alt="Tu foto de perfil" class="size-full object-cover" />
+        <ng-template #noAvatar><span>{{ initials || '·' }}</span></ng-template>
+      </div>
+      <div class="w-full min-w-0 text-center">
+        <div class="truncate text-lg font-bold">{{ auth.user?.name }}</div>
+        <div class="truncate text-sm text-neutral-500">{{ auth.user?.email }}</div>
+      </div>
+      <div class="flex flex-wrap justify-center gap-1.5">
+        <span class="badge">{{ auth.user?.role_label }}</span>
+        <span *ngIf="auth.user?.employee as e" class="badge">
+          <i class="bi bi-person-badge" aria-hidden="true"></i> {{ e.employee_code }}
+        </span>
+      </div>
+      <dl class="grid w-full gap-2 border-t border-neutral-200 pt-3 text-sm dark:border-neutral-800">
+        <div class="flex justify-between gap-2">
+          <dt class="text-neutral-500"><i class="bi bi-building" aria-hidden="true"></i> Empresa</dt>
+          <dd class="truncate text-right">{{ auth.user?.company?.name }}</dd>
+        </div>
+        <div *ngIf="profile?.position" class="flex justify-between gap-2">
+          <dt class="text-neutral-500"><i class="bi bi-briefcase" aria-hidden="true"></i> Puesto</dt>
+          <dd class="truncate text-right">{{ profile?.position }}</dd>
+        </div>
+        <div *ngIf="profile?.last_login_at" class="flex justify-between gap-2">
+          <dt class="text-neutral-500"><i class="bi bi-clock-history" aria-hidden="true"></i> Último acceso</dt>
+          <dd class="text-right">{{ profile?.last_login_at | date: "d MMM y, HH:mm" }}</dd>
+        </div>
+        <div *ngIf="profile?.member_since" class="flex justify-between gap-2">
+          <dt class="text-neutral-500"><i class="bi bi-calendar-check" aria-hidden="true"></i> Cuenta desde</dt>
+          <dd class="text-right">{{ profile?.member_since | date: "MMMM y" }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <nav class="card grid gap-1 !p-2" aria-label="Secciones de Mi perfil">
+      <button
+        *ngFor="let item of sections"
+        type="button"
+        class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition"
+        [ngClass]="{
+          'bg-blue-50 dark:bg-blue-950': section === item.id,
+          'text-blue-700 dark:text-blue-400': section === item.id && item.id !== 'empresa',
+          'text-red-600': item.id === 'empresa',
+          'hover:bg-neutral-100 dark:hover:bg-neutral-800': section !== item.id
+        }"
+        [attr.aria-current]="section === item.id ? 'page' : null"
+        (click)="section = item.id"
+      >
+        <i class="bi bi-{{ item.icon }}" aria-hidden="true"></i>
+        <span>{{ item.label }}</span>
+      </button>
+    </nav>
+  </aside>
+
+  <div class="grid min-w-0 content-start gap-5" [ngSwitch]="section">
+    <app-perfil-datos *ngSwitchCase="'datos'" [profile]="profile" (profileChange)="profile = $event"></app-perfil-datos>
+    <app-perfil-seguridad
+      *ngSwitchCase="'seguridad'"
+      [otherSessions]="profile?.other_sessions ?? 0"
+      (sessionsClosed)="sessionsClosed()"
+    ></app-perfil-seguridad>
+    <app-perfil-jornada *ngSwitchCase="'jornada'" [summary]="summary"></app-perfil-jornada>
+    <app-perfil-apariencia *ngSwitchCase="'apariencia'"></app-perfil-apariencia>
+    <app-perfil-empresa *ngSwitchCase="'empresa'"></app-perfil-empresa>
+  </div>
+</div>

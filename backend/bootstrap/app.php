@@ -5,12 +5,14 @@ use App\Http\Middleware\EnsureEmployeeWithinPlan;
 use App\Http\Middleware\EnsureModuleEnabled;
 use App\Http\Middleware\InitializeTenancy;
 use App\Http\Middleware\SecurityHeaders;
+use App\Traits\functions;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Laravel\Sanctum\PersonalAccessToken;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,6 +25,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Panel web: sesión en cookie HttpOnly + CSRF (Sanctum SPA). La app
         // móvil y el kiosko siguen usando tokens.
         $middleware->statefulApi();
+        $middleware->append(\App\Http\Middleware\AddContentLength::class);
+        // Solo en local: el túnel de VS Code manda el host real en X-Forwarded-*; sin esto los
+        // assets y redirecciones salen como http://localhost:8010 y no cargan por el túnel
+        if (env('APP_ENV') === 'local') {
+            $middleware->trustProxies(at: '*');
+        }
         $middleware->appendToGroup('api', SecurityHeaders::class);
 
         // Stripe firma sus webhooks (STRIPE_WEBHOOK_SECRET); no traen token CSRF
@@ -51,6 +59,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (AuthenticationException $e, Request $request) {
             if (! $request->is('api/*')) {
                 return null;
+            }
+
+            // App: el token existe pero pasaron app_idle_days sin usarla
+            $token = $request->bearerToken() ? PersonalAccessToken::findToken($request->bearerToken()) : null;
+
+            if ($token && (new class { use functions; })->appSessionIsIdle($token)) {
+                return response()->json([
+                    'message' => 'Tu sesión se cerró por '.config('sanctum.app_idle_days').' días sin actividad. Inicia sesión de nuevo.',
+                    'code' => 'session_idle',
+                ], 401);
             }
 
             return response()->json([

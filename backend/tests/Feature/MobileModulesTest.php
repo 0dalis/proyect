@@ -1,0 +1,260 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\RequestType;
+use App\Enums\Role;
+use App\Enums\WorkMode;
+use App\Models\Company;
+use App\Models\CompanyDay;
+use App\Models\Employee;
+use App\Models\EmployeeRequest;
+use App\Models\Event;
+use App\Models\Office;
+use App\Models\User;
+use App\Tenancy\TenantManager;
+use App\Traits\functions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Módulos nuevos de la app móvil: marca, permisos sin goce, adjuntos, home
+ * office (cupo, días especiales), eventos, autoservicio y gráficas por oficina.
+ */
+class MobileModulesTest extends TestCase
+{
+    use functions;
+
+    private const OFFICE_LAT = 19.4361;
+
+    private const OFFICE_LNG = -99.1546;
+
+    private Company $company;
+
+    private Employee $employee;
+
+    private User $user;
+
+    /** @var \OpenSSLAsymmetricKey */
+    private $privateKey;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+
+        $this->company = $this->createCompany();
+        Office::query()->update(['latitude' => self::OFFICE_LAT, 'longitude' => self::OFFICE_LNG, 'geofence_radius' => 30]);
+        $this->employee = $this->createEmployee($this->company, ['hired_on' => '2024-01-01']);
+        $this->user = $this->createUserFor($this->company, $this->employee);
+
+        $this->privateKey = openssl_pkey_get_private(file_get_contents(base_path('tests/Fixtures/device-a.pem')));
+        $this->as($this->user, 'app')->postJson('/api/devices', [
+            'device_identifier' => 'pixel-8',
+            'platform' => 'android',
+            'public_key' => openssl_pkey_get_details($this->privateKey)['key'],
+        ])->assertCreated();
+    }
+
+    /** Lunes 28/09/2026 a la hora indicada, hora de CDMX. */
+    private function at(string $time, string $date = '2026-09-28'): void
+    {
+        $this->travelTo(Carbon::parse("{$date} {$time}", 'America/Mexico_City'));
+    }
+
+    /** Checada biométrica desde Guadalajara (fuera de la geocerca). */
+    private function punchFromHome()
+    {
+        $signedAt = now()->timestamp;
+        openssl_sign("{$this->employee->id}|pixel-8|{$signedAt}", $signature, $this->privateKey, OPENSSL_ALGO_SHA256);
+
+        return $this->as($this->user, 'app')->postJson('/api/attendance/punch', [
+            'method' => 'biometric',
+            'device_identifier' => 'pixel-8',
+            'signed_at' => $signedAt,
+            'signature' => base64_encode($signature),
+            'latitude' => 20.6597,
+            'longitude' => -103.3496,
+            'accuracy' => 8,
+        ]);
+    }
+
+    public function test_brand_color_is_set_by_the_owner_and_sent_to_the_app(): void
+    {
+        $this->as($this->ownerOf($this->company))->patchJson('/api/company/settings', ['brand_color' => '#0EA5E9'])->assertOk();
+        $this->as($this->user->refresh(), 'app')->getJson('/api/me')->assertJsonPath('company.brand_color', '#0EA5E9');
+
+        $this->as($this->ownerOf($this->company))->patchJson('/api/company/settings', ['brand_color' => 'azul'])
+            ->assertUnprocessable()->assertJsonValidationErrors('brand_color');
+    }
+
+    public function test_unpaid_leave_is_not_an_absence_but_is_counted_for_payroll(): void
+    {
+        $this->at('12:00', '2026-09-30');
+        app(TenantManager::class)->connect($this->company);
+        $leave = new EmployeeRequest(['employee_id' => $this->employee->id, 'type' => RequestType::LeaveUnpaid, 'starts_on' => '2026-09-28', 'ends_on' => '2026-09-28', 'reason' => 'Trámite']);
+        $leave->forceFill(['status' => 'approved'])->save();
+
+        $metrics = $this->summaryForEmployees(collect([$this->employee->refresh()]), Carbon::parse('2026-09-28'), Carbon::parse('2026-09-28'))[$this->employee->id];
+
+        $this->assertSame(0, $metrics['unjustified_absences']);
+        $this->assertSame(1, $metrics['excused_days']);
+        $this->assertSame(1, $metrics['unpaid_leave_days']);
+    }
+
+    public function test_request_with_attachment_can_be_downloaded_by_its_author_and_reviewer(): void
+    {
+        $this->at('10:00');
+        $id = $this->as($this->user, 'app')->post('/api/requests', [
+            'type' => 'leave', 'starts_on' => '2026-09-29', 'reason' => 'Cita médica',
+            'attachment' => UploadedFile::fake()->create('receta.pdf', 300, 'application/pdf'),
+        ], ['Accept' => 'application/json'])->assertCreated()->json('id');
+
+        $url = $this->as($this->user, 'app')->getJson('/api/requests')->json('data.0.attachment_url');
+        $this->assertNotNull($url);
+
+        $this->as($this->user, 'app')->get("/api/requests/{$id}/attachment")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->as($this->ownerOf($this->company))->get("/api/requests/{$id}/attachment")->assertOk();
+
+        // Otro empleado, desde su propia app: no puede ver el adjunto ajeno
+        $other = $this->createUserFor($this->company, $this->createEmployee($this->company));
+        $this->fromApp($this->appLogin($other, 'galaxy-a07'), 'galaxy-a07')->get("/api/requests/{$id}/attachment")->assertNotFound();
+
+        $this->as($this->user, 'app')->post('/api/requests', [
+            'type' => 'leave', 'starts_on' => '2026-09-29', 'reason' => 'x',
+            'attachment' => UploadedFile::fake()->create('virus.exe', 10),
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('attachment');
+    }
+
+    public function test_home_office_requests_respect_the_monthly_quota_and_skip_the_geofence_once_approved(): void
+    {
+        $this->at('10:00', '2026-09-21');
+        $this->as($this->user, 'app')->postJson('/api/requests', ['type' => 'home_office', 'starts_on' => '2026-09-28', 'reason' => 'Plomero'])
+            ->assertUnprocessable()->assertJsonValidationErrors('type'); // sin cupo
+
+        app(TenantManager::class)->connect($this->company);
+        $this->employee->update(['home_office_days_per_month' => 2]);
+
+        $id = $this->as($this->user, 'app')->postJson('/api/requests', ['type' => 'home_office', 'starts_on' => '2026-09-28', 'ends_on' => '2026-09-29', 'reason' => 'Plomero'])
+            ->assertCreated()->json('id');
+        $this->as($this->user, 'app')->postJson('/api/requests', ['type' => 'home_office', 'starts_on' => '2026-09-30', 'reason' => 'Más'])
+            ->assertUnprocessable()->assertJsonValidationErrors('ends_on'); // ya usó 2 de 2
+
+        $this->as($this->user, 'app')->getJson('/api/me/home-office?month=2026-09-01')
+            ->assertOk()->assertJsonPath('mode', 'onsite')->assertJsonPath('quota', 2)->assertJsonPath('available', 0);
+
+        $this->as($this->ownerOf($this->company))->postJson("/api/requests/{$id}/review", ['decision' => 'approved'])->assertOk();
+
+        $this->at('09:00');
+        $this->punchFromHome()->assertCreated();
+    }
+
+    public function test_company_remote_day_lets_everyone_punch_from_home_and_office_day_calls_remote_workers_in(): void
+    {
+        $owner = $this->ownerOf($this->company);
+        $this->at('08:00', '2026-09-27');
+        $this->as($owner)->postJson('/api/company-days', ['date' => '2026-09-28', 'mode' => 'remote', 'reason' => 'Manifestación'])->assertCreated();
+
+        $this->at('09:00');
+        $this->punchFromHome()->assertCreated();
+
+        // Remoto citado en oficina: la geocerca vuelve a aplicar
+        app(TenantManager::class)->connect($this->company);
+        $this->employee->update(['work_mode' => WorkMode::Remote]);
+        $this->as($owner)->postJson('/api/company-days', ['date' => '2026-09-29', 'mode' => 'office', 'reason' => 'Junta anual'])->assertCreated();
+        $this->at('09:00', '2026-09-29');
+        $this->punchFromHome()->assertUnprocessable();
+
+        $this->as($this->user, 'app')->getJson('/api/me/home-office?month=2026-09-01')
+            ->assertJsonPath('mode', 'remote')
+            ->assertJsonPath('specials.1.mode', 'office');
+    }
+
+    public function test_events_reach_their_audience_and_invitees_respond(): void
+    {
+        $owner = $this->ownerOf($this->company);
+        $this->at('10:00');
+
+        $eventId = $this->as($owner)->postJson('/api/events', [
+            'title' => 'Capacitación: trabajo en equipo',
+            'location' => 'Auditorio',
+            'starts_at' => '2026-10-02 09:00',
+            'ends_at' => '2026-10-02 12:00',
+            'audience_type' => 'all',
+        ])->assertCreated()->assertJsonPath('invitees_count', 1)->json('id');
+
+        $this->as($this->user, 'app')->getJson('/api/my-events')->assertOk()->assertJsonPath('data.0.title', 'Capacitación: trabajo en equipo');
+        $this->as($this->user, 'app')->postJson("/api/events/{$eventId}/respond", ['response' => 'not_going'])
+            ->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->as($this->user, 'app')->postJson("/api/events/{$eventId}/respond", ['response' => 'going'])
+            ->assertOk()->assertJsonPath('response', 'going');
+
+        $this->as($owner)->getJson("/api/events/{$eventId}")->assertJsonPath('invitees.0.response', 'going');
+        $this->as($this->user, 'app')->getJson('/api/events')->assertForbidden();
+
+        app(TenantManager::class)->connect($this->company);
+        $this->assertSame(1, Event::query()->count());
+    }
+
+    public function test_employee_sees_own_stats_and_report(): void
+    {
+        $this->at('12:00');
+
+        $this->as($this->user, 'app')->getJson('/api/me/stats?period=month&date=2026-09-28')
+            ->assertOk()->assertJsonStructure(['metrics', 'days']);
+        $this->as($this->user, 'app')->post('/api/me/report.pdf?period=month&date=2026-09-28', [], ['Accept' => 'application/pdf'])
+            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_office_charts_are_for_owner_and_admin_not_managers(): void
+    {
+        $this->at('12:00');
+        $this->as($this->ownerOf($this->company))->getJson('/api/dashboard/offices')->assertOk()->assertJsonStructure(['offices' => [['name', 'punctuality']]]);
+
+        $admin = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Admin]);
+        $this->as($admin)->getJson('/api/dashboard/offices')->assertOk();
+
+        $manager = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Manager]);
+        $this->as($manager)->getJson('/api/dashboard/offices')->assertForbidden();
+        $this->as($this->user, 'app')->getJson('/api/dashboard/offices')->assertForbidden();
+    }
+
+    public function test_company_days_are_managed_only_with_organization_permission(): void
+    {
+        $this->at('08:00');
+        $this->as($this->user, 'app')->postJson('/api/company-days', ['date' => '2026-09-29', 'mode' => 'remote', 'reason' => 'x'])->assertForbidden();
+
+        $id = $this->as($this->ownerOf($this->company))->postJson('/api/company-days', ['date' => '2026-09-29', 'mode' => 'remote', 'reason' => 'Lluvias'])
+            ->assertCreated()->json('id');
+        $this->as($this->ownerOf($this->company))->deleteJson("/api/company-days/{$id}")->assertNoContent();
+
+        app(TenantManager::class)->connect($this->company);
+        $this->assertSame(0, CompanyDay::query()->count());
+    }
+
+    public function test_only_employees_of_free_companies_see_ads_and_can_earn_ad_free_days(): void
+    {
+        $free = $this->createCompany('free');
+        $employee = $this->createUserFor($free, $this->createEmployee($free));
+        $admin = $this->createUserFor($free, $this->createEmployee($free), [Role::Admin]);
+
+        $this->as($employee, 'app')->getJson('/api/me')->assertJsonPath('show_ads', true);
+        $this->as($admin)->getJson('/api/me')->assertJsonPath('show_ads', false);
+        $this->as($this->ownerOf($free))->getJson('/api/me')->assertJsonPath('show_ads', false);
+        // Plan de pago: sin anuncios
+        $this->as($this->user, 'app')->getJson('/api/me')->assertJsonPath('show_ads', false);
+
+        // Vio el anuncio recompensado completo: 2 días sin anuncios, un canje a la vez
+        $this->as($employee, 'app')->postJson('/api/me/ad-free')
+            ->assertOk()->assertJsonPath('show_ads', false)->assertJsonPath('ad_free_until', fn ($v) => $v !== null);
+        $this->as($employee->refresh(), 'app')->postJson('/api/me/ad-free')->assertUnprocessable()->assertJsonValidationErrors('ad_free');
+
+        $this->travel(3)->days();
+        $this->as($employee->refresh(), 'app')->getJson('/api/me')->assertJsonPath('show_ads', true);
+
+        // Quien no ve anuncios no puede canjear
+        $this->as($admin)->postJson('/api/me/ad-free')->assertUnprocessable();
+    }
+}

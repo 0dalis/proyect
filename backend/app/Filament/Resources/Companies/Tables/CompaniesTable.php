@@ -5,7 +5,6 @@ namespace App\Filament\Resources\Companies\Tables;
 use App\Enums\CompanyStatus;
 use App\Models\Company;
 use App\Models\SuperAdminAuditLog;
-use App\Support\PlatformMetrics;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
@@ -23,7 +22,7 @@ class CompaniesTable
      */
     public static function databaseOnline(string $database): bool
     {
-        return (bool) (collect(app(PlatformMetrics::class)->databases())->firstWhere('name', $database)['online'] ?? false);
+        return (bool) (collect((new class { use \App\Traits\functions; })->platformMetricsDatabases())->firstWhere('name', $database)['online'] ?? false);
     }
 
     public static function configure(Table $table): Table
@@ -42,10 +41,10 @@ class CompaniesTable
                 }),
                 TextColumn::make('users_count')->label('Usuarios')->counts('users')->sortable()->alignEnd(),
                 TextColumn::make('employees_total')->label('Empleados')->alignEnd()
-                    ->state(fn (Company $record) => app(PlatformMetrics::class)->countsByCompany()[$record->id]['employees'] ?? 0)
+                    ->state(fn (Company $record) => (new class { use \App\Traits\functions; })->platformMetricsCountsByCompany()[$record->id]['employees'] ?? 0)
                     ->description(fn (Company $record) => 'de '.$record->employeeLimit()),
                 TextColumn::make('offices_total')->label('Oficinas')->alignEnd()->toggleable()
-                    ->state(fn (Company $record) => app(PlatformMetrics::class)->countsByCompany()[$record->id]['offices'] ?? 0),
+                    ->state(fn (Company $record) => (new class { use \App\Traits\functions; })->platformMetricsCountsByCompany()[$record->id]['offices'] ?? 0),
                 TextColumn::make('monthly_price')->label('Mensualidad')
                     ->state(fn (Company $record) => $record->estimatedMonthlyPrice())
                     ->money('MXN'),

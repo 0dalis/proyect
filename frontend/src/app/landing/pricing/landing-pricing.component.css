@@ -1,0 +1,167 @@
+/*
+ * Carrusel 3D de planes (el mismo del sistema anterior). Cada tarjeta recibe
+ * --o (distancia con signo a la activa) y --abs (distancia absoluta); el CSS
+ * calcula giro, profundidad y opacidad. Todas comparten la misma celda del
+ * grid, así el escenario toma la altura de la tarjeta más alta sin fijarla.
+ */
+.carousel {
+  position: relative;
+  padding-bottom: 0.5rem;
+}
+
+.stage {
+  --step: min(78vw, 300px);
+
+  display: grid;
+  padding: 1.5rem 0 1rem;
+  outline: none;
+  perspective: 1200px;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+@media (min-width: 640px) {
+  .stage {
+    --step: 340px;
+  }
+}
+
+.stage:focus-visible .slide.active article {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-blue-600) 35%, transparent);
+}
+
+.slide {
+  z-index: calc(30 - var(--abs) * 10);
+  grid-area: 1 / 1;
+  justify-self: center;
+  width: min(84vw, 340px);
+  opacity: calc(1 - var(--abs) * 0.35);
+  transform: translateX(calc(var(--o) * var(--step))) translateZ(calc(var(--abs) * -180px))
+    rotateY(calc(var(--o) * -22deg)) scale(calc(1 - var(--abs) * 0.12));
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.55s ease;
+  cursor: pointer;
+}
+
+.slide.active {
+  cursor: default;
+}
+
+.slide.far {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Las de los lados solo se eligen con clic; no se usan sus botones */
+.slide:not(.active) > * {
+  pointer-events: none;
+}
+
+.carousel-arrow {
+  position: absolute;
+  top: calc(50% - 1.5rem);
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 10px 25px rgb(15 23 42 / 0.15);
+  color: var(--color-neutral-900);
+  font-size: 1.25rem;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+.carousel-arrow:hover:not(:disabled) {
+  background: var(--color-blue-600);
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.carousel-arrow:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-blue-600) 35%, transparent);
+}
+
+.carousel-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.carousel-prev {
+  left: 0;
+}
+
+.carousel-next {
+  right: 0;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.dots button {
+  width: 0.625rem;
+  height: 0.625rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-neutral-300);
+  cursor: pointer;
+  transition:
+    width 0.3s ease,
+    background-color 0.3s ease;
+}
+
+.dots button.on {
+  width: 2rem;
+  background: var(--color-blue-600);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-blue-600) 50%, transparent);
+}
+
+/* Tarjeta final "¿Necesitas más?" */
+.custom-card {
+  background: linear-gradient(160deg, var(--color-blue-50), var(--color-green-50));
+}
+
+/* Modo oscuro: mismos tonos del tema (styles.css) */
+:host-context(.dark) .carousel-arrow {
+  border-color: var(--color-neutral-800);
+  background: var(--color-neutral-900);
+  color: var(--color-neutral-100);
+}
+
+:host-context(.dark) .carousel-arrow:hover:not(:disabled) {
+  background: var(--color-blue-600);
+  color: #fff;
+}
+
+:host-context(.dark) .dots button {
+  background: var(--color-neutral-700);
+}
+
+:host-context(.dark) .dots button.on {
+  background: var(--color-blue-600);
+}
+
+:host-context(.dark) .custom-card {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--color-blue-600) 16%, transparent), color-mix(in srgb, var(--color-green-500) 12%, transparent)), var(--color-neutral-900);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .dots button {
+    transition: none;
+  }
+}

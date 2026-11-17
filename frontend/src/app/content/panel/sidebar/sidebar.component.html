@@ -1,0 +1,94 @@
+<aside
+  class="sidebar fixed inset-y-3 left-3 z-50 flex w-64 flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm lg:sticky lg:top-3 lg:h-[calc(100vh-1.5rem)] lg:translate-x-0 dark:border-neutral-800 dark:bg-neutral-900"
+  [class.-translate-x-[120%]]="!layout.sidebarOpen"
+>
+  <a
+    routerLink="/panel"
+    class="brand flex items-center gap-2 px-2 text-lg font-bold text-neutral-900 no-underline dark:text-neutral-100"
+    aria-label="Ir al inicio"
+  >
+    <img
+      *ngIf="user?.company?.logo_url"
+      [src]="user?.company?.logo_url"
+      alt=""
+      class="size-8 shrink-0 rounded-lg border border-neutral-200 object-cover dark:border-neutral-700"
+    />
+    <span
+      *ngIf="!user?.company?.logo_url"
+      class="brand-letter grid size-8 shrink-0 place-items-center rounded-lg bg-neutral-900 text-base font-bold text-white dark:bg-blue-600"
+      >{{ companyInitial }}</span
+    >
+    <span class="fade truncate">{{ companyName }}</span>
+  </a>
+
+  <div
+    *ngIf="user?.company as company"
+    class="plan-box relative mt-5 mb-2 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 dark:border-neutral-800 dark:bg-neutral-950"
+  >
+    <!-- Menú contraído: solo la inicial del plan -->
+    <span class="rail-only plan-mini badge border-blue-200 bg-blue-50 text-blue-700" [attr.title]="company.plan" aria-hidden="true">{{
+      company.plan[0]
+    }}</span>
+    <div class="fade mt-1 flex items-center gap-1.5 whitespace-nowrap">
+      <span class="badge border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400">{{
+        company.plan
+      }}</span>
+      <span *ngIf="company.status === 'trial'" class="text-xs text-neutral-500"
+        >prueba hasta {{ company.trial_ends_at | date: 'd MMM' }}</span
+      >
+    </div>
+  </div>
+
+  <nav class="-mx-1 flex-1 overflow-x-hidden overflow-y-auto px-1">
+    <ng-container *ngFor="let group of groups">
+      <button
+        type="button"
+        class="group-toggle"
+        [attr.aria-expanded]="openGroup === group.label"
+        [attr.aria-controls]="groupId(group)"
+        (click)="toggle(group)"
+      >
+        <!-- Con el menú contraído la sección se reconoce por su icono -->
+        <i [class]="'rail-only group-icon bi bi-' + group.icon" aria-hidden="true"></i>
+        <span class="fade flex-1 truncate text-left">{{ group.label }}</span>
+        <i class="fade bi bi-chevron-down chevron" [class.rotated]="openGroup === group.label" aria-hidden="true"></i>
+      </button>
+
+      <!-- Cartas apiladas: bajan una tras otra con rebote y suben en orden inverso -->
+      <div
+        class="stack"
+        [id]="groupId(group)"
+        [class.open]="openGroup === group.label"
+        [style.--total]="group.items.length"
+        [attr.inert]="openGroup === group.label ? null : ''"
+      >
+        <a
+          *ngFor="let item of group.items; let i = index"
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: item.path === '/panel' }"
+          (click)="layout.closeSidebar()"
+          [style.--i]="i"
+          class="card-link nav-link flex items-center gap-2.5 rounded-xl px-2.5 text-sm font-medium text-neutral-600 no-underline hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+        >
+          <i [class]="'bi w-5 text-center text-base bi-' + item.icon" aria-hidden="true"></i>
+          <span class="fade truncate">{{ item.label }}</span>
+        </a>
+      </div>
+    </ng-container>
+  </nav>
+
+  <!-- Menú contraído: solo la marca, en pequeño -->
+  <span class="rail-only footer-mini" aria-hidden="true">AsistControl</span>
+  <p class="fade mt-3 px-2 text-[8px] leading-snug whitespace-nowrap text-neutral-400">
+    AsistControl · por JALY SYSTEMS<br />
+    <a routerLink="/legal/privacidad" class="text-neutral-400 hover:text-neutral-600">Privacidad</a> ·
+    <a routerLink="/legal/terminos" class="text-neutral-400 hover:text-neutral-600">Términos</a>
+  </p>
+</aside>
+
+<div
+  *ngIf="layout.sidebarOpen"
+  class="fixed inset-0 z-40 bg-neutral-900/40 backdrop-blur-sm lg:hidden"
+  (click)="layout.closeSidebar()"
+></div>

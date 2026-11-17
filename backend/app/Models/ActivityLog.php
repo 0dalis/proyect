@@ -2,37 +2,40 @@
 
 namespace App\Models;
 
-use App\Support\EncryptedId;
-use App\Tenancy\BelongsToCompany;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Traits\BelongsToCompany;
+use App\Traits\functions;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable([
-    'user_id', 'user_name', 'action', 'subject_type', 'subject_id', 'subject_label',
-    'employee_id', 'description', 'changes', 'user_agent',
-])]
-class ActivityLog extends Model
-{
+class ActivityLog extends Model{
     use BelongsToCompany;
 
     public const UPDATED_AT = null;
 
-    /** Token cifrado del empleado para enlazarlo sin exponer su id. */
+    protected $connection = 'tenant';
+    protected $table = 'activity_logs';
+    protected $fillable = [
+        'user_id',
+        'user_name',
+        'action',
+        'subject_type',
+        'subject_id',
+        'subject_label',
+        'employee_id',
+        'description',
+        'changes',
+        'user_agent',
+    ];
     protected $appends = ['employee_public_id'];
+    protected $casts = [
+        'changes' => 'array',
+        'created_at' => 'datetime',
+    ];
 
-    protected function casts(): array
-    {
-        return [
-            'changes' => 'array',
-            'created_at' => 'datetime',
-        ];
-    }
-
-    protected function employeePublicId(): Attribute
-    {
+    // Token cifrado del empleado para enlazarlo sin exponer su id
+    protected function employeePublicId(): Attribute{
         return Attribute::make(
-            get: fn (): ?string => $this->employee_id ? EncryptedId::encode((string) $this->employee_id) : null,
+            get: fn (): ?string => $this->employee_id ? (new class { use functions; })->encryptedIdEncode((string) $this->employee_id) : null,
         );
     }
 }

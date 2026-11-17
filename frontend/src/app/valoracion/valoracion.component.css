@@ -1,0 +1,15 @@
+.star {
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  color: #f59e0b;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.star:hover,
+.star:focus-visible {
+  transform: scale(1.12);
+}

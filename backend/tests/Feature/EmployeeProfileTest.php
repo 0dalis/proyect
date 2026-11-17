@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\RegisterAttendance;
 use App\Enums\AttendanceChannel;
 use App\Enums\Role;
 use App\Models\ActivityLog;
@@ -30,7 +29,7 @@ class EmployeeProfileTest extends TestCase
         // Semana del 21 al 25: lunes a tiempo, martes retardo, miércoles falta, jueves y viernes a tiempo
         foreach (['21 08:55', '22 09:20', '24 09:00', '25 09:05'] as $moment) {
             app(TenantManager::class)->connect($this->company);
-            app(RegisterAttendance::class)->handle($this->employee->refresh(), AttendanceChannel::KioskPin, [], Carbon::parse("2026-09-{$moment}", 'America/Mexico_City'));
+            $this->registerAttendance($this->employee->refresh(), AttendanceChannel::KioskPin, [], Carbon::parse("2026-09-{$moment}", 'America/Mexico_City'));
         }
     }
 

@@ -1,0 +1,178 @@
+<section id="precios" class="scroll-mt-20 overflow-x-clip bg-white px-4 py-24 dark:bg-neutral-900">
+  <div class="mx-auto max-w-6xl">
+    <h2 class="text-center text-4xl font-semibold tracking-tight sm:text-5xl" appReveal>Precios que crecen contigo</h2>
+    <p class="mx-auto mt-4 max-w-2xl text-center text-lg text-neutral-500 dark:text-neutral-400" appReveal>
+      Pagas por tus empleados; el dueño no cuenta. Agrega oficinas o usuarios cuando los necesites.
+    </p>
+
+    <!-- Calculadora -->
+    <div class="mx-auto mt-12 grid max-w-2xl gap-6 rounded-3xl bg-neutral-50 p-6 sm:grid-cols-[2fr_1fr] sm:p-8 dark:bg-neutral-950" appReveal="zoom">
+      <div>
+        <label class="label" for="employees">Empleados: <strong class="text-blue-600 tabular-nums">{{ employees }}</strong></label>
+        <input id="employees" type="range" min="1" max="400" class="mt-2 w-full" [value]="employees" (input)="setEmployees($event)" />
+      </div>
+      <div>
+        <label class="label" for="offices">Oficinas o sucursales</label>
+        <input id="offices" type="number" min="1" class="field" [value]="offices" (input)="setOffices($event)" />
+      </div>
+    </div>
+
+    <p *ngIf="plansError" class="mx-auto mt-6 max-w-2xl rounded-xl bg-red-50 p-3 text-center text-sm text-red-700 dark:bg-red-950 dark:text-red-400">
+      No pudimos cargar los planes. Verifica que el servidor esté encendido.
+    </p>
+
+    <!-- Mensual / anual -->
+    <div class="mt-10 flex flex-wrap items-center justify-center gap-3" appReveal>
+      <div class="inline-flex rounded-full bg-neutral-100 p-1 dark:bg-neutral-800" role="radiogroup" aria-label="Forma de pago">
+        <button
+          type="button"
+          role="radio"
+          class="rounded-full px-5 py-1.5 text-sm font-medium transition"
+          [ngClass]="{ 'bg-white shadow-sm dark:bg-neutral-950': !yearly }"
+          [attr.aria-checked]="!yearly"
+          (click)="yearly = false"
+        >
+          Mensual
+        </button>
+        <button
+          type="button"
+          role="radio"
+          class="rounded-full px-5 py-1.5 text-sm font-medium transition"
+          [ngClass]="{ 'bg-white shadow-sm dark:bg-neutral-950': yearly }"
+          [attr.aria-checked]="yearly"
+          (click)="yearly = true"
+        >
+          Anual
+        </button>
+      </div>
+      <span class="badge approved"><i class="bi bi-gift" aria-hidden="true"></i> Paga 11 meses y el año es tuyo</span>
+    </div>
+
+    <!-- Planes: carrusel 3D (la tarjeta activa al frente y las vecinas giradas) -->
+    <div class="carousel mt-6" appReveal="zoom" role="region" aria-roledescription="carrusel" aria-label="Planes">
+      <button type="button" class="carousel-arrow carousel-prev" aria-label="Plan anterior" [disabled]="activeSlide === 0" (click)="goTo(activeSlide - 1)">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="carousel-arrow carousel-next" aria-label="Plan siguiente" [disabled]="activeSlide === slideCount - 1" (click)="goTo(activeSlide + 1)">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </button>
+
+      <div
+        class="stage"
+        tabindex="0"
+        (keydown.arrowleft)="goTo(activeSlide - 1)"
+        (keydown.arrowright)="goTo(activeSlide + 1)"
+        (pointerdown)="swipeFrom($event)"
+        (pointerup)="swipeTo($event)"
+        (pointercancel)="swipeTo($event)"
+      >
+      <div
+        *ngFor="let item of quotes; let i = index; trackBy: trackBySlug"
+        class="slide"
+        [class.active]="i === activeSlide"
+        [class.far]="distance(i) > 2"
+        [style.--o]="offset(i)"
+        [style.--abs]="distance(i)"
+        (click)="goTo(i)"
+      >
+      <article
+        class="relative flex h-full flex-col rounded-3xl border bg-white p-6 transition dark:bg-neutral-900"
+        [ngClass]="item.plan.slug === recommended ? 'border-blue-600 shadow-lg' : 'border-neutral-200 dark:border-neutral-800'"
+        [class.opacity-60]="!item.quote.fits"
+        [attr.inert]="i === activeSlide ? null : ''"
+      >
+        <span *ngIf="item.plan.slug === recommended" class="absolute -top-3 left-6 rounded-full bg-blue-600 px-3 py-0.5 text-xs font-medium text-white">
+          Recomendado para ti
+        </span>
+        <h3 class="text-xl">{{ item.plan.name }}</h3>
+        <p class="mt-1 min-h-10 text-sm text-neutral-500">{{ item.plan.description }}</p>
+        <div class="mt-4 text-4xl font-semibold tracking-tight tabular-nums">
+          <ng-container *ngIf="yearly; else monthly">
+            {{ yearlyTotal(item.quote.total) | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}<span class="text-base font-normal text-neutral-500">/año</span>
+          </ng-container>
+          <ng-template #monthly>
+            {{ item.quote.total | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}<span class="text-base font-normal text-neutral-500">/mes</span>
+          </ng-template>
+        </div>
+        <p *ngIf="yearly && item.quote.total > 0" class="mt-1 text-xs text-green-600">
+          Equivale a {{ yearlyTotal(item.quote.total) / 12 | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} al mes
+        </p>
+        <p *ngIf="!item.quote.fits" class="mt-2 text-sm text-amber-600">Excede los límites del plan gratuito.</p>
+        <p *ngIf="item.quote.fits && (item.quote.employeeBlocks || item.quote.extraOffices)" class="mt-2 text-xs text-neutral-500">
+          Incluye
+          <ng-container *ngIf="item.quote.employeeBlocks">{{ item.quote.employeeBlocks }} bloque(s) de empleados</ng-container>
+          <ng-container *ngIf="item.quote.extraOffices"> · {{ item.quote.extraOffices }} oficina(s) extra</ng-container>
+        </p>
+        <ul class="mt-5 flex-1 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">
+          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span><strong>{{ item.plan.included_employees }}</strong> empleados incluidos</span></li>
+          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span><strong>{{ item.plan.included_offices }}</strong> oficina(s)</span></li>
+          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Cada empleado puede tener usuario en la app</span></li>
+          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Base de datos: {{ item.plan.database_label }}</span></li>
+          <li *ngFor="let feature of item.plan.features ?? []" class="flex gap-2">
+            <i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>{{ feature }}</span>
+          </li>
+        </ul>
+        <p class="mt-5 text-xs text-neutral-500">
+          <ng-container *ngIf="+item.plan.employee_block_price > 0; else noExtras">
+            +{{ item.plan.employee_block_size }} empleados: {{ item.plan.employee_block_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+            · oficina extra: {{ item.plan.extra_office_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+          </ng-container>
+          <ng-template #noExtras>Sin extras disponibles</ng-template>
+        </p>
+        <a routerLink="/registro" class="btn mt-4 w-full !rounded-full" [class.btn-primary]="item.plan.slug === recommended">
+          {{ item.plan.is_free ? 'Empezar gratis' : 'Probar ' + item.plan.trial_days + ' días gratis' }}
+        </a>
+      </article>
+      </div>
+
+      <!-- Siempre al final: plan a la medida -->
+      <div
+        class="slide"
+        [class.active]="activeSlide === quotes.length"
+        [class.far]="distance(quotes.length) > 2"
+        [style.--o]="offset(quotes.length)"
+        [style.--abs]="distance(quotes.length)"
+        (click)="goTo(quotes.length)"
+      >
+      <article
+        class="custom-card flex h-full flex-col rounded-3xl border border-neutral-200 p-6 dark:border-neutral-800"
+        [attr.inert]="activeSlide === quotes.length ? null : ''"
+      >
+        <div class="grid size-11 place-items-center rounded-xl bg-blue-600 text-xl text-white">
+          <i class="bi bi-buildings" aria-hidden="true"></i>
+        </div>
+        <h3 class="mt-4 text-xl">¿Necesitas más?</h3>
+        <p class="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+          Más empleados u oficinas, varias razones sociales o integración con tu nómina. Contáctanos y te damos una
+          solución a la medida de tu empresa.
+        </p>
+        <ul class="mt-5 flex-1 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">
+          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Precio por volumen</span></li>
+          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Base de datos dedicada</span></li>
+          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Acompañamiento en la implementación</span></li>
+        </ul>
+        <div class="mt-5 grid gap-2">
+          <a *ngIf="whatsappUrl" [href]="whatsappUrl" target="_blank" rel="noopener" class="btn w-full !rounded-full !border-green-600 !bg-green-600 !text-white hover:!bg-green-700">
+            <i class="bi bi-whatsapp" aria-hidden="true"></i> Escríbenos por WhatsApp
+          </a>
+          <button type="button" class="btn btn-primary w-full !rounded-full" (click)="askCustom.emit()">
+            <i class="bi bi-envelope" aria-hidden="true"></i> Déjanos tus datos
+          </button>
+        </div>
+      </article>
+      </div>
+      </div>
+
+      <div class="dots">
+        <button
+          *ngFor="let slide of slides"
+          type="button"
+          [class.on]="slide === activeSlide"
+          [attr.aria-label]="'Ir a la tarjeta ' + (slide + 1)"
+          [attr.aria-current]="slide === activeSlide ? 'true' : null"
+          (click)="goTo(slide)"
+        ></button>
+      </div>
+    </div>
+  </div>
+</section>

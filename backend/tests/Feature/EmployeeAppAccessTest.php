@@ -9,9 +9,9 @@ use App\Models\Office;
 use App\Models\Plan;
 use App\Models\Shift;
 use App\Models\User;
-use App\Notifications\EmployeeAppAccess;
+use App\Mail\auth\mailAccesoApp;
 use App\Tenancy\TenantManager;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
@@ -29,7 +29,7 @@ class EmployeeAppAccessTest extends TestCase
     {
         parent::setUp();
 
-        Notification::fake();
+        Mail::fake();
         $this->company = $this->createCompany('basico');
         $this->owner = $this->ownerOf($this->company);
     }
@@ -52,12 +52,14 @@ class EmployeeAppAccessTest extends TestCase
     {
         $password = null;
 
-        Notification::assertSentTo($user, EmployeeAppAccess::class, function (EmployeeAppAccess $notification) use ($user, &$password) {
-            $lines = implode("\n", $notification->toMail($user)->introLines);
-            preg_match('/Contraseña temporal:\*\* (\S+)/', $lines, $match);
-            $password = $match[1] ?? null;
+        Mail::assertSent(mailAccesoApp::class, function (mailAccesoApp $mail) use ($user, &$password) {
+            if (! $mail->hasTo($user->email)) {
+                return false;
+            }
+            $html = $mail->render();
+            $password = $mail->object->temporaryPassword;
 
-            return str_contains($lines, $this->company->code);
+            return str_contains($html, $this->company->code) && str_contains($html, e($password));
         });
 
         return $password;
@@ -70,6 +72,29 @@ class EmployeeAppAccessTest extends TestCase
         $this->assertMatchesRegularExpression('/^[A-HJ-NP-Z2-9]{8}$/', $this->company->code);
         $this->assertNotSame($this->company->code, $other->code);
         $this->as($this->owner)->getJson('/api/me')->assertJsonPath('company.code', $this->company->code);
+    }
+
+    public function test_app_tokens_expire_thirty_days_after_issue(): void
+    {
+        $this->assertSame(43200, (int) config('sanctum.expiration'));
+
+        $token = $this->appLogin($this->owner);
+        $app = function () use ($token) {
+            $this->app['auth']->forgetGuards();
+
+            return $this->withToken($token)->withHeaders(['X-Client' => 'app', 'X-Device-Id' => 'pixel-8']);
+        };
+
+        $app()->getJson('/api/me')->assertOk();
+
+        // Token con fecha vencida: rechazado de inmediato.
+        $old = $this->owner->createToken('old', ['app'], now()->subDays(1))->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($old)->withHeader('X-Client', 'app')->getJson('/api/me')->assertUnauthorized();
+
+        // 31 días después de emitido: vencido por SANCTUM_EXPIRATION.
+        $this->travel(31)->days();
+        $app()->getJson('/api/me')->assertUnauthorized();
     }
 
     public function test_plans_only_limit_employees(): void
@@ -114,8 +139,8 @@ class EmployeeAppAccessTest extends TestCase
         $temporary = $this->temporaryPasswordOf($user);
         $other = $this->createCompany();
 
-        $login = fn (array $data) => $this->postJson('/api/auth/login', [
-            'email' => 'luis@empresa.test', 'password' => $temporary, 'client' => 'app', ...$data,
+        $login = fn (array $data) => $this->postJson('/api/app/login', [
+            'email' => 'luis@empresa.test', 'password' => $temporary, ...$this->appDevice(), ...$data,
         ]);
 
         $login([])->assertUnprocessable()->assertJsonValidationErrors('company_code');
@@ -130,7 +155,7 @@ class EmployeeAppAccessTest extends TestCase
         $app = function () use ($token) {
             $this->app['auth']->forgetGuards();
 
-            return $this->withToken($token)->withHeader('X-Client', 'app');
+            return $this->withToken($token)->withHeaders(['X-Client' => 'app', 'X-Device-Id' => 'pixel-8']);
         };
 
         // Hasta cambiar la contraseña y crear el PIN, no hay nada más
@@ -174,7 +199,7 @@ class EmployeeAppAccessTest extends TestCase
         $this->assertSame(1, User::query()->where('employee_id', $employee->id)->where('company_id', $this->company->id)->count());
 
         $this->as($this->owner)->postJson("/api/employees/{$employee->getRouteKey()}/app-access/resend")->assertOk();
-        Notification::assertSentToTimes($user, EmployeeAppAccess::class, 2);
+        $this->assertCount(2, Mail::sent(mailAccesoApp::class, fn ($mail) => $mail->hasTo($user->email)));
     }
 
     public function test_an_email_can_only_belong_to_one_account(): void

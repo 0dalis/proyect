@@ -1,0 +1,41 @@
+.backdrop {
+  animation: fade-in 0.2s ease-out;
+}
+
+.dialog {
+  animation: rise 0.25s ease-out;
+}
+
+.step-dot {
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-neutral-200);
+  color: var(--color-neutral-500);
+}
+
+.step-dot.active {
+  border-color: var(--color-blue-600);
+  color: var(--color-blue-600);
+}
+
+.step-dot.done {
+  border-color: var(--color-green-600);
+  background: var(--color-green-600);
+  color: #fff;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

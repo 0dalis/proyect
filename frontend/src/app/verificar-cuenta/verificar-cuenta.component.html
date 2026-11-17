@@ -1,0 +1,59 @@
+<div class="fixed top-4 right-4"><app-theme-toggle></app-theme-toggle></div>
+
+<div class="card w-full max-w-md !p-8 text-center">
+  <a routerLink="/" class="mb-8 flex items-center justify-center gap-2 text-lg font-semibold !text-neutral-900 dark:!text-neutral-100">
+    <span class="grid size-9 place-items-center rounded-xl bg-blue-600 text-white">
+      <i class="bi bi-fingerprint" aria-hidden="true"></i>
+    </span>
+    AsistControl
+  </a>
+
+  <ng-container [ngSwitch]="result?.status">
+    <ng-container *ngSwitchCase="'pending'">
+      <div class="mx-auto mb-4 grid size-16 place-items-center rounded-2xl bg-blue-50 text-3xl text-blue-600 dark:bg-blue-950">
+        <i class="bi bi-shield-check" aria-hidden="true"></i>
+      </div>
+      <h1>Confirma tu cuenta</h1>
+      <p class="mt-2 mb-6 text-sm text-neutral-500 dark:text-neutral-400">
+        Vas a activar la cuenta maestra <strong class="text-neutral-900 dark:text-neutral-100">{{ result?.email }}</strong>.
+        Después podrás iniciar sesión y elegir tu plan.
+      </p>
+      <button class="btn btn-primary w-full !py-2.5" type="button" (click)="confirm()" [disabled]="confirming">
+        <i class="bi" [class.bi-arrow-repeat]="confirming" [class.animate-spin]="confirming" [class.bi-patch-check]="!confirming" aria-hidden="true"></i>
+        {{ confirming ? 'Confirmando…' : 'Confirmar mi cuenta' }}
+      </button>
+      <app-recaptcha-notice></app-recaptcha-notice>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'expired'">
+      <div class="mx-auto mb-4 grid size-16 place-items-center rounded-2xl bg-amber-50 text-3xl text-amber-600 dark:bg-amber-950">
+        <i class="bi bi-envelope-arrow-up" aria-hidden="true"></i>
+      </div>
+      <h1>Este enlace venció</h1>
+      <p class="mt-2 mb-2 text-sm text-neutral-500 dark:text-neutral-400">
+        Te enviamos un enlace nuevo a <strong class="text-neutral-900 dark:text-neutral-100">{{ result?.email }}</strong>.
+      </p>
+      <p class="mb-6 text-sm text-neutral-500 dark:text-neutral-400">
+        Revisa tu correo (y la carpeta de spam) y usa el enlace más reciente. Los anteriores ya no funcionan.
+      </p>
+      <a routerLink="/login" class="btn w-full">Ir a iniciar sesión</a>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'invalid'">
+      <div class="mx-auto mb-4 grid size-16 place-items-center rounded-2xl bg-red-50 text-3xl text-red-600 dark:bg-red-950">
+        <i class="bi bi-link-45deg" aria-hidden="true"></i>
+      </div>
+      <h1>Enlace no válido</h1>
+      <p class="mt-2 mb-6 text-sm text-neutral-500 dark:text-neutral-400">{{ result?.message }}</p>
+      <div class="flex flex-col gap-2">
+        <a routerLink="/login" class="btn btn-primary w-full">Iniciar sesión</a>
+        <a routerLink="/registro" class="btn w-full">Registrar mi empresa</a>
+      </div>
+    </ng-container>
+
+    <ng-container *ngSwitchDefault>
+      <p class="mb-4 text-sm text-neutral-500">Revisando tu enlace…</p>
+      <app-skeleton type="lines" [rows]="3"></app-skeleton>
+    </ng-container>
+  </ng-container>
+</div>

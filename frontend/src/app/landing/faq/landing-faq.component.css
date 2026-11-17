@@ -1,0 +1,24 @@
+/* Acordeón: la respuesta se despliega animando la altura de la fila */
+.answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s ease;
+}
+
+.answer > p {
+  overflow: hidden;
+  min-height: 0;
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    padding-bottom 0.32s ease;
+}
+
+.faq.open .answer {
+  grid-template-rows: 1fr;
+}
+
+.faq.open .answer > p {
+  padding-bottom: 1.25rem;
+  opacity: 1;
+}

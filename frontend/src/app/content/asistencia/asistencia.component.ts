@@ -1,0 +1,201 @@
+import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AttendanceRecord, Employee } from '../../models';
+import { AsistenciaService } from '../../services/asistencia.service';
+import { AuthService } from '../../services/auth.service';
+import { DialogService } from '../../services/dialog.service';
+import { EmpleadoService } from '../../services/empleado.service';
+import { ToastService } from '../../services/toast.service';
+import { errorMessage } from '../../utils/error-message';
+import { CHANNEL_LABELS, STATUS_LABELS } from '../../utils/labels';
+import { TzDatePipe } from '../../utils/tz-date.pipe';
+import { GeofenceMapComponent } from '../shippets/geofence-map/geofence-map.component';
+import { ModalComponent } from '../shippets/modal/modal.component';
+import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
+import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+
+/** Fecha de hoy menos `days` en formato YYYY-MM-DD (hora local). */
+function isoDaysAgo(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toLocaleDateString('en-CA');
+}
+
+/** Checadas de app, kiosko y registros manuales, con su ubicación. */
+@Component({
+  selector: 'app-asistencia',
+  standalone: true,
+  imports: [
+    NgIf,
+    NgFor,
+    DatePipe,
+    DecimalPipe,
+    FormsModule,
+    ReactiveFormsModule,
+    TzDatePipe,
+    GeofenceMapComponent,
+    ModalComponent,
+    PageHeaderComponent,
+    SkeletonComponent,
+  ],
+  templateUrl: './asistencia.component.html',
+  styleUrl: './asistencia.component.css',
+})
+export class AsistenciaComponent implements OnInit {
+  labels = STATUS_LABELS;
+  channels = CHANNEL_LABELS;
+  canManage = false;
+  myEmployeeId: number | null = null;
+
+  loading = true;
+  records: AttendanceRecord[] = [];
+  employees: Employee[] = [];
+  /** Checada abierta en el mapa. */
+  selected: AttendanceRecord | null = null;
+
+  from = isoDaysAgo(6);
+  to = isoDaysAgo(0);
+  status = '';
+  onlyMine = false;
+
+  isManualModalOpen = false;
+  manualForm: FormGroup;
+
+  constructor(
+    private fb: FormBuilder,
+    public auth: AuthService,
+    private asistenciaService: AsistenciaService,
+    private empleadoService: EmpleadoService,
+    private dialog: DialogService,
+    private toast: ToastService,
+  ) {
+    this.manualForm = this.fb.group({
+      employee_id: [null, Validators.required],
+      recorded_at: ['', Validators.required],
+      reason: [''],
+    });
+  }
+
+  ngOnInit(): void {
+    this.canManage = this.auth.can('attendance.manage');
+    this.myEmployeeId = this.auth.user?.employee?.id ?? null;
+    this.loadRecords();
+  }
+
+  loadRecords(): void {
+    this.asistenciaService
+      .list({
+        from: this.from,
+        to: this.to,
+        status: this.status,
+        employee_id: this.onlyMine ? this.myEmployeeId : null,
+      })
+      .subscribe({
+        next: (page) => {
+          this.records = page.data;
+          this.loading = false;
+        },
+        error: (e) => {
+          this.loading = false;
+          this.toast.error(errorMessage(e));
+        },
+      });
+  }
+
+  openManualModal(): void {
+    if (this.employees.length) {
+      this.showManualModal();
+      return;
+    }
+    const done = this.dialog.processing();
+    this.empleadoService.active().subscribe({
+      next: (employees) => {
+        done();
+        this.employees = employees;
+        this.showManualModal();
+      },
+      error: (e) => {
+        done();
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  private showManualModal(): void {
+    // Hora local (no UTC): Laravel la interpreta en la zona de la oficina del empleado
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+    this.manualForm.reset({ employee_id: this.employees[0]?.id ?? null, recorded_at: local, reason: '' });
+    // Motivo obligatorio para RH; el dueño puede omitirlo
+    this.manualForm.get('reason')!.setValidators(this.auth.isOwner() ? [] : [Validators.required]);
+    this.manualForm.get('reason')!.updateValueAndValidity();
+    this.isManualModalOpen = true;
+  }
+
+  closeManualModal(): void {
+    this.isManualModalOpen = false;
+  }
+
+  isFieldInvalid(field: string): boolean {
+    const control = this.manualForm.get(field);
+    return !!(control?.invalid && control.touched);
+  }
+
+  getErrorMessage(field: string): string {
+    return this.manualForm.get(field)?.hasError('required') ? 'Este campo es obligatorio.' : '';
+  }
+
+  saveManual(): void {
+    if (this.manualForm.invalid) {
+      this.manualForm.markAllAsTouched();
+      return;
+    }
+    const { employee_id, recorded_at, reason } = this.manualForm.value;
+    const done = this.dialog.processing();
+    this.asistenciaService.registerManual(Number(employee_id), String(recorded_at).replace('T', ' '), reason).subscribe({
+      next: (result) => {
+        done();
+        this.closeManualModal();
+        this.toast.success(`${result.type_label} · ${result.status_label}.`, {
+          title: 'Registro manual guardado',
+          icon: 'clock-history',
+        });
+        this.loadRecords();
+      },
+      error: (e) => {
+        done();
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  async toggleJustified(record: AttendanceRecord): Promise<void> {
+    const reason = await this.dialog.prompt({
+      title: record.is_justified ? 'Quitar justificación' : 'Justificar',
+      inputLabel: this.auth.isOwner() ? 'Motivo (opcional)' : 'Motivo',
+      required: !this.auth.isOwner(),
+    });
+    if (reason === null) return;
+    const done = this.dialog.processing();
+    this.asistenciaService.setJustified(record.id, !record.is_justified, reason).subscribe({
+      next: () => {
+        done();
+        this.toast.success(
+          record.is_justified ? 'La checada vuelve a contar para bonos.' : 'Esta checada ya no cuenta contra bonos.',
+          { title: record.is_justified ? 'Justificación quitada' : 'Checada justificada' },
+        );
+        record.is_justified = !record.is_justified;
+      },
+      error: (e) => {
+        done();
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  /** 485 → "8 h 05 min" */
+  hours(minutes: number): string {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    return m ? `${h} h ${String(m).padStart(2, '0')} min` : `${h} h`;
+  }
+}

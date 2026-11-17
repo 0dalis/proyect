@@ -26,7 +26,8 @@ class CompanyForm
                         Select::make('plan_id')
                             ->label('Plan')
                             ->required()
-                            // Cambiar a otro tipo de BD requiere migrar los datos; por ahora solo planes del mismo tipo
+                            // Cambiar de tipo de BD se hace desde Suscripción: subir a Premium copia los datos
+                            // a la base dedicada en la ventana de companies:move-to-dedicated
                             ->options(fn (?Company $record) => Plan::query()
                                 ->when($record?->database, fn ($query) => $query->where('database_tier', $record->plan->database_tier))
                                 ->pluck('name', 'id'))

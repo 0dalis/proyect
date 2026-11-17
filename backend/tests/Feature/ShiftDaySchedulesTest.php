@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\RegisterAttendance;
 use App\Enums\AttendanceChannel;
 use App\Models\AttendanceRecord;
 use App\Models\Company;
@@ -43,7 +42,17 @@ class ShiftDaySchedulesTest extends TestCase
     {
         app(TenantManager::class)->connect($this->company);
 
-        return app(RegisterAttendance::class)->handle($this->employee->refresh(), AttendanceChannel::KioskPin, [], Carbon::parse($time, 'America/Mexico_City'));
+        return $this->registerAttendance($this->employee->refresh(), AttendanceChannel::KioskPin, [], Carbon::parse($time, 'America/Mexico_City'));
+    }
+
+    public function test_the_list_counts_employees_and_a_shift_with_employees_cannot_be_deleted(): void
+    {
+        $owner = $this->ownerOf($this->company);
+
+        $shifts = collect($this->as($owner)->getJson('/api/shifts')->assertOk()->json())->keyBy('id');
+        $this->assertSame(1, $shifts[$this->shift->id]['employees_count']);
+
+        $this->as($owner)->deleteJson("/api/shifts/{$this->shift->id}")->assertUnprocessable();
     }
 
     public function test_the_shift_knows_each_day_schedule(): void
@@ -108,5 +117,35 @@ class ShiftDaySchedulesTest extends TestCase
         $this->as($owner)->putJson("/api/shifts/{$shift['id']}", ['day_schedules' => []])
             ->assertOk()
             ->assertJsonPath('day_schedules', null);
+    }
+
+    public function test_tolerance_and_absence_limit_go_from_1_to_60_minutes(): void
+    {
+        $owner = $this->ownerOf($this->company);
+        $payload = [
+            'office_id' => Office::query()->value('id'), 'name' => 'Tienda', 'starts_at' => '09:00', 'ends_at' => '18:00',
+            'weekdays' => [1, 2, 3, 4, 5],
+        ];
+
+        // Fuera del rango de los deslizadores
+        $this->as($owner)->postJson('/api/shifts', [...$payload, 'tolerance_minutes' => 0, 'absence_after_minutes' => 61])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tolerance_minutes', 'absence_after_minutes']);
+
+        // La falta no puede llegar antes que la tolerancia, ni al mismo minuto (siempre hay retardo)
+        foreach ([[20, 10], [15, 15]] as [$tolerance, $absence]) {
+            $this->as($owner)->postJson('/api/shifts', [...$payload, 'tolerance_minutes' => $tolerance, 'absence_after_minutes' => $absence])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('absence_after_minutes');
+        }
+
+        // Lo más cerrado posible: 1 min de retardo
+        $this->as($owner)->postJson('/api/shifts', [...$payload, 'name' => 'Estricto', 'tolerance_minutes' => 59, 'absence_after_minutes' => 60])
+            ->assertCreated();
+
+        // Los valores por defecto del panel: 15 y 60
+        $this->as($owner)->postJson('/api/shifts', [...$payload, 'tolerance_minutes' => 15, 'absence_after_minutes' => 60])
+            ->assertCreated()
+            ->assertJsonPath('absence_after_minutes', 60);
     }
 }

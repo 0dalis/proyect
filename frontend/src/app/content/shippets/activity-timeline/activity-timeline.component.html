@@ -1,0 +1,60 @@
+<ol class="tl">
+  <li *ngFor="let entry of entries" class="tl__item" [attr.data-tone]="style(entry.action).dot">
+    <span class="tl__node" aria-hidden="true"><span class="tl__dot"></span></span>
+    <span class="tl__line" aria-hidden="true"></span>
+    <p class="text-[11px] font-medium tracking-wide text-neutral-400" [title]="entry.created_at | date: 'full'">
+      {{ entry.created_at | date: 'd MMM y · HH:mm' }}
+    </p>
+    <p class="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[13px] leading-snug text-neutral-600 dark:text-neutral-300">
+      <span class="font-semibold text-neutral-900 dark:text-neutral-100">{{ entry.user_name }}</span>
+      <span>{{ entry.description }}</span>
+    </p>
+    <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-neutral-400">
+      <span class="badge py-0 text-[10px]">
+        <i [class]="'bi bi-' + style(entry.action).icon" aria-hidden="true"></i>
+        {{ actionLabel(entry.action) }}
+      </span>
+      <span *ngIf="entry.employee_id === null" class="badge py-0 text-[10px]">
+        <i class="bi bi-globe2" aria-hidden="true"></i> General
+      </span>
+      <a
+        *ngIf="entry.employee_id !== null && linkEmployees && entry.employee_public_id"
+        [routerLink]="['/panel/empleados', entry.employee_public_id]"
+        class="text-xs hover:underline"
+      >
+        <i class="bi bi-person" aria-hidden="true"></i> Ver empleado
+      </a>
+      <button
+        *ngIf="entry.changes"
+        type="button"
+        class="cursor-pointer text-xs text-blue-600 hover:underline dark:text-blue-400"
+        (click)="toggle(entry)"
+      >
+        {{ open.has(entry.id) ? 'Ocultar cambios' : 'Ver cambios' }}
+        <i class="bi" [class.bi-chevron-up]="open.has(entry.id)" [class.bi-chevron-down]="!open.has(entry.id)" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div
+      *ngIf="open.has(entry.id)"
+      class="mt-2 overflow-x-auto rounded-lg border border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-900"
+    >
+      <table class="text-xs">
+        <thead>
+          <tr>
+            <th>Campo</th>
+            <th>Antes</th>
+            <th>Después</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of changes(entry)">
+            <td class="font-medium">{{ item.field }}</td>
+            <td class="text-red-700 line-through decoration-red-400/40 dark:text-red-400">{{ format(item.change.old) }}</td>
+            <td class="text-green-700 dark:text-green-400">{{ format(item.change.new) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </li>
+  <li *ngIf="!entries.length" class="empty py-8 text-center text-sm text-neutral-500">Sin actividad registrada.</li>
+</ol>

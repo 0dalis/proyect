@@ -1,0 +1,67 @@
+<app-page-header
+  heading="Días festivos"
+  description="No cuentan como falta. Si alguien trabaja un festivo, la pre-nómina le paga el día doble adicional (art. 75 LFT)."
+></app-page-header>
+
+<div class="grid gap-5 lg:grid-cols-[1fr_22rem]">
+  <section class="card">
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <div class="inline-flex items-center gap-1">
+        <button class="btn px-2.5 py-1 text-xs" type="button" (click)="changeYear(-1)" aria-label="Año anterior">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <strong class="w-16 text-center text-lg tabular-nums">{{ year }}</strong>
+        <button class="btn px-2.5 py-1 text-xs" type="button" (click)="changeYear(1)" aria-label="Año siguiente">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+      <span class="flex-1"></span>
+      <button class="btn btn-primary px-2.5 py-1 text-xs" type="button" (click)="loadOfficial()" [disabled]="busy">
+        <i class="bi bi-flag" aria-hidden="true"></i> Cargar festivos oficiales {{ year }}
+      </button>
+    </div>
+
+    <app-skeleton *ngIf="loading" type="lines" [rows]="7"></app-skeleton>
+
+    <ul *ngIf="!loading" class="divide-y divide-neutral-200 dark:divide-neutral-800">
+      <li *ngFor="let holiday of holidays" class="flex items-center gap-3 py-3">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-400">
+          <span class="text-lg font-bold">{{ holiday.date.slice(8, 10) }}</span>
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="font-semibold">{{ holiday.name }}</div>
+          <div class="text-sm text-neutral-500 capitalize">{{ label(holiday.date) }}</div>
+        </div>
+        <span *ngIf="holiday.is_official" class="badge border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400">LFT</span>
+        <button class="btn btn-ghost px-2.5 py-1 text-xs" type="button" (click)="deleteHoliday(holiday)" [attr.aria-label]="'Quitar ' + holiday.name">
+          <i class="bi bi-trash3" aria-hidden="true"></i>
+        </button>
+      </li>
+      <li *ngIf="!holidays.length" class="py-8 text-center text-neutral-500">
+        Sin festivos en {{ year }}. Carga los oficiales o agrega los de tu empresa.
+      </li>
+    </ul>
+  </section>
+
+  <aside class="card h-fit">
+    <h3 class="text-base font-semibold">Agregar un día</h3>
+    <p class="text-sm text-neutral-500">Por ejemplo, el día de la empresa o una jornada electoral.</p>
+    <form [formGroup]="holidayForm" class="mt-4 grid gap-4" (ngSubmit)="saveHoliday()">
+      <div>
+        <label class="label" for="holiday-date">Fecha</label>
+        <input id="holiday-date" class="field" type="date" formControlName="date" [class.invalid]="isFieldInvalid('date')" />
+        <p *ngIf="isFieldInvalid('date')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('date') }}</p>
+      </div>
+      <div>
+        <label class="label" for="holiday-name">Nombre</label>
+        <input id="holiday-name" class="field" maxlength="120" formControlName="name" [class.invalid]="isFieldInvalid('name')" />
+        <p *ngIf="isFieldInvalid('name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('name') }}</p>
+      </div>
+      <button class="btn btn-primary w-full" type="submit" [disabled]="busy">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Agregar
+      </button>
+    </form>
+  </aside>
+</div>
+
+<app-dias-especiales class="mt-5 block"></app-dias-especiales>

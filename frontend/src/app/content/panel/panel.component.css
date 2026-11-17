@@ -1,0 +1,26 @@
+app-panel {
+  display: block;
+}
+
+/*
+ * Escritorio: al desplegarse el menú lateral (cursor encima o foco de teclado)
+ * su columna crece y el contenido se encoge para darle paso.
+ */
+@media (min-width: 64rem) {
+  .panel-grid {
+    transition: grid-template-columns 0.25s ease;
+  }
+
+  .panel-grid:has(.sidebar:hover),
+  .panel-grid:has(.sidebar :focus-visible) {
+    grid-template-columns: 17rem 1fr;
+    /* Misma espera que el menú: cruzarlo con el cursor no mueve el contenido */
+    transition-delay: 0.1s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-grid {
+    transition: none;
+  }
+}

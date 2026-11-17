@@ -1,0 +1,183 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { forkJoin, map, Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import {
+  ActivityPage,
+  Area,
+  CredentialOrientation,
+  Employee,
+  EmployeeDetail,
+  EmployeeStats,
+  EmployeeUser,
+  Office,
+  Paginated,
+  Shift,
+  StatsPeriod,
+} from '../models';
+import { ImportRow } from '../utils/employee-import';
+import { OrganizacionService } from './organizacion.service';
+import { QueryParams, toParams } from '../utils/params';
+
+/** Datos para organizar a un empleado importado. */
+export interface OrganizeRow {
+  id: number;
+  office_id: number;
+  shift_id: number;
+  area_id: number;
+  employment_type: 'permanent' | 'temporary';
+  contract_ends_on: string | null;
+  app_access: boolean;
+  email: string | null;
+}
+
+export interface RemotePeriodPayload {
+  starts_on: string;
+  ends_on: string | null;
+  weekdays: number[] | null;
+  reason?: string;
+}
+
+/** Oficinas, turnos y áreas para los selectores de empleados. */
+export interface Catalogos {
+  offices: Office[];
+  shifts: Shift[];
+  areas: Area[];
+}
+
+/**
+ * Empleados. `key` es el `public_id` cifrado del empleado, no el id numérico:
+ * es lo que viaja en la URL /panel/empleados/... y en las rutas de la API.
+ */
+@Injectable({ providedIn: 'root' })
+export class EmpleadoService {
+  private api = environment.apiUrl;
+
+  constructor(
+    private http: HttpClient,
+    private organizacionService: OrganizacionService,
+  ) {}
+
+  list(params: QueryParams = {}): Observable<Paginated<Employee>> {
+    return this.http.get<Paginated<Employee>>(`${this.api}/employees`, {
+      params: toParams({ per_page: 100, ...params }),
+    });
+  }
+
+  /** Todos los activos, para selectores. */
+  active(): Observable<Employee[]> {
+    return this.list({ status: 'active', per_page: 500 }).pipe(map((page) => page.data));
+  }
+
+  detail(key: string): Observable<EmployeeDetail> {
+    return this.http.get<EmployeeDetail>(`${this.api}/employees/${key}`);
+  }
+
+  create(payload: Record<string, unknown>): Observable<Employee> {
+    return this.http.post<Employee>(`${this.api}/employees`, payload);
+  }
+
+  update(key: string, payload: Record<string, unknown>): Observable<Employee> {
+    return this.http.put<Employee>(`${this.api}/employees/${key}`, payload);
+  }
+
+  /** Foto del empleado: se ve en su ficha y en la credencial PDF. */
+  uploadPhoto(key: string, photo: File): Observable<{ message: string; photo_url: string | null }> {
+    const form = new FormData();
+    form.append('photo', photo, photo.name);
+    return this.http.post<{ message: string; photo_url: string | null }>(`${this.api}/employees/${key}/photo`, form);
+  }
+
+  removePhoto(key: string): Observable<{ message: string; photo_url: string | null }> {
+    return this.http.delete<{ message: string; photo_url: string | null }>(`${this.api}/employees/${key}/photo`);
+  }
+
+  stats(key: string, period: StatsPeriod, date: string): Observable<EmployeeStats> {
+    return this.http.get<EmployeeStats>(`${this.api}/employees/${key}/stats`, { params: toParams({ period, date }) });
+  }
+
+  activity(key: string, page = 1): Observable<ActivityPage> {
+    return this.http.get<ActivityPage>(`${this.api}/employees/${key}/activity`, { params: toParams({ page }) });
+  }
+
+  /** PDF del reporte; lleva la foto del calendario si se pudo capturar. */
+  report(key: string, period: StatsPeriod, date: string, calendarCapture: string | null): Observable<Blob> {
+    return this.http.post(
+      `${this.api}/employees/${key}/report.pdf`,
+      { period, date, calendar_capture: calendarCapture },
+      { responseType: 'blob' },
+    );
+  }
+
+  addRemotePeriod(key: string, payload: RemotePeriodPayload): Observable<unknown> {
+    return this.http.post(`${this.api}/employees/${key}/remote-periods`, payload);
+  }
+
+  deleteRemotePeriod(key: string, periodId: number): Observable<unknown> {
+    return this.http.delete(`${this.api}/employees/${key}/remote-periods/${periodId}`);
+  }
+
+  /** Carga masiva: nombre, apellidos y sueldo. Quedan "sin organizar". */
+  importEmployees(rows: ImportRow[]): Observable<{ created: number; pending: number }> {
+    return this.http.post<{ created: number; pending: number }>(`${this.api}/employees/import`, { rows });
+  }
+
+  /** Empleados a los que falta oficina, turno, área o tipo. */
+  pendingSetup(): Observable<{ count: number; employees: Employee[] }> {
+    return this.http.get<{ count: number; employees: Employee[] }>(`${this.api}/employees/setup`);
+  }
+
+  organize(employees: OrganizeRow[]): Observable<{ organized: number; with_app: number; pending: number }> {
+    return this.http.post<{ organized: number; with_app: number; pending: number }>(
+      `${this.api}/employees/organize`,
+      { employees },
+    );
+  }
+
+  /**
+   * Interruptor "Acceso a la app". Al activarlo, Laravel crea el usuario y le
+   * envía al empleado el código de empresa y una contraseña temporal.
+   */
+  setAppAccess(key: string, enabled: boolean, email?: string): Observable<{ user: EmployeeUser | null }> {
+    return this.http.put<{ user: EmployeeUser | null }>(`${this.api}/employees/${key}/app-access`, { enabled, email });
+  }
+
+  /** Nueva contraseña temporal por correo. */
+  resendAppAccess(key: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/employees/${key}/app-access/resend`, {});
+  }
+
+  reissueBadge(key: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.api}/employees/${key}/badge`, {});
+  }
+
+  /** PDF de la credencial que arma el servidor. */
+  badge(key: string, orientation: CredentialOrientation = 'horizontal'): Observable<Blob> {
+    return this.http.get(`${this.api}/employees/${key}/badge.pdf`, {
+      params: toParams({ orientation }),
+      responseType: 'blob',
+    });
+  }
+
+  /** PDF de la credencial armado con el frente y reverso capturados en pantalla. */
+  renderBadge(
+    key: string,
+    captures: { front: string; back: string },
+    orientation: CredentialOrientation,
+  ): Observable<Blob> {
+    return this.http.post(`${this.api}/employees/${key}/badge.pdf`, { ...captures, orientation }, { responseType: 'blob' });
+  }
+
+  /** Credenciales de varios empleados en un solo PDF. */
+  badges(ids: number[], orientation: CredentialOrientation = 'horizontal'): Observable<Blob> {
+    return this.http.post(`${this.api}/badges.pdf`, { employee_ids: ids, orientation }, { responseType: 'blob' });
+  }
+
+  catalogos(): Observable<Catalogos> {
+    return forkJoin({
+      offices: this.organizacionService.offices(),
+      shifts: this.organizacionService.shifts(),
+      areas: this.organizacionService.areas(),
+    });
+  }
+}

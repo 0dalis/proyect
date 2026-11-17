@@ -1,0 +1,31 @@
+<div *ngIf="showTable" class="overflow-x-auto">
+  <table>
+    <thead>
+      <tr>
+        <th>Periodo</th>
+        <th *ngFor="let serie of keys" class="text-right">{{ serie.label }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let row of rows">
+        <td>{{ row.long | titlecase }}</td>
+        <td *ngFor="let serie of keys" class="text-right tabular-nums">{{ value(row.point, serie.key) }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<app-chart
+  *ngIf="!showTable"
+  type="line"
+  [labels]="labels"
+  [series]="series"
+  [height]="height"
+  [description]="description"
+></app-chart>
+
+<div class="mt-1 text-right">
+  <button type="button" class="btn btn-ghost px-2.5 py-1 text-xs" (click)="showTable = !showTable">
+    {{ showTable ? 'Ver gráfica' : 'Ver tabla' }}
+  </button>
+</div>

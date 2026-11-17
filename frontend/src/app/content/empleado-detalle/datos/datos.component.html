@@ -1,0 +1,143 @@
+<section class="card">
+  <div class="mb-4 flex items-center gap-4">
+    <img *ngIf="employee.photo_url" [src]="employee.photo_url" alt="" class="size-16 shrink-0 rounded-2xl object-cover" />
+    <span
+      *ngIf="!employee.photo_url"
+      class="grid size-16 shrink-0 place-items-center rounded-2xl bg-blue-600 text-xl font-bold text-white"
+    >
+      {{ initials }}
+    </span>
+    <div class="min-w-0">
+      <h1 class="mb-1 truncate text-xl">{{ employee.first_name }} {{ employee.last_name }}</h1>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+        <span>{{ employee.employee_code }}</span>
+        <span class="badge" [class]="'badge ' + employee.status">{{ labels[employee.status] }}</span>
+        <span *ngIf="employee.work_mode === 'remote'" class="badge">Home office</span>
+      </div>
+    </div>
+  </div>
+
+  <app-image-upload
+    *ngIf="canEdit"
+    class="mb-5 block"
+    [photoUrl]="employee.photo_url"
+    [initials]="initials"
+    [busy]="uploadingPhoto"
+    [compact]="true"
+    label="Foto del empleado"
+    hint="Se usa en la ficha y en la credencial PDF. JPG, PNG o WebP · máximo 2 MB"
+    (upload)="uploadPhoto($event)"
+    (removed)="removePhoto()"
+  ></app-image-upload>
+
+  <div
+    *ngIf="employee.needs_setup"
+    class="mb-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+  >
+    <i class="bi bi-hourglass"></i>
+    <span>
+      Sin organizar: asígnale oficina, turno, área y tipo aquí abajo (o desde
+      <a routerLink="/panel/empleados/organizar">Organizar empleados</a>). Mientras tanto queda <strong>inactivo</strong> y no
+      puede checar; al completarlo se activa solo.
+    </span>
+  </div>
+
+  <div
+    *ngIf="employee.locked_by_plan"
+    class="mb-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+  >
+    <i class="bi bi-lock-fill"></i>
+    <span>
+      Este empleado está fuera del límite de tu plan: no puede checar ni entrar, y sus datos no se pueden modificar
+      hasta que mejores tu plan.
+    </span>
+  </div>
+
+  <div class="grid grid-cols-2 gap-4">
+    <app-inline-field label="Nombre(s)" [value]="employee.first_name" [editable]="canEdit" [save]="saveField('first_name', 'Nombre')"></app-inline-field>
+    <app-inline-field label="Apellidos" [value]="employee.last_name" [editable]="canEdit" [save]="saveField('last_name', 'Apellidos')"></app-inline-field>
+    <app-inline-field class="col-span-2" label="Puesto" [value]="employee.position" [editable]="canEdit" [save]="saveField('position', 'Puesto')"></app-inline-field>
+    <app-inline-field class="col-span-2" label="Correo" type="email" [value]="employee.email" [editable]="canEdit" [save]="saveField('email', 'Correo')"></app-inline-field>
+    <app-inline-field label="Teléfono" type="tel" [value]="employee.phone" [editable]="canEdit" [save]="saveField('phone', 'Teléfono')"></app-inline-field>
+    <app-inline-field label="Ingreso" type="date" [value]="employee.hired_on" [editable]="canEdit" [save]="saveField('hired_on', 'Fecha de ingreso')"></app-inline-field>
+
+    <app-inline-field
+      label="Área"
+      type="select"
+      [value]="employee.area_id"
+      [options]="areaOptions"
+      [display]="employee.area?.name ?? null"
+      [editable]="canEdit && areaOptions.length > 0"
+      [save]="saveField('area_id', 'Área')"
+    ></app-inline-field>
+    <app-inline-field
+      label="Oficina"
+      type="select"
+      [value]="employee.office_id"
+      [options]="officeOptions"
+      [display]="employee.office?.name ?? null"
+      [editable]="canEdit && officeOptions.length > 0"
+      [save]="saveField('office_id', 'Oficina')"
+    ></app-inline-field>
+    <app-inline-field
+      class="col-span-2"
+      label="Turno"
+      type="select"
+      [value]="employee.shift_id"
+      [options]="shiftOptions"
+      [display]="shiftDisplay"
+      [editable]="canEdit && shiftOptions.length > 0"
+      [save]="saveField('shift_id', 'Turno')"
+    ></app-inline-field>
+    <app-inline-field
+      label="Modalidad"
+      type="select"
+      [value]="employee.work_mode"
+      [options]="workModeOptions"
+      [editable]="canEdit"
+      [save]="saveField('work_mode', 'Modalidad')"
+    ></app-inline-field>
+    <app-inline-field
+      label="Contrato"
+      type="select"
+      [value]="employee.employment_type"
+      [options]="employmentOptions"
+      [editable]="canEdit"
+      [save]="saveField('employment_type', 'Tipo de contrato')"
+    ></app-inline-field>
+    <app-inline-field
+      *ngIf="employee.employment_type === 'temporary'"
+      label="Fin de contrato"
+      type="date"
+      [value]="employee.contract_ends_on"
+      [editable]="canEdit"
+      [save]="saveField('contract_ends_on', 'Fin de contrato')"
+    ></app-inline-field>
+    <app-inline-field
+      label="Estado"
+      type="select"
+      [value]="employee.status"
+      [options]="statusOptions"
+      [editable]="canEdit"
+      [save]="saveField('status', 'Estado')"
+    ></app-inline-field>
+    <app-inline-field label="PIN para checar" type="pin" value="pin" [editable]="canEdit" [save]="saveField('pin', 'PIN')"></app-inline-field>
+
+    <ng-container *ngIf="canPayroll">
+      <app-inline-field
+        label="Sueldo"
+        type="number"
+        [value]="employee.salary"
+        [display]="salaryDisplay"
+        [save]="saveField('salary', 'Sueldo')"
+      ></app-inline-field>
+      <app-inline-field
+        label="Periodicidad"
+        type="select"
+        [value]="employee.salary_period"
+        [options]="salaryPeriodOptions"
+        [save]="saveField('salary_period', 'Periodicidad')"
+      ></app-inline-field>
+    </ng-container>
+  </div>
+</section>

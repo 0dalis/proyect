@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\RegisterAttendance;
 use App\Enums\AttendanceChannel;
 use App\Enums\Role;
 use App\Models\ActivityLog;
@@ -56,10 +55,10 @@ class ActivityLogTest extends TestCase
     {
         $this->travelTo(Carbon::parse('2026-09-28 09:25', 'America/Mexico_City'));
         app(TenantManager::class)->connect($this->company);
-        $record = app(RegisterAttendance::class)->handle($this->employee->refresh(), AttendanceChannel::KioskPin);
+        $record = $this->registerAttendance($this->employee->refresh(), AttendanceChannel::KioskPin);
 
         $admin = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Admin]);
-        $this->as($admin)->patchJson("/api/attendance/{$record->id}/justify", ['is_justified' => true])->assertOk();
+        $this->as($admin)->patchJson("/api/attendance/{$record->id}/justify", ['is_justified' => true, 'reason' => 'Cita médica'])->assertOk();
 
         $log = $this->logs()->where('action', 'justified')->firstOrFail();
         $this->assertSame($admin->id, $log->user_id);
@@ -120,7 +119,7 @@ class ActivityLogTest extends TestCase
     {
         $user = $this->createUserFor($this->company, $this->employee);
 
-        $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'password', 'client' => 'app', 'company_code' => $user->company->code])->assertOk();
+        $this->postJson('/api/app/login', ['email' => $user->email, 'password' => 'password', 'company_code' => $user->company->code, ...$this->appDevice()])->assertOk();
         $this->as($this->owner)->putJson("/api/users/{$user->id}/roles", ['roles' => ['manager']])->assertOk();
 
         $this->assertTrue($this->logs()->where('action', 'login')->where('user_id', $user->id)->exists());

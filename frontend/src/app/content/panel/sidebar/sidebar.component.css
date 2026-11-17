@@ -1,0 +1,216 @@
+:host {
+  display: contents;
+  /* Alto de cada carta del menú (40px) + separación (3px) */
+  --card: 40px;
+  --step: 43px;
+  /* Curva con rebote: se pasa un poco de su lugar y regresa */
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sidebar {
+  transition: transform 0.2s ease;
+}
+
+.group-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin: 1rem 0 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-neutral-400);
+}
+
+.group-toggle:hover {
+  color: var(--color-neutral-600);
+}
+
+.group-toggle:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-blue-600) 50%, transparent);
+  outline-offset: 1px;
+}
+
+.chevron {
+  font-size: 10px;
+  transition: transform 0.35s var(--bounce);
+}
+
+.chevron.rotated {
+  transform: rotate(180deg);
+}
+
+/* Contenedor: crece al alto de todas sus cartas */
+.stack {
+  position: relative;
+  height: 0;
+  overflow: hidden;
+  transition: height 0.45s cubic-bezier(0.25, 1, 0.5, 1);
+  /* Al cerrar, espera a que las cartas suban antes de encogerse */
+  transition-delay: calc((var(--total) - 1) * 0.06s);
+}
+
+.stack.open {
+  height: calc(var(--total) * var(--step));
+  transition-delay: 0s;
+}
+
+/* Cada enlace es una carta apilada arriba; al abrir baja a su lugar */
+.card-link {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: var(--card);
+  opacity: 0;
+  z-index: calc(10 - var(--i));
+  transform: translateY(0) scale(0.96);
+  pointer-events: none;
+  background-color: transparent;
+  transition:
+    transform 0.4s var(--bounce),
+    opacity 0.3s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+  /* Cerrando: suben en orden inverso (la última primero) */
+  transition-delay: calc((var(--total) - 1 - var(--i)) * 0.06s);
+}
+
+.stack.open .card-link {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(calc(var(--i) * var(--step))) scale(1);
+  /* Abriendo: bajan una tras otra */
+  transition-delay: calc(var(--i) * 0.07s);
+}
+
+/* Al pasar el mouse la carta se "levanta" un poco */
+.stack.open .card-link:hover {
+  background-color: var(--color-neutral-100);
+  box-shadow:
+    0 6px 14px -6px rgb(0 0 0 / 0.18),
+    0 2px 4px -2px rgb(0 0 0 / 0.1);
+  z-index: 20;
+  transition-delay: 0s;
+}
+
+:host-context(.dark) .stack.open .card-link:hover {
+  background-color: var(--color-neutral-800);
+}
+
+.nav-link.active {
+  background: var(--color-blue-50);
+  color: var(--color-blue-700);
+  box-shadow: inset 3px 0 0 var(--color-blue-600);
+}
+
+:host-context(.dark) .nav-link.active {
+  background: color-mix(in srgb, var(--color-blue-600) 15%, transparent);
+  color: var(--color-blue-400);
+}
+
+/* ---------- Riel contraído (escritorio) ---------- */
+
+/* Solo se ven con el menú contraído; al desplegarse dan paso al texto */
+.rail-only {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Icono de la sección, alineado con los iconos de los enlaces */
+.group-icon {
+  left: 0.625rem;
+  width: 1.25rem;
+  text-align: center;
+  font-size: 1rem;
+  color: var(--color-neutral-600);
+}
+
+/* Inicial del plan, centrada en su recuadro */
+.plan-mini {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
+/* La marca en pequeño, a lo ancho del riel */
+.footer-mini {
+  inset: auto 0 1.25rem;
+  text-align: center;
+  font-size: 7px;
+  font-weight: 600;
+  color: var(--color-neutral-400);
+}
+
+@media (min-width: 64rem) {
+  .sidebar {
+    transition:
+      transform 0.2s ease,
+      width 0.25s ease;
+    /* Pequeña espera antes de abrirse: cruzar el menú con el cursor no lo despliega */
+    transition-delay: 0.1s;
+  }
+
+  .sidebar .fade,
+  .sidebar .rail-only {
+    transition: opacity 0.2s ease;
+  }
+
+  .sidebar .brand,
+  .sidebar .plan-box {
+    transition: padding 0.25s ease;
+  }
+
+  .sidebar:not(:hover):not(:has(:focus-visible)) {
+    width: 4.5rem;
+    transition-delay: 0s;
+  }
+
+  .sidebar:not(:hover):not(:has(:focus-visible)) .fade {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .sidebar:not(:hover):not(:has(:focus-visible)) .rail-only {
+    opacity: 1;
+  }
+
+  /* El recuadro del plan se angosta junto con el menú */
+  .sidebar:not(:hover):not(:has(:focus-visible)) .plan-box {
+    padding-inline: 0;
+  }
+
+  /* Centra la marca en el riel */
+  .sidebar:not(:hover):not(:has(:focus-visible)) .brand {
+    padding-inline: 0.25rem;
+  }
+
+  .sidebar:not(:hover):not(:has(:focus-visible)) nav {
+    scrollbar-width: none;
+  }
+
+  .sidebar:not(:hover):not(:has(:focus-visible)) .card-link,
+  .sidebar:not(:hover):not(:has(:focus-visible)) .group-toggle {
+    white-space: nowrap;
+  }
+}
+
+/* Sin animaciones para quien las desactivó en su sistema */
+@media (prefers-reduced-motion: reduce) {
+  .stack,
+  .card-link,
+  .chevron,
+  .sidebar,
+  .sidebar .fade,
+  .sidebar .rail-only,
+  .sidebar .brand,
+  .sidebar .plan-box {
+    transition: none !important;
+  }
+}

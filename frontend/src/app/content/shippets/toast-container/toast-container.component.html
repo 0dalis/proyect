@@ -1,0 +1,52 @@
+<section
+  *ngFor="let position of positions"
+  [class]="'stack stack--' + position"
+  aria-live="polite"
+  aria-label="Notificaciones"
+>
+  <!-- El "slot" anima la altura para que las demás se acomoden suave -->
+  <div
+    *ngFor="let toast of stack(position); trackBy: trackById"
+    class="slot"
+    animate.enter="slot--enter"
+    animate.leave="slot--leave"
+  >
+    <div class="slot__inner">
+      <article
+        [class]="'toast toast--' + toast.type + ' toast--' + toast.display"
+        [class.toast--expanded]="expanded.has(toast.id)"
+        [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
+        (mouseenter)="toastService.pause(toast.id)"
+        (mouseleave)="leave(toast)"
+        (click)="toggle(toast)"
+      >
+        <!-- 20 %: icono sobre el color del tipo -->
+        <div class="toast__icon">
+          <i [class]="'bi bi-' + toast.icon" aria-hidden="true"></i>
+        </div>
+        <!-- 80 %: texto -->
+        <div class="toast__body">
+          <p class="toast__title">{{ toast.title }}</p>
+          <p class="toast__message">{{ toast.message }}</p>
+        </div>
+        <button
+          *ngIf="toast.closable"
+          type="button"
+          class="toast__close"
+          (click)="close(toast, $event)"
+          aria-label="Cerrar notificación"
+        >
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+        <div
+          *ngIf="toast.duration > 0"
+          class="toast__progress"
+          [class.toast__progress--paused]="toast.paused"
+          [style.animation-duration.ms]="toast.duration"
+        ></div>
+        <!-- En modo icono el texto no se ve, pero sí se anuncia -->
+        <span class="sr-only">{{ toast.title }}: {{ toast.message }}</span>
+      </article>
+    </div>
+  </div>
+</section>

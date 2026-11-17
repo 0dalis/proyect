@@ -1,0 +1,63 @@
+<div class="fixed top-4 right-4"><app-theme-toggle></app-theme-toggle></div>
+
+<div class="card w-full max-w-md !p-8">
+  <a routerLink="/" class="mb-8 flex items-center gap-2 text-lg font-semibold !text-neutral-900 dark:!text-neutral-100">
+    <span class="grid size-9 place-items-center rounded-xl bg-blue-600 text-white">
+      <i class="bi bi-fingerprint" aria-hidden="true"></i>
+    </span>
+    AsistControl
+  </a>
+
+  <ng-container [ngSwitch]="state">
+    <form *ngSwitchCase="'form'" [formGroup]="form" (ngSubmit)="send()">
+      <h1>¿Cómo fue tu experiencia?</h1>
+      <p class="mt-2 mb-6 text-sm text-neutral-500 dark:text-neutral-400">
+        Ya eliminamos los datos de <strong class="text-neutral-900 dark:text-neutral-100">{{ companyName }}</strong>.
+        Tu opinión nos ayuda a mejorar AsistControl.
+      </p>
+
+      <div class="mb-1 flex justify-center gap-1" role="radiogroup" aria-label="Calificación">
+        <button
+          *ngFor="let star of stars"
+          type="button"
+          class="star"
+          role="radio"
+          [attr.aria-checked]="rating === star"
+          [attr.aria-label]="star + ' de 5: ' + labels[star]"
+          (click)="setRating(star)"
+          (mouseenter)="hovered = star"
+          (mouseleave)="hovered = 0"
+        >
+          <i class="bi" [class.bi-star-fill]="(hovered || rating) >= star" [class.bi-star]="(hovered || rating) < star" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p class="mb-5 h-5 text-center text-sm text-neutral-600 dark:text-neutral-400">{{ labels[hovered || rating] }}</p>
+
+      <label class="label" for="comment">¿Algo que quieras contarnos? (opcional)</label>
+      <textarea id="comment" rows="4" maxlength="2000" class="field mb-5" formControlName="comment"></textarea>
+
+      <button class="btn btn-primary w-full !py-2.5" type="submit" [disabled]="!rating || sending">
+        {{ sending ? 'Enviando…' : 'Enviar valoración' }}
+      </button>
+    </form>
+
+    <div *ngSwitchCase="'done'" class="text-center">
+      <div class="mx-auto mb-4 grid size-16 place-items-center rounded-2xl bg-green-50 text-3xl text-green-600 dark:bg-green-950">
+        <i class="bi bi-heart" aria-hidden="true"></i>
+      </div>
+      <h1>¡Gracias!</h1>
+      <p class="mt-2 mb-6 text-sm text-neutral-500 dark:text-neutral-400">
+        Recibimos tu valoración. Si algún día quieres regresar, solo registra tu empresa de nuevo.
+      </p>
+      <a routerLink="/" class="btn w-full">Ir al inicio</a>
+    </div>
+
+    <div *ngSwitchCase="'invalid'" class="text-center">
+      <h1>Enlace no válido</h1>
+      <p class="mt-2 mb-6 text-sm text-neutral-500 dark:text-neutral-400">Revisa que copiaste el enlace completo del correo.</p>
+      <a routerLink="/" class="btn w-full">Ir al inicio</a>
+    </div>
+
+    <p *ngSwitchDefault class="text-center text-sm text-neutral-500">Cargando…</p>
+  </ng-container>
+</div>

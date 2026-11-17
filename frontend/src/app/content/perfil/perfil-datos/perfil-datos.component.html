@@ -1,0 +1,96 @@
+<section class="card">
+  <h3 class="mb-3 text-base">Foto de perfil</h3>
+  <app-image-upload
+    [photoUrl]="auth.user?.avatar_url ?? null"
+    [initials]="initials"
+    [busy]="uploading"
+    label="Tu foto"
+    hint="Se ve en la barra superior junto a tu nombre. JPG, PNG o WebP · máximo 2 MB"
+    (upload)="uploadAvatar($event)"
+    (removed)="removeAvatar()"
+  ></app-image-upload>
+</section>
+
+<section class="card">
+  <h3 class="text-base">Datos personales</h3>
+  <p class="mb-4 text-sm text-neutral-500">
+    {{
+      profile?.linked_employee
+        ? 'Tu nombre y teléfono se guardan también en tu ficha de empleado.'
+        : 'Así te verán los demás en el panel y en el historial de cambios.'
+    }}
+  </p>
+
+  <div
+    *ngIf="!profile"
+    class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400"
+  >
+    No pudimos cargar tus datos. Recarga la página.
+  </div>
+
+  <form *ngIf="profile" [formGroup]="profileForm" (ngSubmit)="saveProfile()" autocomplete="on">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <ng-container *ngIf="profile.linked_employee; else plainName">
+        <div>
+          <label class="label" for="pf-first">Nombre(s)</label>
+          <input id="pf-first" class="field" maxlength="80" autocomplete="given-name" formControlName="first_name" [class.invalid]="isFieldInvalid('first_name')" />
+          <p *ngIf="isFieldInvalid('first_name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('first_name') }}</p>
+        </div>
+        <div>
+          <label class="label" for="pf-last">Apellidos</label>
+          <input id="pf-last" class="field" maxlength="80" autocomplete="family-name" formControlName="last_name" [class.invalid]="isFieldInvalid('last_name')" />
+          <p *ngIf="isFieldInvalid('last_name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('last_name') }}</p>
+        </div>
+        <div>
+          <label class="label" for="pf-phone">Teléfono</label>
+          <input id="pf-phone" class="field" type="tel" maxlength="30" autocomplete="tel" placeholder="Opcional" formControlName="phone" [class.invalid]="isFieldInvalid('phone')" />
+          <p *ngIf="isFieldInvalid('phone')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('phone') }}</p>
+        </div>
+        <div>
+          <label class="label" for="pf-position">Puesto</label>
+          <input id="pf-position" class="field" [value]="profile.position || 'Sin asignar'" disabled />
+          <p class="mt-1 text-xs text-neutral-500">Lo asigna tu empresa.</p>
+        </div>
+      </ng-container>
+      <ng-template #plainName>
+        <div class="sm:col-span-2">
+          <label class="label" for="pf-name">Nombre completo</label>
+          <input id="pf-name" class="field" maxlength="120" autocomplete="name" formControlName="name" [class.invalid]="isFieldInvalid('name')" />
+          <p *ngIf="isFieldInvalid('name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('name') }}</p>
+        </div>
+      </ng-template>
+
+      <div class="sm:col-span-2">
+        <label class="label" for="pf-email">Correo electrónico</label>
+        <input id="pf-email" class="field" type="email" maxlength="190" autocomplete="email" formControlName="email" [class.invalid]="isFieldInvalid('email')" />
+        <p *ngIf="isFieldInvalid('email')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('email') }}</p>
+        <p class="mt-1 text-xs text-neutral-500">Es tu usuario para entrar al panel y a la app.</p>
+      </div>
+
+      <div *ngIf="emailChanged()" class="sm:col-span-2">
+        <div
+          class="mb-2 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+        >
+          <i class="bi bi-info-circle" aria-hidden="true"></i>
+          <span>
+            Desde que guardes, entrarás con <strong>{{ profileForm.value.email }}</strong>. Escribe tu contraseña para
+            confirmar.
+          </span>
+        </div>
+        <label class="label" for="pf-pass">Tu contraseña</label>
+        <input id="pf-pass" class="field" type="password" autocomplete="current-password" formControlName="current_password" [class.invalid]="isFieldInvalid('current_password')" />
+        <p *ngIf="isFieldInvalid('current_password')" class="mt-1 text-xs text-red-600">
+          {{ getErrorMessage('current_password') }}
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-5 flex justify-end gap-2">
+      <button class="btn btn-ghost" type="button" (click)="resetForm()" [disabled]="!dirty() || saving">Descartar</button>
+      <button class="btn btn-primary" type="submit" [disabled]="!canSave()">
+        <i class="bi bi-check2" aria-hidden="true"></i>
+        {{ saving ? 'Guardando…' : 'Guardar cambios' }}
+      </button>
+    </div>
+  </form>
+</section>

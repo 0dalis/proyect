@@ -1,0 +1,77 @@
+<section *ngIf="summary.metrics as metrics" class="card">
+  <div class="mb-3 flex flex-wrap items-baseline gap-2">
+    <h3 class="text-base">Mi asistencia este mes</h3>
+    <span class="text-sm text-neutral-500">
+      {{ summary.shift.name }} · {{ summary.shift.starts_at.slice(0, 5) }}–{{ summary.shift.ends_at.slice(0, 5) }}
+      · tolerancia {{ summary.shift.tolerance_minutes }} min
+    </span>
+  </div>
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+      <div class="text-xs text-neutral-500">Días trabajados</div>
+      <div class="text-2xl font-semibold">
+        {{ metrics.worked_days }}<span class="text-base font-medium text-neutral-400"> / {{ metrics.scheduled_days }}</span>
+      </div>
+    </div>
+    <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+      <div class="text-xs text-neutral-500">A tiempo</div>
+      <div class="text-2xl font-semibold">{{ metrics.on_time }}</div>
+    </div>
+    <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+      <div class="text-xs text-neutral-500">Retardos sin justificar</div>
+      <div class="text-2xl font-semibold">{{ metrics.unjustified_lates }}</div>
+    </div>
+    <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+      <div class="text-xs text-neutral-500">Faltas sin justificar</div>
+      <div class="text-2xl font-semibold">{{ metrics.unjustified_absences }}</div>
+    </div>
+  </div>
+
+  <!-- Mis bonos: avance con las reglas reales de la empresa -->
+  <div *ngIf="bonuses.length" class="mt-4">
+    <h4 class="mb-2 text-sm font-semibold">Mis bonos</h4>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div *ngFor="let bonus of bonuses" class="rounded-xl border border-neutral-200 p-3 dark:border-neutral-800">
+        <div class="flex items-baseline gap-2">
+          <span class="flex-1 font-semibold">{{ bonus.name }}</span>
+          <span *ngIf="bonus.status === 'on_track'" class="font-bold text-green-700 dark:text-green-400">
+            <ng-container *ngIf="bonus.amount_type === 'fixed'; else pct">
+              {{ bonus.amount_now | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+            </ng-container>
+            <ng-template #pct>{{ bonus.amount_now }}%</ng-template>
+          </span>
+        </div>
+        <div class="text-xs" [ngClass]="status[bonus.status].tone">
+          <i class="bi bi-{{ status[bonus.status].icon }}" aria-hidden="true"></i> {{ status[bonus.status].label }}
+          <span class="text-neutral-500"> · hasta el {{ bonus.window.to | date: 'd MMM' }}</span>
+        </div>
+
+        <!-- Barra: cuánto del límite lleva (retardos, faltas...) -->
+        <ng-container *ngIf="bonus.metric_label && bonus.limit !== null">
+          <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800" aria-hidden="true">
+            <div
+              class="h-full rounded-full"
+              [ngClass]="bonus.status === 'lost' ? 'bg-red-500' : remaining(bonus) === 0 ? 'bg-amber-500' : 'bg-green-500'"
+              [style.width.%]="bonus.status === 'lost' ? 100 : usage(bonus)"
+            ></div>
+          </div>
+          <p class="mt-1 text-xs text-neutral-500">
+            {{ bonus.metric_label }}: <strong>{{ bonus.value }}</strong> de {{ bonus.limit }} permitidos.
+            <ng-container *ngIf="bonus.status === 'on_track' && bonus.amount_next !== null && bonus.amount_next < bonus.amount_now">
+              Con 1 más
+              <ng-container *ngIf="bonus.amount_next > 0; else pierdes">
+                bajas a
+                <ng-container *ngIf="bonus.amount_type === 'fixed'; else nextPct">{{ bonus.amount_next | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</ng-container>
+                <ng-template #nextPct>{{ bonus.amount_next }}%</ng-template>.
+              </ng-container>
+              <ng-template #pierdes>lo pierdes.</ng-template>
+            </ng-container>
+          </p>
+        </ng-container>
+        <p *ngIf="bonus.requires.length" class="mt-1 text-xs text-neutral-500">
+          <i class="bi bi-link-45deg" aria-hidden="true"></i> Requiere ganar también: {{ bonus.requires.join(', ') }}
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

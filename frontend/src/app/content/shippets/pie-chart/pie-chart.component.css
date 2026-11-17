@@ -1,0 +1,17 @@
+:host {
+  display: block;
+  /* Se acomoda al ancho de su tarjeta, no al de la pantalla */
+  container-type: inline-size;
+}
+
+.pie-layout {
+  display: grid;
+  gap: 1.25rem;
+  align-items: center;
+}
+
+@container (min-width: 30rem) {
+  .pie-layout {
+    grid-template-columns: minmax(12rem, 15rem) 1fr;
+  }
+}

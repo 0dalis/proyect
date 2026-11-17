@@ -3,34 +3,36 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": "c52bcd79-cf22-4913-8c6e-1ada06dfbe53"
+    "analytics": "8032e9cd-b9ee-4a43-b650-82eafc6b95b3"
   },
   "newProjectRoot": "projects",
   "projects": {
     "frontend": {
       "projectType": "application",
       "schematics": {
+        "@schematics/angular:class": {
+          "skipTests": true
+        },
         "@schematics/angular:component": {
-          "type": "component",
-          "style": "scss"
+          "skipTests": true
         },
         "@schematics/angular:directive": {
-          "type": "directive"
-        },
-        "@schematics/angular:service": {
-          "type": "service"
+          "skipTests": true
         },
         "@schematics/angular:guard": {
-          "typeSeparator": "."
+          "skipTests": true
         },
         "@schematics/angular:interceptor": {
-          "typeSeparator": "."
+          "skipTests": true
         },
         "@schematics/angular:pipe": {
-          "typeSeparator": "."
+          "skipTests": true
         },
         "@schematics/angular:resolver": {
-          "typeSeparator": "."
+          "skipTests": true
+        },
+        "@schematics/angular:service": {
+          "skipTests": true
         }
       },
       "root": "",
@@ -41,8 +43,10 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "src/main.ts",
+            "polyfills": [
+              "zone.js"
+            ],
             "tsConfig": "tsconfig.app.json",
-            "inlineStyleLanguage": "scss",
             "assets": [
               {
                 "glob": "**/*",
@@ -78,7 +82,7 @@
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "8kB",
-                  "maximumError": "16kB"
+                  "maximumError": "24kB"
                 }
               ],
               "outputHashing": "all"
@@ -111,9 +115,6 @@
           "options": {
             "proxyConfig": "proxy.conf.json"
           }
-        },
-        "test": {
-          "builder": "@angular/build:unit-test"
         }
       }
     }

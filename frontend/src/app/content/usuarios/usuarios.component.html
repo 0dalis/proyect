@@ -1,0 +1,6 @@
+<app-page-header heading="Usuarios y roles" description="Quién entra al panel o a la app, y qué puede hacer cada rol."></app-page-header>
+
+<app-lista-usuarios></app-lista-usuarios>
+<app-dispositivos class="mt-5 block"></app-dispositivos>
+<!-- La matriz solo la ve quien puede asignar roles -->
+<app-permisos *ngIf="auth.can('roles.assign')" class="mt-5 block"></app-permisos>

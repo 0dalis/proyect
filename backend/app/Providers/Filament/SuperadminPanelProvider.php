@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\SuperAdminLogin;
 use App\Http\Middleware\RequireSuperAdminTwoFactor;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
@@ -29,7 +30,7 @@ class SuperadminPanelProvider extends PanelProvider
             ->path('intern/web/services/1')
             ->viteTheme(['resources/css/filament/superadmin/theme.css', 'resources/js/filament/dashboard.js'])
             ->authGuard('super_admin')
-            ->login()
+            ->login(SuperAdminLogin::class)
             ->profile(isSimple: false)
             // 2FA opcional con app (Google Authenticator, Authy...) y códigos de
             // recuperación. Cada Super Admin la activa en Perfil; si en Ajustes se
@@ -37,7 +38,7 @@ class SuperadminPanelProvider extends PanelProvider
             ->multiFactorAuthentication(
                 [AppAuthentication::make()->recoverable()->brandName('AsistControl Super Admin')],
             )
-            ->brandName('AsistControl · Super Admin')
+            ->brandName('AsistControl')
             // Paleta corporativa: Azul Pizarra, Gris Hielo y estados semánticos
             ->colors([
                 'primary' => Color::hex('#3b82f6'),

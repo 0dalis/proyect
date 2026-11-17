@@ -1,0 +1,108 @@
+<app-page-header
+  heading="Áreas"
+  description="Agrupa a tus empleados y define qué gerentes supervisan cada área."
+>
+  <button class="btn btn-primary" type="button" (click)="openAreaModal()">+ Nueva área</button>
+</app-page-header>
+
+<app-skeleton *ngIf="loading" type="cards" [cards]="3"></app-skeleton>
+
+<div *ngIf="!loading && !areas.length" class="card py-10 text-center">
+  <i class="bi bi-diagram-3 text-2xl text-neutral-400" aria-hidden="true"></i>
+  <p class="mt-2 font-semibold">Aún no hay áreas</p>
+  <p class="text-sm text-neutral-500">Crea la primera para agrupar a tus empleados.</p>
+</div>
+
+<div *ngIf="!loading && areas.length" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+  <article
+    *ngFor="let area of areas"
+    class="card flex flex-col gap-3 border-l-4"
+    [style.border-left-color]="area.color || 'var(--color-gray-500)'"
+  >
+    <div class="flex items-center gap-2">
+      <span
+        class="size-3 shrink-0 rounded-full"
+        [style.background]="area.color || 'var(--color-gray-500)'"
+      ></span>
+      <h4 class="flex-1 truncate text-base font-semibold">{{ area.name }}</h4>
+      <span class="chip inline-flex items-center gap-1 tabular-nums">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        {{ area.employees_count ?? 0 }} {{ area.employees_count === 1 ? 'empleado' : 'empleados' }}
+      </span>
+    </div>
+
+    <div>
+      <p class="mb-1 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+        Gerentes que la supervisan
+      </p>
+      <div class="flex flex-wrap gap-1 text-sm">
+        <span *ngFor="let manager of area.managers ?? []" class="badge"
+          >{{ manager.first_name }} {{ manager.last_name }}</span
+        >
+        <span *ngIf="!area.managers?.length" class="text-neutral-500">Sin gerente</span>
+      </div>
+    </div>
+
+    <div class="mt-auto flex gap-2 pt-1">
+      <button class="btn px-2.5 py-1 text-xs" type="button" (click)="openAreaModal(area)">
+        <i class="bi bi-pencil" aria-hidden="true"></i> Editar
+      </button>
+      <button class="btn px-2.5 py-1 text-xs text-red-600" type="button" (click)="deleteArea(area)">
+        <i class="bi bi-trash3" aria-hidden="true"></i> Eliminar
+      </button>
+    </div>
+  </article>
+</div>
+
+<app-modal
+  *ngIf="isAreaModalOpen"
+  [heading]="editingId ? 'Editar área' : 'Nueva área'"
+  (closed)="closeAreaModal()"
+>
+  <form [formGroup]="areaForm" class="grid gap-4" (ngSubmit)="saveArea()">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="label" for="area-name">Nombre</label>
+        <input
+          id="area-name"
+          class="field"
+          formControlName="name"
+          [class.invalid]="isFieldInvalid('name')"
+        />
+        <p *ngIf="isFieldInvalid('name')" class="mt-1 text-xs text-red-600">
+          {{ getErrorMessage('name') }}
+        </p>
+      </div>
+      <div>
+        <label class="label" for="area-color">Color</label>
+        <input id="area-color" class="field h-[42px] !p-1" type="color" formControlName="color" />
+        <p *ngIf="isFieldInvalid('color')" class="mt-1 text-xs text-red-600">
+          {{ getErrorMessage('color') }}
+        </p>
+      </div>
+    </div>
+
+    <div *ngIf="editingId">
+      <label class="label" for="area-managers">Gerentes que supervisan esta área</label>
+      <select id="area-managers" multiple size="6" class="field" formControlName="managerIds">
+        <option *ngFor="let employee of employees" [ngValue]="employee.id">
+          {{ employee.first_name }} {{ employee.last_name }} · {{ employee.area?.name }}
+        </option>
+      </select>
+      <p *ngIf="isFieldInvalid('managerIds'); else managersHint" class="mt-1 text-xs text-red-600">
+        {{ getErrorMessage('managerIds') }}
+      </p>
+      <ng-template #managersHint>
+        <p class="mt-1 text-xs text-neutral-500">
+          Ctrl + clic para elegir varios. Un gerente puede supervisar varias áreas; también necesita
+          el rol Gerente en Usuarios y roles.
+        </p>
+      </ng-template>
+    </div>
+  </form>
+
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closeAreaModal()">Cancelar</button>
+    <button class="btn btn-primary" type="button" (click)="saveArea()">Guardar</button>
+  </div>
+</app-modal>

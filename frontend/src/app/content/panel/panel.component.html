@@ -1,0 +1,33 @@
+<app-onboarding *ngIf="onboarding"></app-onboarding>
+
+<app-primer-acceso *ngIf="!onboarding && firstAccess"></app-primer-acceso>
+
+<ng-container *ngIf="!onboarding && !firstAccess">
+  <div class="panel-grid min-h-screen lg:grid lg:grid-cols-[5.5rem_1fr]">
+    <app-sidebar></app-sidebar>
+
+    <div class="min-w-0 px-3 pb-10 lg:pr-6 lg:pl-3">
+      <app-topbar></app-topbar>
+
+      <!-- Banner de pago vencido -->
+      <div
+        *ngIf="pastDueDeadline as deadline"
+        class="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+        role="alert"
+      >
+        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+        <span>
+          No pudimos cobrar tu suscripción. Revisa tu método de pago antes del
+          <strong>{{ deadline | date: "d 'de' MMMM" }}</strong> o tu empresa pasará al plan Free.
+          <a *ngIf="auth.isOwner()" routerLink="/panel/suscripcion" class="font-semibold">Revisar pago</a>
+        </span>
+      </div>
+
+      <main class="pt-6">
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+  </div>
+
+  <app-calificacion></app-calificacion>
+</ng-container>

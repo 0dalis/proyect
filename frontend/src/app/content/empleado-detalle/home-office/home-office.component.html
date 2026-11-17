@@ -1,0 +1,78 @@
+<section class="card">
+  <div class="mb-2 flex items-center gap-2">
+    <span class="grid size-8 place-items-center rounded-lg bg-neutral-100 dark:bg-neutral-800"><i class="bi bi-house-door"></i></span>
+    <h3 class="flex-1 text-base">Home office por días</h3>
+  </div>
+  <p class="mb-3 text-sm text-neutral-500">Esos días no se valida la geocerca; sí aplican turno y retardos.</p>
+
+  <!-- Cupo que el empleado puede pedir desde la app; RH aprueba cada solicitud -->
+  <div class="mb-3 flex items-end gap-2">
+    <div class="flex-1">
+      <label class="label" for="ho-quota">Días al mes que puede pedir</label>
+      <input
+        id="ho-quota"
+        type="number"
+        min="0"
+        max="31"
+        class="field"
+        [disabled]="!canEdit"
+        [(ngModel)]="quota"
+        aria-describedby="ho-quota-hint"
+      />
+    </div>
+    <button
+      *ngIf="canEdit"
+      type="button"
+      class="btn px-3 py-2 text-sm"
+      [disabled]="quota === (employee.home_office_days_per_month ?? 0) || quota < 0 || quota > 31"
+      (click)="saveQuota()"
+    >
+      Guardar
+    </button>
+  </div>
+  <p id="ho-quota-hint" class="-mt-2 mb-3 text-xs text-neutral-500">0 = no puede pedir home office desde la app.</p>
+
+  <div
+    *ngFor="let period of employee.remote_work_periods"
+    class="mb-2 flex items-center gap-2 rounded-xl bg-neutral-50 px-3 py-2 text-sm dark:bg-neutral-800/60"
+  >
+    <i class="bi bi-calendar-range text-neutral-400"></i>
+    <span class="flex-1">
+      {{ period.starts_on | date: 'd MMM' }} – {{ period.ends_on ? (period.ends_on | date: 'd MMM y') : 'sin fin' }}
+      <span class="block text-xs text-neutral-500">{{ weekdayNames(period.weekdays) }}</span>
+    </span>
+    <button
+      *ngIf="canEdit"
+      type="button"
+      class="btn btn-ghost px-2 py-1 text-xs text-red-600"
+      aria-label="Quitar periodo"
+      (click)="deleteRemote(period.id)"
+    >
+      <i class="bi bi-trash3"></i>
+    </button>
+  </div>
+
+  <form *ngIf="canEdit" [formGroup]="remoteForm" (ngSubmit)="saveRemote()">
+    <div class="mt-2 grid grid-cols-2 gap-2">
+      <input type="date" class="field" formControlName="starts_on" aria-label="Desde" />
+      <input type="date" class="field" formControlName="ends_on" aria-label="Hasta (opcional)" />
+    </div>
+    <div class="mt-2 flex flex-wrap gap-1">
+      <button
+        *ngFor="let day of weekdays"
+        type="button"
+        class="btn px-2 py-1 text-xs"
+        [class.btn-primary]="days.has(day.value)"
+        [attr.aria-pressed]="days.has(day.value)"
+        [title]="day.label"
+        (click)="toggleDay(day.value)"
+      >
+        {{ day.short }}
+      </button>
+    </div>
+    <button type="submit" class="btn mt-2 w-full px-2.5 py-1 text-xs" [disabled]="remoteForm.invalid">
+      <i class="bi bi-plus-lg"></i> Agregar periodo
+    </button>
+    <p class="mt-1 text-xs text-neutral-500">Sin días marcados = todos los días del rango.</p>
+  </form>
+</section>

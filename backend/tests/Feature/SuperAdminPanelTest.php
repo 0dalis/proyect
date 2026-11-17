@@ -8,7 +8,6 @@ use App\Filament\Widgets\PlatformOverview;
 use App\Filament\Widgets\RatingsModeration;
 use App\Filament\Widgets\SystemHealth;
 use App\Models\SuperAdmin;
-use App\Support\PlatformMetrics;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -89,14 +88,12 @@ class SuperAdminPanelTest extends TestCase
         $pastDue = $this->createCompany('plus');
         $pastDue->update(['status' => 'past_due']);
 
-        $metrics = app(PlatformMetrics::class);
-
         // Plus 1299 + oficina extra 149, más el Plus con pago vencido (1299)
-        $this->assertSame(2747.0, $metrics->monthlyRevenue());
-        $this->assertSame(1299.0, $metrics->revenueAtRisk());
+        $this->assertSame(2747.0, $this->platformMetricsMonthlyRevenue());
+        $this->assertSame(1299.0, $this->platformMetricsRevenueAtRisk());
         $this->assertSame(
             ['active' => 1, 'trial' => 1, 'ending' => 0, 'past_due' => 1, 'no_plan' => 0],
-            $metrics->subscriptionBuckets(),
+            $this->platformMetricsSubscriptionBuckets(),
         );
     }
 

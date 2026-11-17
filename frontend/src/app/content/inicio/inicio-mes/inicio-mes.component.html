@@ -1,0 +1,117 @@
+<!-- Tendencia y métricas del mes -->
+<div class="grid gap-5 lg:grid-cols-3">
+  <section class="card lg:col-span-2">
+    <h3 class="text-base">Entradas de los últimos 14 días</h3>
+    <p class="mb-3 text-sm text-neutral-500">Por estado de llegada</p>
+    <app-status-chart [data]="data.series"></app-status-chart>
+  </section>
+
+  <section class="card">
+    <h3 class="mb-3 text-base">Este mes</h3>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="text-xs text-neutral-500">Asistencia</div>
+        <div class="text-2xl font-semibold">
+          {{ data.month.attendance_rate ?? '—' }}{{ data.month.attendance_rate !== null ? '%' : '' }}
+        </div>
+        <div class="text-xs text-neutral-500">{{ data.month.worked_days }} de {{ data.month.scheduled_days }} días</div>
+      </div>
+      <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="text-xs text-neutral-500">Puntualidad 30 días</div>
+        <div class="text-2xl font-semibold">
+          {{ data.punctuality.current ?? '—' }}{{ data.punctuality.current !== null ? '%' : '' }}
+        </div>
+        <div
+          *ngIf="punctualityTrend; else noTrend"
+          class="text-xs"
+          [class.text-green-700]="punctualityTrend > 0"
+          [class.text-red-600]="punctualityTrend < 0"
+        >
+          <i
+            class="bi"
+            [class.bi-arrow-up-right]="punctualityTrend > 0"
+            [class.bi-arrow-down-right]="punctualityTrend < 0"
+            aria-hidden="true"
+          ></i>
+          {{ punctualityTrend > 0 ? '+' : '' }}{{ punctualityTrend }} pts vs. 30 días antes
+        </div>
+        <ng-template #noTrend><div class="text-xs text-neutral-500">Entradas a tiempo</div></ng-template>
+      </div>
+      <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="text-xs text-neutral-500">Retardos</div>
+        <div class="text-2xl font-semibold">{{ data.month.lates }}</div>
+      </div>
+      <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="text-xs text-neutral-500">Faltas sin justificar</div>
+        <div class="text-2xl font-semibold">{{ data.month.absences }}</div>
+      </div>
+      <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="text-xs text-neutral-500">Horas extra</div>
+        <div class="text-2xl font-semibold">{{ data.month.overtime_hours }}</div>
+      </div>
+      <div class="rounded-lg bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="text-xs text-neutral-500">Vacaciones y permisos</div>
+        <div class="text-2xl font-semibold">{{ data.month.excused_days }}</div>
+        <div class="text-xs text-neutral-500">días</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="grid gap-5 lg:grid-cols-2 2xl:grid-cols-3">
+  <section class="card lg:col-span-2 2xl:col-span-1">
+    <h3 class="text-base">Asistencia del mes</h3>
+    <p class="mb-3 text-sm text-neutral-500">Días laborables del mes por resultado</p>
+    <app-pie-chart
+      [slices]="monthSlices"
+      [height]="220"
+      unit=" días"
+      description="Días laborables del mes por resultado"
+    ></app-pie-chart>
+  </section>
+
+  <section class="card">
+    <div class="mb-2 flex items-center">
+      <h3 class="flex-1 text-base">Más retardos este mes</h3>
+      <a *ngIf="auth.can('reports.view')" routerLink="/panel/reportes" class="text-sm">Ver reportes</a>
+    </div>
+    <div
+      *ngFor="let person of data.month.top_lates; let i = index"
+      class="flex items-center gap-2.5 border-b border-neutral-100 py-2 text-sm last:border-0 dark:border-neutral-800"
+    >
+      <span
+        class="grid size-6 shrink-0 place-items-center rounded-full bg-blue-50 text-xs font-bold text-blue-600 dark:bg-blue-950 dark:text-blue-400"
+        >{{ i + 1 }}</span
+      >
+      <a
+        *ngIf="auth.can('employees.view'); else plainName"
+        [routerLink]="['/panel/empleados', person.public_id]"
+        class="min-w-0 flex-1 truncate !text-neutral-900 hover:underline dark:!text-neutral-100"
+        >{{ person.name }}</a
+      >
+      <ng-template #plainName><span class="min-w-0 flex-1 truncate">{{ person.name }}</span></ng-template>
+      <span class="font-semibold tabular-nums">{{ person.lates }}</span>
+      <span class="w-20 text-right text-xs text-neutral-500 tabular-nums">{{ person.minutes_late }} min</span>
+    </div>
+    <p *ngIf="!data.month.top_lates.length" class="py-6 text-center text-sm text-neutral-500">
+      Nadie ha llegado tarde este mes.
+    </p>
+  </section>
+
+  <section class="card">
+    <h3 class="mb-2 text-base">Vacaciones en curso y próximas</h3>
+    <div
+      *ngFor="let vacation of data.upcoming_vacations"
+      class="flex items-center gap-2 border-b border-neutral-100 py-2 text-sm last:border-0 dark:border-neutral-800"
+    >
+      <span class="min-w-0 flex-1 truncate">{{ vacation.name }}</span>
+      <span class="text-xs text-neutral-500">
+        {{ vacation.starts_on | date: 'd MMM' }} – {{ vacation.ends_on | date: 'd MMM' }}
+      </span>
+      <span *ngIf="vacation.ongoing" class="badge">Hoy</span>
+    </div>
+    <p *ngIf="!data.upcoming_vacations.length" class="py-6 text-center text-sm text-neutral-500">
+      Nadie sale de vacaciones en los próximos 14 días.
+    </p>
+  </section>
+</div>

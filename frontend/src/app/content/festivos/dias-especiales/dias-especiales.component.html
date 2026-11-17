@@ -1,0 +1,75 @@
+<div class="grid gap-5 lg:grid-cols-[1fr_22rem]">
+  <section class="card">
+    <h3 class="text-base font-semibold">Días especiales</h3>
+    <p class="mb-4 text-sm text-neutral-500">
+      Un día de <strong>home office</strong> todos pueden checar desde casa (sin geocerca). Un día de
+      <strong>oficina</strong>, los empleados remotos deben checar en la oficina.
+    </p>
+
+    <ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+      <li *ngFor="let day of days" class="flex items-center gap-3 py-3">
+        <span
+          class="grid size-11 shrink-0 place-items-center rounded-xl text-lg"
+          [class]="day.mode === 'remote'
+            ? 'grid size-11 shrink-0 place-items-center rounded-xl text-lg bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400'
+            : 'grid size-11 shrink-0 place-items-center rounded-xl text-lg bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400'"
+          aria-hidden="true"
+        >
+          <i class="bi" [class.bi-house-door]="day.mode === 'remote'" [class.bi-building]="day.mode === 'office'"></i>
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="font-semibold capitalize">{{ label(day.date) }}</div>
+          <div class="text-sm text-neutral-500">
+            {{ day.mode === 'remote' ? 'Home office' : 'En oficina' }} · {{ day.reason }} · {{ officeNames(day.office_ids) }}
+          </div>
+        </div>
+        <button class="btn btn-ghost px-2.5 py-1 text-xs" type="button" (click)="remove(day)" [attr.aria-label]="'Quitar ' + label(day.date)">
+          <i class="bi bi-trash3" aria-hidden="true"></i>
+        </button>
+      </li>
+      <li *ngIf="!days.length" class="py-8 text-center text-neutral-500">Sin días especiales próximos.</li>
+    </ul>
+  </section>
+
+  <aside class="card h-fit">
+    <h3 class="text-base font-semibold">Declarar un día</h3>
+    <form [formGroup]="form" class="mt-4 grid gap-4" (ngSubmit)="save()">
+      <div>
+        <label class="label" for="cd-date">Fecha</label>
+        <input id="cd-date" class="field" type="date" formControlName="date" />
+      </div>
+      <fieldset>
+        <legend class="label">Ese día</legend>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="radio" value="remote" formControlName="mode" /> Todos trabajan desde casa
+        </label>
+        <label class="mt-1 flex items-center gap-2 text-sm">
+          <input type="radio" value="office" formControlName="mode" /> Los remotos vienen a la oficina
+        </label>
+      </fieldset>
+      <div>
+        <label class="label" for="cd-reason">Motivo</label>
+        <input id="cd-reason" class="field" maxlength="200" formControlName="reason" placeholder="Ej. manifestación en el centro" />
+      </div>
+      <div *ngIf="offices.length > 1">
+        <span class="label">Oficinas</span>
+        <div class="flex flex-wrap gap-1">
+          <button
+            *ngFor="let office of offices"
+            type="button"
+            class="btn px-2 py-1 text-xs"
+            [class.btn-primary]="selectedOffices.has(office.id)"
+            [attr.aria-pressed]="selectedOffices.has(office.id)"
+            (click)="toggleOffice(office.id)"
+          >
+            {{ office.name }}
+          </button>
+        </div>
+        <p class="mt-1 text-xs text-neutral-500">Sin oficinas marcadas = toda la empresa.</p>
+      </div>
+      <button class="btn btn-primary w-full" type="submit" [disabled]="busy || form.invalid">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Guardar
+      </button>
+    </form>
+  </aside>
+</div>

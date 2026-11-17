@@ -7,7 +7,6 @@ use App\Models\Area;
 use App\Models\Company;
 use App\Models\Office;
 use App\Models\User;
-use App\Support\EncryptedId;
 use App\Tenancy\TenantManager;
 use Tests\TestCase;
 
@@ -81,7 +80,7 @@ class RolesAndAccessTest extends TestCase
         $this->assertTrue($ids->contains($this->seller->employee_id));
         $this->assertFalse($ids->contains($this->warehouseWorker->employee_id));
 
-        $this->as($this->manager)->getJson('/api/employees/'.EncryptedId::encode($this->warehouseWorker->employee_id))->assertNotFound();
+        $this->as($this->manager)->getJson('/api/employees/'.$this->encryptedIdEncode($this->warehouseWorker->employee_id))->assertNotFound();
     }
 
     public function test_manager_approves_justifications_but_not_vacations(): void
@@ -132,7 +131,7 @@ class RolesAndAccessTest extends TestCase
             ->assertForbidden()
             ->assertJsonPath('code', 'user_blocked');
 
-        $this->as($this->owner)->getJson('/api/employees/'.EncryptedId::encode($this->seller->employee_id))->assertOk();
+        $this->as($this->owner)->getJson('/api/employees/'.$this->encryptedIdEncode($this->seller->employee_id))->assertOk();
     }
 
     public function test_owner_decides_whether_employees_can_use_the_web_panel(): void

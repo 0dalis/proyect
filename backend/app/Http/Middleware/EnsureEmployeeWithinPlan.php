@@ -5,7 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
-use App\Support\PlanSeats;
+use App\Traits\functions;
 use App\Tenancy\TenantManager;
 use Closure;
 use Illuminate\Http\Request;
@@ -17,6 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureEmployeeWithinPlan
 {
+    use functions;
+
     public function __construct(private TenantManager $tenants) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -26,9 +28,9 @@ class EnsureEmployeeWithinPlan
         }
 
         foreach ($this->employeeIds($request) as $employeeId) {
-            if (PlanSeats::isLocked($company, $employeeId)) {
+            if ($this->planSeatsIsLocked($company, $employeeId)) {
                 return response()->json([
-                    'message' => PlanSeats::message($company),
+                    'message' => $this->planSeatsMessage($company),
                     'code' => 'employee_locked',
                 ], 403);
             }

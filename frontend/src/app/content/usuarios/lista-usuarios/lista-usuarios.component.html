@@ -1,0 +1,80 @@
+<section class="card">
+  <h3 class="mb-3 text-base font-semibold">Usuarios</h3>
+
+  <app-skeleton *ngIf="loading" type="table" [rows]="6" [columns]="5"></app-skeleton>
+
+  <div *ngIf="!loading" class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Rol</th>
+          <th>App</th>
+          <th>Web</th>
+          <th>Último acceso</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of users" [class.opacity-50]="user.blocked_at">
+          <td>
+            <strong>{{ user.name }}</strong>
+            <div class="text-sm text-neutral-500">{{ user.email }}</div>
+          </td>
+          <td>
+            <select
+              *ngIf="canChange(user); else rolFijo"
+              class="field max-w-[170px]"
+              [value]="user.role"
+              [attr.aria-label]="'Rol de ' + user.name"
+              (change)="changeRole(user, $event)"
+            >
+              <option *ngFor="let role of assignable" [value]="role.value">{{ role.label }}</option>
+              <option *ngIf="!isAssignable(user.role)" [value]="user.role" disabled>{{ roleLabel(user.role) }}</option>
+            </select>
+            <ng-template #rolFijo>
+              <span
+                class="badge"
+                [class]="user.role === 'owner' ? 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400' : ''"
+                >{{ roleLabel(user.role) }}</span
+              >
+            </ng-template>
+          </td>
+          <td>
+            <input
+              type="checkbox"
+              [checked]="user.app_access"
+              [disabled]="!canChange(user)"
+              [attr.aria-label]="'Acceso a la app de ' + user.name"
+              (change)="toggleAccess(user, 'app_access', $event)"
+            />
+          </td>
+          <td>
+            <input
+              type="checkbox"
+              [checked]="user.web_access"
+              [disabled]="!canChange(user)"
+              [attr.aria-label]="'Acceso web de ' + user.name"
+              (change)="toggleAccess(user, 'web_access', $event)"
+            />
+          </td>
+          <td class="text-sm text-neutral-500">{{ user.last_login_at ? (user.last_login_at | date: 'short') : 'Nunca' }}</td>
+          <td>
+            <button
+              *ngIf="canChange(user)"
+              class="btn px-2.5 py-1 text-xs"
+              [class.btn-danger]="!user.blocked_at"
+              type="button"
+              (click)="toggleBlock(user)"
+            >
+              {{ user.blocked_at ? 'Desbloquear' : 'Bloquear' }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="mt-3 text-sm text-neutral-500">
+    Para dar acceso a un empleado, ábrelo en Empleados › Editar › Acceso a la app. Bloquear no borra su historial.
+  </p>
+</section>

@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Actions\ActivateCompany;
+use App\Traits\functions;
 use App\Enums\CompanyStatus;
 use App\Enums\EmploymentType;
 use App\Enums\Role;
@@ -24,8 +24,9 @@ use Illuminate\Database\Seeder;
  */
 class DemoCompanySeeder extends Seeder
 {
-    public function run(ActivateCompany $activateCompany, TenantManager $tenants): void
+    public function run(TenantManager $tenants): void
     {
+        $activateCompany = (new class { use functions; });
         $company = Company::query()->create([
             'name' => 'Almacenes Demo',
             'slug' => 'almacenes-demo',
@@ -44,7 +45,7 @@ class DemoCompanySeeder extends Seeder
         ]);
         $owner->markEmailAsVerified();
 
-        $activateCompany->handle($company->refresh());
+        $activateCompany->activateCompany($company->refresh());
         $tenants->connect($company);
 
         $office = Office::query()->where('is_default', true)->first();

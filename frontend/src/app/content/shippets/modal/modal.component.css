@@ -1,0 +1,34 @@
+:host {
+  display: contents;
+}
+
+.backdrop {
+  animation: fade-in 0.2s ease-out;
+}
+
+.dialog {
+  animation: rise-in 0.25s cubic-bezier(0.21, 1.02, 0.73, 1);
+}
+
+/* Sin botones proyectados, el pie no ocupa espacio */
+.footer:empty {
+  display: none;
+}
+
+.footer ::ng-deep [modal-footer] {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}

@@ -1,0 +1,108 @@
+<app-page-header
+  heading="Notificaciones"
+  [description]="
+    auth.hasRole('owner', 'admin')
+      ? 'Solicitudes de tus empleados que requieren revisión.'
+      : 'Tus solicitudes revisadas, lo que te toca revisar y los avisos de tu empresa.'
+  "
+>
+  <div
+    *ngIf="isEmployee"
+    class="flex gap-1 rounded-xl border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-neutral-900"
+    role="tablist"
+  >
+    <button type="button" role="tab" class="btn px-2.5 py-1 text-xs" [class.btn-ghost]="tab !== 'historial'" [attr.aria-selected]="tab === 'historial'" (click)="tab = 'historial'">
+      Historial
+    </button>
+    <button type="button" role="tab" class="btn px-2.5 py-1 text-xs" [class.btn-ghost]="tab !== 'avisos'" [attr.aria-selected]="tab === 'avisos'" (click)="tab = 'avisos'">
+      Avisos
+    </button>
+    <button type="button" role="tab" class="btn px-2.5 py-1 text-xs" [class.btn-ghost]="tab !== 'noticias'" [attr.aria-selected]="tab === 'noticias'" (click)="tab = 'noticias'">
+      Noticias empresa
+    </button>
+  </div>
+</app-page-header>
+
+<app-skeleton *ngIf="loading" type="list" [rows]="5"></app-skeleton>
+
+<!-- Historial de la campana -->
+<ng-container *ngIf="!loading && tab === 'historial'">
+  <div class="mb-3 flex flex-wrap items-center gap-2">
+    <div class="flex gap-1 rounded-xl border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-neutral-900">
+      <button type="button" class="btn px-2.5 py-1 text-xs" [class.btn-ghost]="onlyUnread" (click)="setFilter(false)">Todas</button>
+      <button type="button" class="btn px-2.5 py-1 text-xs" [class.btn-ghost]="!onlyUnread" (click)="setFilter(true)">
+        Sin leer
+        <span *ngIf="notificaciones.unread" class="badge border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400">{{
+          notificaciones.unread
+        }}</span>
+      </button>
+    </div>
+    <span class="flex-1"></span>
+    <button *ngIf="notificaciones.unread" type="button" class="btn px-2.5 py-1 text-xs" (click)="markAll()">
+      <i class="bi bi-check2-all" aria-hidden="true"></i> Marcar todas como leídas
+    </button>
+  </div>
+
+  <div class="grid gap-2">
+    <button
+      *ngFor="let item of history"
+      type="button"
+      class="card flex w-full cursor-pointer items-start gap-3 text-left transition hover:bg-neutral-50 dark:hover:bg-neutral-800"
+      [ngClass]="{ 'bg-blue-50 dark:bg-blue-950/40': !item.read_at }"
+      (click)="open(item)"
+    >
+      <span [class]="'grid size-9 shrink-0 place-items-center rounded-lg ' + style[item.type].tone">
+        <i [class]="'bi bi-' + style[item.type].icon" aria-hidden="true"></i>
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="flex flex-wrap items-baseline gap-2">
+          <span class="font-semibold">{{ item.title }}</span>
+          <span class="text-xs text-neutral-500">{{ item.created_at | date: 'd MMM, h:mm a' }}</span>
+        </span>
+        <span *ngIf="item.body" class="mt-0.5 block text-sm text-neutral-600 dark:text-neutral-300">{{ item.body }}</span>
+        <span class="mt-1 inline-block text-xs text-neutral-500">{{ style[item.type].label }}</span>
+      </span>
+      <span *ngIf="!item.read_at" class="mt-2 size-2.5 shrink-0 rounded-full bg-blue-600" aria-label="Sin leer"></span>
+    </button>
+
+    <div *ngIf="!history.length" class="card py-8 text-center text-sm text-neutral-500">
+      {{ onlyUnread ? 'No tienes notificaciones sin leer.' : 'Aún no tienes notificaciones.' }}
+    </div>
+  </div>
+
+  <div *ngIf="page < lastPage" class="mt-4 text-center">
+    <button type="button" class="btn" (click)="loadMore()">Ver más</button>
+  </div>
+</ng-container>
+
+<!-- Avisos y noticias de la empresa -->
+<div *ngIf="!loading && tab !== 'historial'" class="grid gap-3">
+  <article
+    *ngFor="let item of items"
+    class="card"
+    [ngClass]="{ 'bg-blue-50 dark:bg-blue-950/40': tab === 'avisos' && !item.pivot?.read_at }"
+  >
+    <div class="flex items-start gap-3">
+      <span *ngIf="tab === 'avisos' && !item.pivot?.read_at" class="mt-1.5 size-2.5 shrink-0 rounded-full bg-blue-600" title="Sin leer"></span>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-baseline gap-2">
+          <h3 class="text-base">{{ item.title }}</h3>
+          <span class="text-xs text-neutral-500">{{ item.created_at | date: 'd MMM, h:mm a' }}</span>
+        </div>
+        <p class="mt-1 text-sm whitespace-pre-line text-neutral-600 dark:text-neutral-300">{{ item.body }}</p>
+        <a *ngIf="item.link_url" [href]="item.link_url" target="_blank" rel="noopener" class="mt-2 inline-block text-sm font-semibold">
+          Abrir enlace <i class="bi bi-box-arrow-up-right text-xs" aria-hidden="true"></i>
+        </a>
+      </div>
+      <button
+        *ngIf="tab === 'avisos' && !item.pivot?.read_at"
+        type="button"
+        class="btn px-2.5 py-1 text-xs"
+        (click)="markAnnouncementRead(item)"
+      >
+        Marcar leído
+      </button>
+    </div>
+  </article>
+  <div *ngIf="!items.length" class="card py-8 text-center text-sm text-neutral-500">No hay nada por aquí todavía.</div>
+</div>

@@ -1,0 +1,148 @@
+<!-- Mensual / anual -->
+<div class="mb-5 flex flex-wrap items-center justify-center gap-3">
+  <div
+    class="inline-flex rounded-xl border border-neutral-200 bg-white p-1 dark:border-neutral-700 dark:bg-neutral-900"
+    role="radiogroup"
+    aria-label="Forma de pago"
+  >
+    <button
+      type="button"
+      role="radio"
+      class="interval-btn"
+      [attr.aria-checked]="interval === 'month'"
+      [class.active]="interval === 'month'"
+      (click)="interval = 'month'"
+    >
+      Mensual
+    </button>
+    <button
+      type="button"
+      role="radio"
+      class="interval-btn"
+      [attr.aria-checked]="interval === 'year'"
+      [class.active]="interval === 'year'"
+      (click)="interval = 'year'"
+    >
+      Anual
+    </button>
+  </div>
+  <span class="badge active"><i class="bi bi-gift" aria-hidden="true"></i> Anual: pagas 11 meses, 1 de regalo</span>
+</div>
+
+<!-- Planes -->
+<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" role="radiogroup" aria-label="Plan">
+  <button
+    *ngFor="let plan of options.plans"
+    type="button"
+    role="radio"
+    class="plan"
+    [class.selected]="selectedSlug === plan.slug"
+    [class.current]="isCurrent(plan)"
+    [attr.aria-checked]="selectedSlug === plan.slug"
+    [disabled]="isCurrent(plan)"
+    (click)="select(plan)"
+  >
+    <span class="flex items-center justify-between gap-2">
+      <strong class="text-base">{{ plan.name }}</strong>
+      <span *ngIf="isCurrent(plan)" class="badge">Plan actual</span>
+      <span *ngIf="!isCurrent(plan) && plan.is_free" class="badge">Sin costo</span>
+      <span *ngIf="!isCurrent(plan) && !plan.is_free && firstTime && plan.trial_days" class="badge border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400">
+        {{ plan.trial_days }} días de prueba
+      </span>
+    </span>
+    <span class="mt-2 block">
+      <span *ngIf="plan.is_free" class="text-2xl font-bold">Gratis</span>
+      <ng-container *ngIf="!plan.is_free">
+        <span class="text-2xl font-bold">{{ price(plan) | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</span>
+        <span class="text-sm text-neutral-500"> / {{ interval === 'year' ? 'año' : 'mes' }}</span>
+        <span *ngIf="interval === 'year'" class="block text-xs text-green-700 dark:text-green-400">
+          Equivale a {{ monthlyEquivalent(plan) | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} al mes
+        </span>
+      </ng-container>
+    </span>
+    <span class="mt-3 block text-sm text-neutral-600 dark:text-neutral-300">
+      <i class="bi bi-people" aria-hidden="true"></i> {{ plan.included_employees }} empleados ·
+      {{ plan.included_offices }} {{ plan.included_offices === 1 ? 'oficina' : 'oficinas' }}
+    </span>
+    <span class="mt-1 block text-sm" [class.text-neutral-600]="plan.includes_payroll" [class.text-neutral-400]="!plan.includes_payroll">
+      <i class="bi" [class.bi-check2]="plan.includes_payroll" [class.bi-x]="!plan.includes_payroll" aria-hidden="true"></i>
+      Pre-nómina y bonos
+    </span>
+    <span *ngIf="plan.description" class="mt-2 block text-xs text-neutral-500">{{ plan.description }}</span>
+  </button>
+</div>
+
+<!-- Resumen y pago -->
+<div
+  *ngIf="selected as plan"
+  class="mt-5 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-900"
+>
+  <p *ngIf="plan.is_free" class="text-sm text-neutral-600 dark:text-neutral-300">
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    El plan Free no tiene costo ni periodo de prueba. Incluye hasta
+    {{ plan.included_employees }} empleados y <strong>no incluye pre-nómina ni bonos</strong>.
+    Puedes mejorar tu plan cuando quieras.
+  </p>
+
+  <ng-container *ngIf="!plan.is_free">
+    <p *ngIf="firstTime && plan.trial_days" class="text-sm text-neutral-600 dark:text-neutral-300">
+      <i class="bi bi-calendar-check" aria-hidden="true"></i>
+      Hoy no se te cobra nada. Tu prueba de {{ plan.trial_days }} días termina el
+      <strong>{{ trialEnds | date: "d 'de' MMMM" }}</strong>. Un día antes, el
+      <strong>{{ chargeOn | date: "d 'de' MMMM" }}</strong>, se cobrará
+      <strong>{{ price(plan) | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
+      ({{ interval === 'year' ? 'anual' : 'mensual' }}). Puedes cancelar cuando quieras.
+    </p>
+    <p *ngIf="!(firstTime && plan.trial_days)" class="text-sm text-neutral-600 dark:text-neutral-300">
+      <i class="bi bi-credit-card" aria-hidden="true"></i>
+      Se cobrará <strong>{{ price(plan) | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
+      ({{ interval === 'year' ? 'anual' : 'mensual' }}) al confirmar. Puedes cancelar cuando quieras.
+    </p>
+
+    <div class="mt-4">
+      <div
+        *ngIf="demo"
+        class="flex items-start gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-300"
+      >
+        <i class="bi bi-cone-striped" aria-hidden="true"></i>
+        Stripe no está configurado (modo demo): no se pedirá tarjeta ni se hará ningún cargo.
+      </div>
+      <ng-container *ngIf="!demo">
+        <p class="mb-2 text-sm font-medium">Tarjeta de crédito o débito</p>
+        <div #card class="min-h-12"></div>
+        <p *ngIf="cardLoading" class="text-sm text-neutral-500">
+          <i class="bi bi-arrow-repeat animate-spin" aria-hidden="true"></i> Cargando formulario seguro de Stripe…
+        </p>
+        <div
+          *ngIf="cardError"
+          class="mt-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400"
+        >
+          {{ cardError }}
+        </div>
+        <p class="mt-2 text-xs text-neutral-500">
+          <i class="bi bi-lock" aria-hidden="true"></i> Los datos de tu tarjeta van directo a Stripe;
+          AsistControl no los guarda.
+        </p>
+      </ng-container>
+    </div>
+  </ng-container>
+</div>
+
+<div class="mt-5 flex justify-end">
+  <button class="btn btn-primary px-6 py-3 text-base" type="button" (click)="submit()" [disabled]="!canSubmit">
+    <ng-container *ngIf="submitting">
+      <i class="bi bi-arrow-repeat animate-spin" aria-hidden="true"></i> Activando…
+    </ng-container>
+    <ng-container *ngIf="!submitting">
+      {{
+        !selected
+          ? 'Elige un plan'
+          : selected.is_free
+            ? 'Usar plan Free'
+            : firstTime && selected.trial_days
+              ? 'Comenzar prueba gratis'
+              : 'Pagar y cambiar de plan'
+      }}
+    </ng-container>
+  </button>
+</div>

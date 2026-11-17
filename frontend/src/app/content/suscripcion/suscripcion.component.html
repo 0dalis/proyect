@@ -1,0 +1,167 @@
+<app-page-header heading="Suscripción" description="Tu plan, lo que estás usando y cuánto pagarías al mes."></app-page-header>
+
+<div *ngIf="loading" class="grid gap-5">
+  <app-skeleton type="cards" [cards]="3"></app-skeleton>
+  <app-skeleton type="lines" [rows]="6"></app-skeleton>
+</div>
+
+<ng-container *ngIf="!loading && sub as s">
+  <!-- Plan Free: los empleados ven publicidad en la app -->
+  <div
+    *ngIf="auth.user?.company?.plan_slug === 'free'"
+    class="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+    role="note"
+  >
+    <i class="bi bi-megaphone mt-0.5" aria-hidden="true"></i>
+    <p>
+      <strong>Tus empleados ven publicidad en la app</strong> porque estás en el plan gratuito. Con cualquier plan de pago
+      desaparece para todos. Tú y tus administradores no la ven.
+    </p>
+  </div>
+
+  <div class="grid gap-5 lg:grid-cols-3">
+    <!-- Plan y uso -->
+    <section class="card lg:col-span-2">
+      <div class="flex flex-wrap items-start gap-3">
+        <div class="flex-1">
+          <div class="text-xs text-neutral-500">Plan actual</div>
+          <div class="text-3xl font-bold">{{ s.plan.name }}</div>
+          <div class="mt-1 text-sm text-neutral-500">
+            <ng-container *ngIf="s.billing_interval">
+              Pago {{ s.billing_interval === 'year' ? 'anual (11 meses, 1 de regalo)' : 'mensual' }} ·
+            </ng-container>
+            Base de datos {{ s.database_tier.toLowerCase() }}
+          </div>
+        </div>
+        <span
+          class="badge"
+          [class.active]="s.status === 'active'"
+          [class.pending]="s.status === 'trial'"
+          [class.rejected]="s.status === 'past_due'"
+          >{{ s.status_label }}</span
+        >
+      </div>
+
+      <div
+        *ngIf="s.status === 'trial'"
+        class="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200"
+      >
+        Tu prueba termina el <strong>{{ s.trial_ends_at | date: 'longDate' }}</strong>.
+      </div>
+
+      <div
+        *ngIf="s.usage.employees.locked"
+        class="mt-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+      >
+        <i class="bi bi-lock" aria-hidden="true"></i>
+        <span>
+          {{ s.usage.employees.locked }}
+          {{ s.usage.employees.locked === 1 ? 'empleado está bloqueado' : 'empleados están bloqueados' }}
+          por el límite de tu plan: aparecen en las listas, pero no pueden checar, entrar ni modificarse. Se desbloquean al
+          mejorar tu plan.
+        </span>
+      </div>
+
+      <h3 class="mt-5 mb-3 text-base font-semibold">Uso del plan</h3>
+      <div *ngFor="let item of usage" class="mb-4">
+        <div class="mb-1 flex text-sm">
+          <span class="font-medium text-neutral-700 dark:text-neutral-300">{{ item.label }}</span>
+          <span class="flex-1"></span>
+          <span class="text-neutral-700 tabular-nums dark:text-neutral-300">{{ item.used }} de {{ item.limit }}</span>
+        </div>
+        <div
+          class="h-2.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800"
+          role="progressbar"
+          [attr.aria-label]="item.label"
+          [attr.aria-valuenow]="percent(item.used, item.limit)"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div class="h-full rounded-full transition-all" [class]="barColor(item)" [style.width.%]="percent(item.used, item.limit)"></div>
+        </div>
+        <div *ngIf="percent(item.used, item.limit) >= 90" class="mt-1 text-xs text-red-600 dark:text-red-400">
+          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Casi en el límite
+        </div>
+      </div>
+    </section>
+
+    <!-- Mensualidad y extras -->
+    <section class="card">
+      <div class="text-xs text-neutral-500">Mensualidad estimada</div>
+      <div class="mt-1 text-2xl font-semibold tabular-nums">{{ s.monthly_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</div>
+      <dl class="mt-4 space-y-2 text-sm">
+        <div class="flex">
+          <dt class="text-neutral-500">Plan {{ s.plan.name }}</dt>
+          <dd class="ml-auto tabular-nums">{{ +s.plan.monthly_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</dd>
+        </div>
+        <div class="flex">
+          <dt class="text-neutral-500">{{ s.extras.extra_employee_blocks }} bloque(s) de {{ s.plan.employee_block_size }} empleados</dt>
+          <dd class="ml-auto tabular-nums">
+            {{ s.extras.extra_employee_blocks * +s.plan.employee_block_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+          </dd>
+        </div>
+        <div class="flex">
+          <dt class="text-neutral-500">{{ s.extras.extra_offices }} oficina(s) extra</dt>
+          <dd class="ml-auto tabular-nums">
+            {{ s.extras.extra_offices * +s.plan.extra_office_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+          </dd>
+        </div>
+      </dl>
+      <div class="mt-4 border-t border-neutral-200 pt-3 text-sm text-neutral-500 dark:border-neutral-800">
+        Método de pago: {{ s.payment_method ?? 'sin registrar' }}
+      </div>
+      <p class="mt-3 text-xs text-neutral-500">
+        Los cobros se hacen con tarjeta a través de Stripe. Para agregar extras (empleados u oficinas), contacta a soporte.
+      </p>
+    </section>
+  </div>
+
+  <!-- El dueño cambia de plan; los demás solo ven los disponibles -->
+  <section *ngIf="auth.isOwner(); else planesDisponibles" class="card mt-8">
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex-1">
+        <h3 class="text-base font-semibold">Cambiar de plan</h3>
+        <p class="text-sm text-neutral-500">Mensual o anual (pagas 11 meses). El cambio se cobra al confirmar.</p>
+      </div>
+      <button *ngIf="!changingPlan" class="btn btn-primary" type="button" (click)="openPlanChange()">
+        <i class="bi bi-arrow-up-circle" aria-hidden="true"></i> Cambiar de plan
+      </button>
+    </div>
+    <div *ngIf="changingPlan" class="mt-5">
+      <app-plan-checkout
+        *ngIf="planOptions; else cargandoPlanes"
+        context="billing"
+        [options]="planOptions"
+        (completed)="planChanged($event)"
+      ></app-plan-checkout>
+      <ng-template #cargandoPlanes><app-skeleton type="cards" [cards]="4"></app-skeleton></ng-template>
+    </div>
+  </section>
+
+  <ng-template #planesDisponibles>
+    <h3 class="mt-8 mb-3 text-base font-semibold">Planes disponibles</h3>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div
+        *ngFor="let plan of s.available_plans"
+        class="card"
+        [class.ring-2]="plan.slug === s.plan.slug"
+        [class.ring-blue-600]="plan.slug === s.plan.slug"
+      >
+        <div class="flex items-center">
+          <h3 class="text-base font-semibold">{{ plan.name }}</h3>
+          <span class="flex-1"></span>
+          <span *ngIf="plan.slug === s.plan.slug" class="badge border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400">
+            Actual
+          </span>
+        </div>
+        <div class="mt-1 text-2xl font-bold">
+          {{ +plan.monthly_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}<span class="text-sm font-medium text-neutral-500">/mes</span>
+        </div>
+        <ul class="mt-2 space-y-1 text-sm text-neutral-700 dark:text-neutral-300">
+          <li>{{ plan.included_employees }} empleados</li>
+          <li>{{ plan.included_offices }} oficina(s)</li>
+        </ul>
+      </div>
+    </div>
+  </ng-template>
+</ng-container>

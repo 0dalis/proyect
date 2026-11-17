@@ -1,0 +1,126 @@
+/*
+ * Paleta iOS de la landing y las páginas legales: el panel usa la de Tailwind
+ * (src/styles.css, igual que el Super Admin). Las clases de Tailwind leen
+ * var(--color-*), así que redefinirlas en :host solo afecta a este árbol.
+ */
+:host {
+  /* Azul iOS (primario: botones, links, menú). 500 #0088FF relleno · 600 #1E6EF4 texto/botón */
+  --color-blue-50: #f2f7fe;
+  --color-blue-100: #e1eeff;
+  --color-blue-200: #c8e0ff;
+  --color-blue-300: #a7cefe;
+  --color-blue-400: #5cb8ff;
+  --color-blue-500: #0088ff;
+  --color-blue-600: #1e6ef4;
+  --color-blue-700: #0261b9;
+  --color-blue-800: #024d93;
+  --color-blue-900: #013970;
+  --color-blue-950: #01264e;
+  /* Verde iOS (a tiempo, aprobado). 500 #34C759 relleno · 600 #008932 texto */
+  --color-green-50: #edfbee;
+  --color-green-100: #d8f6db;
+  --color-green-200: #b8efbd;
+  --color-green-300: #8ae396;
+  --color-green-400: #30d158;
+  --color-green-500: #34c759;
+  --color-green-600: #008932;
+  --color-green-700: #057129;
+  --color-green-800: #035a1f;
+  --color-green-900: #024516;
+  --color-green-950: #01300d;
+  /* Rojo suave de Apple (falta, rechazado, peligro). 500 #FF5F57 relleno · 600 #E9152D texto/botón */
+  --color-red-50: #fff4f3;
+  --color-red-100: #ffe6e3;
+  --color-red-200: #fed2cd;
+  --color-red-300: #ffb5ad;
+  --color-red-400: #ff6165;
+  --color-red-500: #ff5f57;
+  --color-red-600: #e9152d;
+  --color-red-700: #be171f;
+  --color-red-800: #951619;
+  --color-red-900: #6e1313;
+  --color-red-950: #490e0d;
+  /* Naranja iOS (retardo, pendiente, advertencia). 500 #FF8D28 relleno · 600 #C55300 texto */
+  --color-amber-50: #fef5ef;
+  --color-amber-100: #fee8da;
+  --color-amber-200: #ffd4b8;
+  --color-amber-300: #ffb989;
+  --color-amber-400: #ff9230;
+  --color-amber-500: #ff8d28;
+  --color-amber-600: #c55300;
+  --color-amber-700: #974e04;
+  --color-amber-800: #783c00;
+  --color-amber-900: #5a2c01;
+  --color-amber-950: #3e1c01;
+  /* Cian iOS (vacaciones, información, avisos). 500 #00C0E8 relleno · 600 #007EAE texto */
+  --color-sky-50: #ebfafe;
+  --color-sky-100: #d5f3fd;
+  --color-sky-200: #b1e8fa;
+  --color-sky-300: #7fd9f5;
+  --color-sky-400: #3cd3fe;
+  --color-sky-500: #00c0e8;
+  --color-sky-600: #007eae;
+  --color-sky-700: #056a81;
+  --color-sky-800: #015568;
+  --color-sky-900: #02404e;
+  --color-sky-950: #022c36;
+  /* Índigo iOS (justificado, permiso). 500 #6155F5 relleno · 600 #564ADE texto */
+  --color-indigo-50: #f5f6ff;
+  --color-indigo-100: #e9ebfe;
+  --color-indigo-200: #d7dbfe;
+  --color-indigo-300: #bfc6fe;
+  --color-indigo-400: #6d7cff;
+  --color-indigo-500: #6155f5;
+  --color-indigo-600: #564ade;
+  --color-indigo-700: #473eba;
+  --color-indigo-800: #393298;
+  --color-indigo-900: #2c2776;
+  --color-indigo-950: #1f1c57;
+
+  /* Grises de iOS (systemGray..systemGray5) para estados sin color en las gráficas:
+     próximo, descanso, festivo y sin turno. En oscuro cambian abajo. */
+  --color-gray-200: #e5e5ea;
+  --color-gray-300: #c7c7cc;
+  --color-gray-400: #aeaeb2;
+  --color-gray-500: #8e8e93;
+
+  /*
+   * Grises y fondos de iOS en modo claro (reemplazan el neutral de Tailwind,
+   * gris puro, por los grises de Apple con su leve tinte azulado).
+   * Roles en el sistema: 50 = fondo de la página (systemGroupedBackground; las
+   * tarjetas siguen en blanco), 100/200 = hover y bordes (systemGray5/4),
+   * 500 = texto secundario (systemGray de alto contraste: 5.1:1 sobre blanco;
+   * el #8E8E93 normal da 3.3:1 y no sirve para texto), 900 = texto principal.
+   */
+  --color-neutral-50: #f2f2f7;
+  --color-neutral-100: #e5e5ea;
+  --color-neutral-200: #d1d1d6;
+  --color-neutral-300: #c7c7cc;
+  --color-neutral-400: #8e8e93; /* texto tenue */
+  --color-neutral-500: #6c6c70; /* texto secundario */
+  --color-neutral-600: #48484a;
+  --color-neutral-700: #3a3a3c;
+  --color-neutral-800: #2c2c2e;
+  --color-neutral-900: #1c1c1e; /* texto principal */
+  --color-neutral-950: #0b0b0c;
+}
+
+:host-context(html.dark) {
+  --color-neutral-50: #f9f9fb;
+  --color-neutral-100: #f2f2f7; /* texto principal */
+  --color-neutral-200: #d1d1d6;
+  --color-neutral-300: #c7c7cc;
+  --color-neutral-400: #aeaeb2; /* texto secundario */
+  --color-neutral-500: #8e8e93; /* texto tenue (5.2:1 sobre las tarjetas) */
+  --color-neutral-600: #636366;
+  --color-neutral-700: #48484a;
+  --color-neutral-800: #2c2c2e; /* bordes y hover */
+  --color-neutral-900: #1c1c1e; /* tarjetas, modales, inputs */
+  --color-neutral-950: #000000; /* fondo de la página */
+
+  /* Grises de iOS en modo oscuro (systemGray..systemGray5 dark) */
+  --color-gray-200: #3a3a3c;
+  --color-gray-300: #48484a;
+  --color-gray-400: #636366;
+  --color-gray-500: #8e8e93;
+}

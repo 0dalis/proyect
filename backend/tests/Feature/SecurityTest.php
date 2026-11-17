@@ -47,7 +47,7 @@ class SecurityTest extends TestCase
     {
         $owner = $this->ownerOf($this->createCompany());
 
-        $token = $this->postJson('/api/auth/login', ['email' => $owner->email, 'password' => 'password', 'client' => 'app', 'company_code' => $owner->company->code])
+        $token = $this->postJson('/api/app/login', ['email' => $owner->email, 'password' => 'password', 'company_code' => $owner->company->code, ...$this->appDevice()])
             ->assertOk()
             ->json('token');
 

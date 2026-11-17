@@ -1,0 +1,113 @@
+<!-- Sin botón de cerrar ni cierre con Esc o clic fuera: el modal es obligatorio -->
+<div
+  class="backdrop fixed inset-0 z-[60] grid place-items-start justify-center overflow-y-auto bg-neutral-950/60 px-4 py-8 backdrop-blur-sm"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="onboarding-title"
+>
+  <div class="dialog card w-full max-w-5xl p-7">
+    <!-- Pasos -->
+    <ol class="mb-6 flex list-none items-center gap-2 p-0 text-xs font-semibold" aria-label="Pasos">
+      <li *ngFor="let item of steps; let i = index" class="flex items-center gap-2" [attr.aria-current]="step === item.key ? 'step' : null">
+        <span class="step-dot" [class.done]="i < stepIndex" [class.active]="i === stepIndex">
+          <i *ngIf="i < stepIndex" class="bi bi-check-lg" aria-hidden="true"></i>
+          <ng-container *ngIf="i >= stepIndex">{{ i + 1 }}</ng-container>
+        </span>
+        <span [ngClass]="i === stepIndex ? 'text-neutral-900 dark:text-white' : 'text-neutral-500'">{{
+          item.label
+        }}</span>
+        <span *ngIf="i < steps.length - 1" class="h-px w-6 bg-neutral-200 sm:w-10 dark:bg-neutral-700" aria-hidden="true"></span>
+      </li>
+    </ol>
+
+    <app-skeleton *ngIf="!options" type="lines" [rows]="6"></app-skeleton>
+
+    <ng-container *ngIf="options">
+      <!-- 1. Términos -->
+      <ng-container *ngIf="step === 'terms'">
+        <h2 id="onboarding-title" class="text-2xl">Bienvenido a AsistControl, {{ ownerName }}</h2>
+        <p class="mb-5 text-sm text-neutral-500">
+          Antes de empezar con <strong>{{ options.company_name }}</strong>, confirma lo siguiente.
+        </p>
+        <form class="flex flex-col gap-3" [formGroup]="termsForm">
+          <label class="flex cursor-pointer items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+            <input type="checkbox" class="mt-1" formControlName="authorize_use" />
+            <span>
+              Autorizo a AsistControl a tratar los datos de mi empresa y de sus empleados
+              (asistencia, ubicación al checar, fotos del kiosko) para prestar el servicio, y
+              confirmo que cuento con el consentimiento de mis empleados cuando la ley lo requiere.
+            </span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+            <input type="checkbox" class="mt-1" formControlName="accept_privacy" />
+            <span>Leí el <a routerLink="/legal/privacidad" target="_blank">Aviso de privacidad</a>.</span>
+          </label>
+          <label class="flex cursor-pointer items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+            <input type="checkbox" class="mt-1" formControlName="accept_terms" />
+            <span>
+              Leí y acepto los <a routerLink="/legal/terminos" target="_blank">Términos y condiciones del servicio</a>.
+            </span>
+          </label>
+        </form>
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <button class="btn btn-ghost px-2.5 py-1 text-xs" type="button" (click)="logout()">
+            <i class="bi bi-box-arrow-left" aria-hidden="true"></i> Salir
+          </button>
+          <button class="btn btn-primary px-6 py-3 text-base" type="button" (click)="accept()" [disabled]="termsForm.invalid || accepting">
+            {{ accepting ? 'Guardando…' : 'Continuar' }}
+            <i class="bi bi-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+      </ng-container>
+
+      <!-- 2. Plan y pago -->
+      <ng-container *ngIf="step === 'plan'">
+        <h2 id="onboarding-title" class="text-2xl">Elige tu plan</h2>
+        <p class="mb-5 text-sm text-neutral-500">
+          Los planes de pago empiezan con un periodo de prueba. Puedes cambiar de plan o cancelar cuando quieras.
+        </p>
+        <app-plan-checkout context="onboarding" [options]="options" (completed)="finished($event)"></app-plan-checkout>
+      </ng-container>
+
+      <!-- 3. Listo -->
+      <div *ngIf="step === 'done' && result as done" class="text-center">
+        <div class="mx-auto mb-3 grid size-16 place-items-center rounded-2xl bg-green-50 text-3xl text-green-700 dark:bg-green-950 dark:text-green-400">
+          <i class="bi bi-rocket-takeoff" aria-hidden="true"></i>
+        </div>
+        <ng-container *ngIf="done.status === 'trial'">
+          <h2 id="onboarding-title" class="text-2xl">¡Comenzó tu periodo de prueba!</h2>
+          <ul class="mx-auto my-5 max-w-md list-none space-y-2 p-0 text-left text-sm text-neutral-600 dark:text-neutral-300">
+            <li>
+              <i class="bi bi-box-seam text-blue-600" aria-hidden="true"></i>
+              Plan <strong>{{ done.plan.name }}</strong> ({{ done.interval === 'year' ? 'anual' : 'mensual' }}).
+            </li>
+            <li>
+              <i class="bi bi-calendar-check text-blue-600" aria-hidden="true"></i>
+              Tu prueba termina el <strong>{{ done.trial_ends_at | date: "d 'de' MMMM 'de' y" }}</strong>.
+            </li>
+            <li>
+              <i class="bi bi-credit-card text-blue-600" aria-hidden="true"></i>
+              Un día antes, el <strong>{{ done.charge_on | date: "d 'de' MMMM" }}</strong>, se cobrará tu suscripción:
+              <strong>{{ price(done) | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>.
+            </li>
+            <li>
+              <i class="bi bi-x-circle text-blue-600" aria-hidden="true"></i>
+              Puedes cancelar cuando quieras desde Suscripción.
+            </li>
+          </ul>
+        </ng-container>
+        <ng-container *ngIf="done.status !== 'trial'">
+          <h2 id="onboarding-title" class="text-2xl">Tu plan Free está activo</h2>
+          <p class="mx-auto my-5 max-w-md text-sm text-neutral-600 dark:text-neutral-300">
+            Sin costo y sin periodo de prueba. Incluye hasta {{ done.plan.included_employees }}
+            empleados y no incluye pre-nómina ni bonos. Puedes mejorar tu plan cuando quieras desde Suscripción.
+          </p>
+        </ng-container>
+        <p class="mb-5 text-xs text-neutral-500">Te enviamos este resumen por correo.</p>
+        <button class="btn btn-primary px-6 py-3 text-base" type="button" (click)="start()">
+          Comenzar a usar AsistControl <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </ng-container>
+  </div>
+</div>

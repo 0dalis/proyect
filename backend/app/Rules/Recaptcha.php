@@ -2,7 +2,7 @@
 
 namespace App\Rules;
 
-use App\Support\Recaptcha as RecaptchaVerifier;
+use App\Traits\functions;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -11,6 +11,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 class Recaptcha implements ValidationRule
 {
+    use functions;
+
     /** Se evalúa aunque el campo no venga (sin token = rechazado). */
     public bool $implicit = true;
 
@@ -18,7 +20,7 @@ class Recaptcha implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (! app(RecaptchaVerifier::class)->passes(is_string($value) ? $value : null, $this->action, request()->ip())) {
+        if (! $this->verifyRecaptcha(is_string($value) ? $value : null, $this->action, request()->ip())) {
             $fail('No pudimos confirmar que eres una persona. Recarga la página e inténtalo de nuevo.');
         }
     }

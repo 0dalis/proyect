@@ -62,6 +62,18 @@ class SuperAdminSecurityTest extends TestCase
         $this->actingAs($admin, 'super_admin')->get(self::PANEL.'/profile')->assertOk();
     }
 
+    public function test_login_has_no_remember_me_and_tokens_are_disabled(): void
+    {
+        // Sin checkbox: la sesión nunca deja cookie persistente.
+        $this->get(self::PANEL.'/login')->assertOk()->assertDontSee('data.remember', false);
+
+        // Aunque llegue remember=true, no se guarda nada y no revive sesiones.
+        $admin = SuperAdmin::query()->firstOrFail();
+        $admin->setRememberToken('cualquiera');
+        $this->assertNull($admin->getRememberToken());
+        $this->assertNull($admin->fresh()->remember_token);
+    }
+
     public function test_when_required_admins_without_two_factor_only_reach_their_profile(): void
     {
         $admin = SuperAdmin::query()->firstOrFail();

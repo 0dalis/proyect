@@ -1,5 +1,2 @@
-# Archivos de sistema / editores
-.DS_Store
-Thumbs.db
-.idea/
-.vscode/
+backend/vendor/ 
+frontend/node_modules/ 

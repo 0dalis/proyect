@@ -1,0 +1,27 @@
+<app-weather-hero
+  heading="Hola, {{ firstName }}"
+  description="{{ today | date: 'EEEE d \'de\' MMMM' }} · {{ auth.user?.role_label }} en {{ auth.user?.company?.name }}"
+>
+  <a *ngIf="auth.user?.employee" routerLink="/panel/solicitudes" class="btn btn-primary">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Pedir permiso o justificar
+  </a>
+</app-weather-hero>
+
+<div *ngIf="loading" class="grid gap-5">
+  <app-skeleton type="cards"></app-skeleton>
+  <app-skeleton type="chart"></app-skeleton>
+  <app-skeleton type="list" [rows]="3"></app-skeleton>
+</div>
+
+<div *ngIf="!loading" class="grid gap-5">
+  <!-- Mi mes: para cualquiera ligado a un empleado -->
+  <app-inicio-mi-mes *ngIf="mine?.metrics" [summary]="mine!"></app-inicio-mi-mes>
+
+  <!-- Equipo: owner, admin y gerentes ven a quien les corresponde -->
+  <ng-container *ngIf="data && seesTeam">
+    <app-inicio-equipo [data]="data"></app-inicio-equipo>
+    <app-inicio-mes [data]="data"></app-inicio-mes>
+  </ng-container>
+
+  <app-inicio-recientes [records]="records" [requests]="requests" [seesTeam]="seesTeam"></app-inicio-recientes>
+</div>

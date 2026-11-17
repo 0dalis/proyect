@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Support\PlatformMetrics;
 use Filament\Actions\Action;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -24,7 +23,7 @@ class DatabaseHealth extends TableWidget
         return $table
             ->heading('Bases de datos')
             ->description('Central, pools compartidos y bases dedicadas. Se revisan cada minuto.')
-            ->records(fn () => collect(app(PlatformMetrics::class)->databases())->keyBy('name')->all())
+            ->records(fn () => collect((new class { use \App\Traits\functions; })->platformMetricsDatabases())->keyBy('name')->all())
             ->paginated(false)
             ->columns([
                 IconColumn::make('online')

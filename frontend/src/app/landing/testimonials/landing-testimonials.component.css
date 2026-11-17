@@ -1,0 +1,8 @@
+/* Carrusel deslizable sin barra visible */
+.track {
+  scrollbar-width: none;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}

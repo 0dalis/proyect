@@ -26,22 +26,6 @@ class SessionTimeoutTest extends TestCase
             ]);
     }
 
-    public function test_ping_keeps_the_session_alive_and_reports_the_idle_limit(): void
-    {
-        $owner = $this->ownerOf($this->createCompany());
-
-        $this->as($owner)->getJson('/api/session/ping')
-            ->assertOk()
-            ->assertExactJson(['idle_minutes' => 120]);
-    }
-
-    public function test_ping_requires_a_session(): void
-    {
-        $this->fromPanel()->getJson('/api/session/ping')
-            ->assertUnauthorized()
-            ->assertJsonPath('code', 'session_expired');
-    }
-
     public function test_session_expires_after_two_hours_without_activity(): void
     {
         $owner = $this->ownerOf($this->createCompany());
@@ -55,7 +39,7 @@ class SessionTimeoutTest extends TestCase
 
         // Actividad a los 100 minutos: renueva el plazo.
         $this->travel(100)->minutes();
-        $this->freshRequest($cookie, $session)->getJson('/api/session/ping')->assertOk();
+        $this->freshRequest($cookie, $session)->getJson('/api/me')->assertOk();
 
         // 110 minutos después de esa actividad sigue viva (210 desde el login).
         $this->travel(110)->minutes();

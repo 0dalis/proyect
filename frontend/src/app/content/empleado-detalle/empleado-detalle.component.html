@@ -1,0 +1,68 @@
+<a routerLink="/panel/empleados" class="mb-4 inline-flex items-center gap-1 text-sm text-neutral-500">
+  <i class="bi bi-arrow-left"></i> Empleados
+</a>
+
+<app-skeleton *ngIf="loading" type="detail" [rows]="8"></app-skeleton>
+
+<div *ngIf="!loading && !employee" class="card py-10 text-center text-neutral-500">
+  No encontramos a este empleado o no tienes acceso a él.
+</div>
+
+<div *ngIf="!loading && employee as e" class="grid gap-5 lg:grid-cols-[minmax(17rem,1fr)_minmax(0,2fr)]">
+  <!-- Columna izquierda: datos -->
+  <div class="grid min-w-0 content-start gap-5">
+    <app-detalle-datos
+      [employee]="e"
+      [catalogos]="catalogos"
+      [canEdit]="canEdit"
+      [canPayroll]="canPayroll"
+      (updated)="onUpdated()"
+      (photoChanged)="e.photo_url = $event"
+    ></app-detalle-datos>
+
+    <app-detalle-credencial
+      [employee]="e"
+      [company]="auth.user?.company ?? null"
+      [canKiosks]="auth.can('kiosks.manage')"
+      (updated)="onUpdated()"
+      (logged)="onLogged()"
+    ></app-detalle-credencial>
+
+    <app-detalle-acceso-app
+      [employee]="e"
+      [canEdit]="canEdit"
+      [canUsers]="auth.can('users.manage')"
+      (updated)="onUpdated()"
+      (logged)="onLogged()"
+    ></app-detalle-acceso-app>
+
+    <section class="card">
+      <div class="mb-3 flex items-center gap-2">
+        <span class="grid size-8 place-items-center rounded-lg bg-neutral-100 dark:bg-neutral-800"><i class="bi bi-sun"></i></span>
+        <h3 class="flex-1 text-base">Vacaciones</h3>
+      </div>
+      <app-vacation-balance [balance]="e.vacation"></app-vacation-balance>
+    </section>
+
+    <app-detalle-home-office [employee]="e" [canEdit]="canEdit" (updated)="onUpdated()"></app-detalle-home-office>
+  </div>
+
+  <!-- Columna derecha: calendario, asistencia y al final el historial -->
+  <div class="grid min-w-0 content-start gap-5">
+    <app-detalle-calendario
+      [key]="e.public_id"
+      [employee]="e"
+      [canManage]="auth.can('attendance.manage')"
+      [isOwner]="auth.isOwner()"
+      (changed)="onAttendanceChanged()"
+    ></app-detalle-calendario>
+
+    <app-detalle-estadisticas
+      [key]="e.public_id"
+      [firstName]="e.first_name"
+      (report)="downloadReport($event)"
+    ></app-detalle-estadisticas>
+
+    <app-detalle-bitacora [key]="e.public_id"></app-detalle-bitacora>
+  </div>
+</div>

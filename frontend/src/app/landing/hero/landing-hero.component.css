@@ -1,0 +1,19 @@
+/* Entrada al cargar, con retardo por elemento (rise-in está en styles.css) */
+.enter {
+  animation: rise-in 0.6s ease-out both;
+}
+
+/* Tarjetas flotantes de la maqueta: deriva continua y alternada */
+@keyframes float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.float-a {
+  animation: float 6s ease-in-out infinite;
+}
+
+.float-b {
+  animation: float 7s ease-in-out 1s infinite;
+}

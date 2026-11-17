@@ -1,0 +1,90 @@
+<app-modal [heading]="heading" (closed)="closed.emit()">
+  <div class="mb-4 flex flex-wrap items-center gap-2">
+    <span class="badge">{{ statusLabel }}</span>
+    <span *ngIf="day.minutes_late" class="badge">{{ day.minutes_late }} min tarde</span>
+    <span *ngIf="day.overtime_minutes" class="badge">Tiempo extra {{ hours(day.overtime_minutes) }}</span>
+  </div>
+
+  <ul class="grid gap-3">
+    <li *ngFor="let row of rows" class="rounded-xl border border-neutral-200 p-3 dark:border-neutral-800">
+      <div class="flex flex-wrap items-center gap-3">
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+          aria-hidden="true"
+        >
+          <i class="bi" [class.bi-box-arrow-in-right]="row.type === 'check_in'" [class.bi-box-arrow-right]="row.type === 'check_out'"></i>
+        </span>
+
+        <div class="min-w-0 flex-1">
+          <div class="text-xs text-neutral-500">{{ row.label }}</div>
+          <ng-container *ngIf="row.record as r; else missing">
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <strong class="text-lg">{{ r.time }}</strong>
+              <span class="text-sm">{{ statusOf(r) }}</span>
+              <span *ngIf="r.minutes_late" class="text-sm text-amber-700 dark:text-amber-400">{{ r.minutes_late }} min tarde</span>
+              <span *ngIf="r.minutes_early" class="text-sm text-amber-700 dark:text-amber-400">{{ r.minutes_early }} min antes</span>
+              <span *ngIf="r.overtime_minutes" class="text-sm text-green-700 dark:text-green-400">+{{ hours(r.overtime_minutes) }} extra</span>
+              <span *ngIf="r.is_justified" class="badge">Justificado</span>
+            </div>
+            <div class="text-xs text-neutral-500">{{ channelOf(r) }}</div>
+          </ng-container>
+          <ng-template #missing><div class="text-sm text-neutral-500">Sin registro</div></ng-template>
+        </div>
+
+        <div *ngIf="canManage && !isFuture && editing !== row.type" class="flex gap-2">
+          <button *ngIf="row.record" type="button" class="btn px-3 py-1.5 text-sm" (click)="startEdit(row)">
+            <i class="bi bi-pencil" aria-hidden="true"></i> Corregir
+          </button>
+          <button
+            *ngIf="row.record"
+            type="button"
+            class="btn px-3 py-1.5 text-sm text-red-700 dark:text-red-400"
+            [attr.aria-label]="'Eliminar ' + row.label.toLowerCase()"
+            (click)="remove(row)"
+          >
+            <i class="bi bi-trash" aria-hidden="true"></i>
+          </button>
+          <button *ngIf="canAdd(row)" type="button" class="btn px-3 py-1.5 text-sm" (click)="startEdit(row)">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Registrar {{ row.label.toLowerCase() }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Hora nueva: al guardar se pide el motivo -->
+      <form *ngIf="editing === row.type" class="mt-3 flex flex-wrap items-end gap-2" (ngSubmit)="saveTime(row)">
+        <div>
+          <label class="label" [for]="'time-' + row.type">{{ row.record ? 'Nueva hora' : 'Hora' }} de {{ row.label.toLowerCase() }}</label>
+          <input [id]="'time-' + row.type" type="time" class="field w-36" name="time" [(ngModel)]="time" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <button type="button" class="btn" (click)="editing = null">Cancelar</button>
+        <p *ngIf="row.type === 'check_out'" class="w-full text-xs text-neutral-500">
+          Lo que pase de la hora de salida del turno cuenta como tiempo extra.
+        </p>
+      </form>
+    </li>
+  </ul>
+
+  <div
+    *ngIf="canManage && !isFuture && (justifiableRecord || canJustifyDay)"
+    class="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60"
+  >
+    <p class="flex-1 text-sm">
+      <ng-container *ngIf="justifiableRecord as r">
+        {{ r.is_justified ? 'Este ' + statusOf(r).toLowerCase() + ' está justificado: no cuenta contra bonos.' : '¿Tuvo un motivo válido? Al justificarlo no cuenta contra bonos.' }}
+      </ng-container>
+      <ng-container *ngIf="!justifiableRecord">
+        {{ day.justification_id ? 'La falta está justificada.' : 'Faltó sin registrar entrada.' }}
+      </ng-container>
+    </p>
+    <button type="button" class="btn" (click)="toggleJustified()">
+      {{ (justifiableRecord?.is_justified || (!justifiableRecord && day.justification_id)) ? 'Quitar justificación' : 'Justificar' }}
+    </button>
+  </div>
+
+  <p *ngIf="!canManage" class="mt-4 text-xs text-neutral-500">Solo quien administra la asistencia puede hacer cambios.</p>
+
+  <div modal-footer>
+    <button type="button" class="btn" (click)="closed.emit()">Cerrar</button>
+  </div>
+</app-modal>

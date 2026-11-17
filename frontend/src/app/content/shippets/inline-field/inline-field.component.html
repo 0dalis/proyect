@@ -1,0 +1,53 @@
+<div class="group">
+  <div class="mb-0.5 flex items-center gap-1 text-[11px] font-semibold tracking-wide text-neutral-500 uppercase">
+    <span>{{ label }}</span>
+    <button
+      *ngIf="editable && save && !editing"
+      type="button"
+      class="pencil grid size-4 cursor-pointer place-items-center rounded text-[9px] text-neutral-400 transition hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-blue-950"
+      (click)="start()"
+      [attr.aria-label]="'Editar ' + label"
+      [title]="'Editar ' + label.toLowerCase()"
+    >
+      <i class="bi bi-pencil" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <form *ngIf="editing" class="flex items-center gap-1.5" (ngSubmit)="commit()" (keydown.escape)="cancel()">
+    <ng-container [ngSwitch]="type">
+      <select *ngSwitchCase="'select'" #field name="value" [(ngModel)]="draft" class="!py-1" [disabled]="saving">
+        <option *ngFor="let option of options" [value]="option.value">{{ option.label }}</option>
+      </select>
+      <input
+        *ngSwitchCase="'pin'"
+        #field
+        name="value"
+        type="password"
+        inputmode="numeric"
+        maxlength="6"
+        placeholder="6 dígitos"
+        [(ngModel)]="draft"
+        class="!py-1"
+        [disabled]="saving"
+      />
+      <input
+        *ngSwitchDefault
+        #field
+        name="value"
+        [type]="type"
+        [placeholder]="placeholder"
+        [(ngModel)]="draft"
+        class="!py-1"
+        [disabled]="saving"
+      />
+    </ng-container>
+    <button type="submit" class="btn px-2 py-1 text-green-700 dark:text-green-400" [disabled]="saving" aria-label="Guardar">
+      <i class="bi" [class.bi-arrow-repeat]="saving" [class.animate-spin]="saving" [class.bi-check-lg]="!saving" aria-hidden="true"></i>
+    </button>
+    <button type="button" class="btn btn-ghost px-2 py-1" (click)="cancel()" [disabled]="saving" aria-label="Cancelar">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </form>
+
+  <div *ngIf="!editing" class="min-h-6 text-sm font-medium">{{ shown }}</div>
+</div>

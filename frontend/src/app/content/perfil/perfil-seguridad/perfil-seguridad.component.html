@@ -1,0 +1,187 @@
+<section class="card">
+  <h3 class="text-base">Cambiar contraseña</h3>
+  <p class="mb-4 text-sm text-neutral-500">Al cambiarla cerramos tus sesiones en otros dispositivos.</p>
+  <form [formGroup]="passwordForm" (ngSubmit)="savePassword()">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="sm:col-span-2">
+        <label class="label" for="pw-current">Contraseña actual</label>
+        <input
+          id="pw-current"
+          class="field"
+          [type]="showPassword ? 'text' : 'password'"
+          autocomplete="current-password"
+          formControlName="current_password"
+          [class.invalid]="isFieldInvalid(passwordForm, 'current_password')"
+        />
+        <p *ngIf="isFieldInvalid(passwordForm, 'current_password')" class="mt-1 text-xs text-red-600">
+          {{ getErrorMessage(passwordForm, 'current_password') }}
+        </p>
+      </div>
+      <div>
+        <label class="label" for="pw-new">Nueva contraseña</label>
+        <input
+          id="pw-new"
+          class="field"
+          [type]="showPassword ? 'text' : 'password'"
+          autocomplete="new-password"
+          formControlName="password"
+          [class.invalid]="isFieldInvalid(passwordForm, 'password')"
+        />
+        <p *ngIf="isFieldInvalid(passwordForm, 'password')" class="mt-1 text-xs text-red-600">
+          {{ getErrorMessage(passwordForm, 'password') }}
+        </p>
+      </div>
+      <div>
+        <label class="label" for="pw-confirm">Confírmala</label>
+        <input
+          id="pw-confirm"
+          class="field"
+          [type]="showPassword ? 'text' : 'password'"
+          autocomplete="new-password"
+          formControlName="password_confirmation"
+        />
+      </div>
+    </div>
+    <ul class="mt-3 grid gap-1 text-sm">
+      <li
+        *ngFor="let rule of passwordRules()"
+        class="flex items-center gap-2"
+        [class.text-green-700]="rule.ok"
+        [class.text-neutral-500]="!rule.ok"
+      >
+        <i class="bi" [class.bi-check-circle-fill]="rule.ok" [class.bi-circle]="!rule.ok" aria-hidden="true"></i>
+        {{ rule.label }}
+      </li>
+    </ul>
+    <div class="mt-5 flex flex-wrap items-center justify-end gap-2">
+      <label class="mr-auto flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+        <input type="checkbox" [checked]="showPassword" (change)="showPassword = !showPassword" />
+        Mostrar contraseñas
+      </label>
+      <button class="btn btn-primary" type="submit" [disabled]="!canSavePassword()">
+        <i class="bi bi-shield-check" aria-hidden="true"></i>
+        {{ savingPassword ? 'Guardando…' : 'Actualizar contraseña' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<section *ngIf="auth.user?.employee" class="card">
+  <h3 class="text-base">PIN para checar</h3>
+  <p class="mb-4 text-sm text-neutral-500">
+    Lo usas en el teclado de la app y en el kiosko, junto con tu código
+    <strong>{{ auth.user?.employee?.employee_code }}</strong> (en el kiosko escribe solo las cifras).
+  </p>
+  <form [formGroup]="pinForm" (ngSubmit)="savePin()">
+    <div class="grid gap-4 sm:grid-cols-3">
+      <div>
+        <label class="label" for="pin-new">Nuevo PIN</label>
+        <input
+          id="pin-new"
+          class="field"
+          type="password"
+          inputmode="numeric"
+          maxlength="6"
+          placeholder="6 dígitos"
+          autocomplete="off"
+          formControlName="pin"
+          [class.invalid]="isFieldInvalid(pinForm, 'pin')"
+        />
+        <p *ngIf="isFieldInvalid(pinForm, 'pin')" class="mt-1 text-xs text-red-600">
+          {{ getErrorMessage(pinForm, 'pin') }}
+        </p>
+      </div>
+      <div>
+        <label class="label" for="pin-confirm">Confírmalo</label>
+        <input
+          id="pin-confirm"
+          class="field"
+          type="password"
+          inputmode="numeric"
+          maxlength="6"
+          autocomplete="off"
+          formControlName="pin_confirmation"
+        />
+        <p
+          *ngIf="pinForm.value.pin_confirmation && pinForm.value.pin !== pinForm.value.pin_confirmation"
+          class="mt-1 text-xs text-red-600"
+        >
+          Los PIN no coinciden
+        </p>
+      </div>
+      <div>
+        <label class="label" for="pin-pass">Tu contraseña</label>
+        <input
+          id="pin-pass"
+          class="field"
+          type="password"
+          autocomplete="current-password"
+          formControlName="current_password"
+          [class.invalid]="isFieldInvalid(pinForm, 'current_password')"
+        />
+        <p *ngIf="isFieldInvalid(pinForm, 'current_password')" class="mt-1 text-xs text-red-600">
+          {{ getErrorMessage(pinForm, 'current_password') }}
+        </p>
+      </div>
+    </div>
+    <div class="mt-5 flex justify-end">
+      <button class="btn btn-primary" type="submit" [disabled]="!canSavePin()">
+        <i class="bi bi-key" aria-hidden="true"></i>
+        {{ savingPin ? 'Guardando…' : 'Cambiar PIN' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="flex flex-wrap items-center gap-4">
+    <span class="grid size-10 place-items-center rounded-xl bg-neutral-100 text-lg dark:bg-neutral-800">
+      <i class="bi bi-laptop" aria-hidden="true"></i>
+    </span>
+    <div class="min-w-0 flex-1">
+      <h3 class="text-base">Sesiones abiertas</h3>
+      <p class="text-sm text-neutral-500">
+        {{
+          otherSessions
+            ? 'Tienes ' + otherSessions + ' sesión(es) abierta(s) en otros navegadores o en la app.'
+            : 'Solo tienes abierta esta sesión.'
+        }}
+        ¿Perdiste un dispositivo? Ciérralas todas menos esta.
+      </p>
+    </div>
+    <button class="btn" type="button" (click)="openSessionsModal()">
+      <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Cerrar las demás
+    </button>
+  </div>
+</section>
+
+<app-modal *ngIf="isSessionsModalOpen" heading="Cerrar las demás sesiones" (closed)="closeSessionsModal()">
+  <p class="mb-4 text-sm text-neutral-600 dark:text-neutral-400">
+    Saldrás de AsistControl en los demás navegadores y en la app. Esta sesión sigue abierta.
+  </p>
+  <form [formGroup]="sessionsForm" (ngSubmit)="closeOtherSessions()">
+    <label class="label" for="sessions-password">Tu contraseña</label>
+    <input
+      id="sessions-password"
+      class="field"
+      type="password"
+      autocomplete="current-password"
+      formControlName="current_password"
+      [class.invalid]="isFieldInvalid(sessionsForm, 'current_password')"
+    />
+    <p *ngIf="isFieldInvalid(sessionsForm, 'current_password')" class="mt-1 text-xs text-red-600">
+      {{ getErrorMessage(sessionsForm, 'current_password') }}
+    </p>
+  </form>
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closeSessionsModal()">Cancelar</button>
+    <button
+      class="btn btn-primary"
+      type="button"
+      (click)="closeOtherSessions()"
+      [disabled]="sessionsForm.invalid || closingSessions"
+    >
+      {{ closingSessions ? 'Cerrando…' : 'Cerrar sesiones' }}
+    </button>
+  </div>
+</app-modal>

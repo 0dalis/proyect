@@ -1,0 +1,227 @@
+/* Caja con 20 % para el icono y 80 % para el texto. En pantallas chicas (modo
+   auto) o en modo icono solo queda el cuadro de color. */
+:host {
+  display: contents;
+  --spacing: 0.625rem;
+  --icon-size: 3.5rem;
+}
+
+/* ---------- Pilas por posición ---------- */
+.stack {
+  /* Hacia dónde entra y sale cada pila (el borde más cercano) */
+  --edge-x: 0;
+  --edge-y: -120%;
+  position: fixed;
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  width: min(24rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.stack--top-start { top: 1rem; left: 1rem; align-items: flex-start; --edge-x: calc(-100% - 2rem); --edge-y: 0; }
+.stack--top-center { top: 1rem; left: 50%; transform: translateX(-50%); align-items: center; --edge-y: calc(-100% - 2rem); }
+.stack--top-end { top: 1rem; right: 1rem; align-items: flex-end; --edge-x: calc(100% + 2rem); --edge-y: 0; }
+.stack--middle-start { top: 50%; left: 1rem; transform: translateY(-50%); align-items: flex-start; --edge-x: calc(-100% - 2rem); --edge-y: 0; }
+.stack--middle-end { top: 50%; right: 1rem; transform: translateY(-50%); align-items: flex-end; --edge-x: calc(100% + 2rem); --edge-y: 0; }
+.stack--bottom-start { bottom: 1rem; left: 1rem; align-items: flex-start; --edge-x: calc(-100% - 2rem); --edge-y: 0; }
+.stack--bottom-center { bottom: 1rem; left: 50%; transform: translateX(-50%); align-items: center; --edge-y: calc(100% + 2rem); }
+.stack--bottom-end { bottom: 1rem; right: 1rem; align-items: flex-end; --edge-x: calc(100% + 2rem); --edge-y: 0; }
+
+/* ---------- Slot: anima el espacio que ocupa cada toast ---------- */
+.slot {
+  display: grid;
+  grid-template-rows: 1fr;
+  width: 100%;
+  padding-bottom: var(--spacing);
+}
+
+.slot__inner {
+  display: flex;
+  min-height: 0;
+}
+
+.stack--top-end .slot__inner,
+.stack--middle-end .slot__inner,
+.stack--bottom-end .slot__inner {
+  justify-content: flex-end;
+}
+
+.stack--top-center .slot__inner,
+.stack--bottom-center .slot__inner {
+  justify-content: center;
+}
+
+/* Entrada: desde el borde, con un pequeño rebote */
+.slot--enter {
+  animation: slot-in 420ms cubic-bezier(0.21, 1.02, 0.73, 1) both;
+}
+
+/* Salida: regresa al borde desvaneciéndose y luego cierra su espacio */
+.slot--leave {
+  animation: slot-out 480ms cubic-bezier(0.55, 0, 0.75, 0.2) both;
+  pointer-events: none;
+}
+
+@keyframes slot-in {
+  0% { opacity: 0; transform: translate(var(--edge-x), var(--edge-y)) scale(0.96); grid-template-rows: 0fr; padding-bottom: 0; }
+  35% { grid-template-rows: 1fr; padding-bottom: var(--spacing); }
+  100% { opacity: 1; transform: none; grid-template-rows: 1fr; padding-bottom: var(--spacing); }
+}
+
+@keyframes slot-out {
+  0% { opacity: 1; transform: none; grid-template-rows: 1fr; padding-bottom: var(--spacing); }
+  60% { opacity: 0; transform: translate(var(--edge-x), var(--edge-y)) scale(0.96); grid-template-rows: 1fr; padding-bottom: var(--spacing); }
+  100% { opacity: 0; transform: translate(var(--edge-x), var(--edge-y)) scale(0.96); grid-template-rows: 0fr; padding-bottom: 0; }
+}
+
+/* ---------- Caja ---------- */
+.toast {
+  --accent: var(--color-blue-600);
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: var(--icon-size);
+  overflow: hidden;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: 0.75rem;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.15);
+  pointer-events: auto;
+  cursor: default;
+  transition: width 220ms ease;
+}
+
+:host-context(.dark) .toast {
+  border-color: var(--color-neutral-800);
+  background: var(--color-neutral-900);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+}
+
+.toast--success { --accent: var(--color-green-500); }
+.toast--error { --accent: var(--color-red-500); }
+.toast--warning { --accent: var(--color-amber-500); }
+.toast--info { --accent: var(--color-sky-500); }
+
+.toast__icon {
+  display: grid;
+  flex: 0 0 20%;
+  min-width: var(--icon-size);
+  place-items: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.toast__body {
+  flex: 1 1 80%;
+  min-width: 0;
+  padding: 0.75rem 2.25rem 0.9rem 0.9rem;
+}
+
+.toast__title {
+  margin: 0;
+  color: var(--color-neutral-900);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.toast__message {
+  margin: 0.15rem 0 0;
+  color: var(--color-neutral-500);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+:host-context(.dark) .toast__title { color: var(--color-neutral-100); }
+:host-context(.dark) .toast__message { color: var(--color-neutral-400); }
+
+.toast__close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--color-neutral-400);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.toast__close:hover {
+  background: rgb(115 115 115 / 0.12);
+}
+
+.toast__progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--accent);
+  opacity: 0.7;
+  transform-origin: left;
+  animation-name: toast-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.toast__progress--paused {
+  animation-play-state: paused;
+}
+
+@keyframes toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* ---------- Modo solo icono ---------- */
+.toast--icon:not(.toast--expanded) {
+  width: var(--icon-size);
+  cursor: pointer;
+}
+
+.toast--icon:not(.toast--expanded) .toast__icon {
+  flex-basis: 100%;
+}
+
+.toast--icon:not(.toast--expanded) .toast__body,
+.toast--icon:not(.toast--expanded) .toast__close {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .toast--auto:not(.toast--expanded) {
+    width: var(--icon-size);
+    cursor: pointer;
+  }
+
+  .toast--auto:not(.toast--expanded) .toast__icon {
+    flex-basis: 100%;
+  }
+
+  .toast--auto:not(.toast--expanded) .toast__body,
+  .toast--auto:not(.toast--expanded) .toast__close {
+    display: none;
+  }
+
+  .toast--icon {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot--enter,
+  .slot--leave {
+    animation-duration: 1ms;
+  }
+
+  .toast__progress {
+    display: none;
+  }
+}

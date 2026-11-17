@@ -1,0 +1,84 @@
+<div class="fixed top-4 right-4"><app-theme-toggle></app-theme-toggle></div>
+
+<div class="card w-full max-w-md !p-8">
+  <a routerLink="/" class="mb-8 flex items-center gap-2 text-lg font-semibold !text-neutral-900 dark:!text-neutral-100">
+    <span class="grid size-9 place-items-center rounded-xl bg-blue-600 text-white">
+      <i class="bi bi-fingerprint" aria-hidden="true"></i>
+    </span>
+    AsistControl
+  </a>
+
+  <div *ngIf="sentTo; else formTpl" class="text-center">
+    <div class="mx-auto mb-4 grid size-16 place-items-center rounded-2xl bg-blue-50 text-3xl text-blue-600 dark:bg-blue-950">
+      <i class="bi bi-envelope-check" aria-hidden="true"></i>
+    </div>
+    <h1>Revisa tu correo</h1>
+    <p class="mt-2 mb-6 text-sm text-neutral-500 dark:text-neutral-400">
+      Enviamos un enlace de confirmación a <strong class="text-neutral-900 dark:text-neutral-100">{{ sentTo }}</strong>.
+      Ese correo será la cuenta maestra de tu empresa; podrás entrar en cuanto lo confirmes.
+    </p>
+    <p *ngIf="resent" class="mb-4 rounded-xl bg-green-50 p-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-400">
+      Te enviamos un nuevo enlace.
+    </p>
+    <button class="btn" type="button" (click)="resend()" [disabled]="resent">Reenviar correo</button>
+    <p class="mt-5 text-sm"><a routerLink="/login">Ir a iniciar sesión</a></p>
+  </div>
+
+  <ng-template #formTpl>
+    <h1>Crea la cuenta de tu empresa</h1>
+    <p class="mb-6 text-sm text-neutral-500 dark:text-neutral-400">
+      Confirmaremos tu correo antes de activar la cuenta. Al entrar por primera vez elegirás tu plan.
+    </p>
+
+    <p *ngIf="error" class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400">
+      {{ error }}
+    </p>
+
+    <form [formGroup]="form" (ngSubmit)="register()" class="space-y-4">
+      <div>
+        <label class="label" for="company_name">Nombre de la empresa</label>
+        <input id="company_name" class="field" formControlName="company_name" autocomplete="organization" [class.invalid]="isFieldInvalid('company_name')" />
+        <p *ngIf="isFieldInvalid('company_name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('company_name') }}</p>
+      </div>
+      <div>
+        <label class="label" for="name">Tu nombre</label>
+        <input id="name" class="field" formControlName="name" autocomplete="name" [class.invalid]="isFieldInvalid('name')" />
+        <p *ngIf="isFieldInvalid('name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('name') }}</p>
+      </div>
+      <div>
+        <label class="label" for="email">Correo (será la cuenta maestra)</label>
+        <input id="email" type="email" class="field" formControlName="email" autocomplete="email" [class.invalid]="isFieldInvalid('email')" />
+        <p *ngIf="isFieldInvalid('email')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('email') }}</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="label" for="password">Contraseña</label>
+          <input id="password" type="password" class="field" formControlName="password" autocomplete="new-password" [class.invalid]="isFieldInvalid('password')" />
+          <p *ngIf="isFieldInvalid('password')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('password') }}</p>
+        </div>
+        <div>
+          <label class="label" for="password_confirmation">Confírmala</label>
+          <input id="password_confirmation" type="password" class="field" formControlName="password_confirmation" autocomplete="new-password" [class.invalid]="isFieldInvalid('password_confirmation')" />
+          <p *ngIf="isFieldInvalid('password_confirmation')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('password_confirmation') }}</p>
+        </div>
+      </div>
+      <p class="-mt-2 text-xs text-neutral-500">Mínimo 8 caracteres, con letras y números.</p>
+      <label class="flex items-start gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+        <input type="checkbox" formControlName="accept_terms" class="mt-1" />
+        <span>
+          He leído y acepto los
+          <a routerLink="/legal/terminos" target="_blank">Términos de uso</a> y el
+          <a routerLink="/legal/privacidad" target="_blank">Aviso de privacidad</a> de AsistControl.
+        </span>
+      </label>
+      <p *ngIf="serverErrors['accept_terms']" class="text-xs text-red-600">{{ serverErrors['accept_terms'][0] }}</p>
+      <button class="btn btn-primary w-full !py-2.5" type="submit" [disabled]="form.invalid || loading">
+        {{ loading ? 'Creando cuenta…' : 'Crear cuenta' }}
+      </button>
+    </form>
+    <p class="mt-5 text-center text-sm text-neutral-600 dark:text-neutral-400">
+      ¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a>
+    </p>
+    <app-recaptcha-notice></app-recaptcha-notice>
+  </ng-template>
+</div>

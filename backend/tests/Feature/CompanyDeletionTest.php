@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\RegisterAttendance;
-use App\Actions\ResendCompanyExport;
 use App\Enums\AttendanceChannel;
 use App\Enums\CompanyStatus;
 use App\Models\Company;
@@ -12,12 +10,12 @@ use App\Models\Employee;
 use App\Models\Kiosk;
 use App\Models\SuperAdmin;
 use App\Models\User;
-use App\Notifications\CompanyDataDeleted;
-use App\Notifications\CompanyDeletionRequested;
+use App\Filament\Resources\CompanyDeletions\CompanyDeletionResource;
+use App\Mail\eliminacion\mailDatosEliminados;
+use App\Mail\eliminacion\mailSolicitudEliminacion;
 use App\Tenancy\TenantManager;
-use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use RuntimeException;
@@ -40,7 +38,7 @@ class CompanyDeletionTest extends TestCase
     {
         parent::setUp();
 
-        Notification::fake();
+        Mail::fake();
         $this->company = $this->createCompany('basico', ['name' => 'Tortillería Maya']);
         $this->owner = $this->ownerOf($this->company);
         $this->employee = $this->createEmployee($this->company, ['first_name' => 'Rosa']);
@@ -62,11 +60,11 @@ class CompanyDeletionTest extends TestCase
     {
         $token = null;
 
-        Notification::assertSentOnDemand(CompanyDeletionRequested::class, function ($notification, $channels, AnonymousNotifiable $notifiable) use (&$token) {
-            $url = $notification->toMail($notifiable)->actionUrl;
+        Mail::assertSent(mailSolicitudEliminacion::class, function (mailSolicitudEliminacion $mail) use (&$token) {
+            $url = route('web.publico.exportacion.descargar', $mail->object->exportToken);
             $token = basename(parse_url($url, PHP_URL_PATH));
 
-            return array_key_exists($this->owner->email, $notifiable->routes['mail']);
+            return $mail->hasTo($this->owner->email);
         });
 
         return $token;
@@ -117,7 +115,7 @@ class CompanyDeletionTest extends TestCase
     {
         app(TenantManager::class)->connect($this->company);
         $this->travelTo(now()->setTime(10, 0));
-        app(RegisterAttendance::class)->handle($this->employee->refresh(), AttendanceChannel::Manual);
+        $this->registerAttendance($this->employee->refresh(), AttendanceChannel::Manual);
 
         $this->requestDeletion();
         $token = $this->exportToken();
@@ -145,9 +143,9 @@ class CompanyDeletionTest extends TestCase
         $this->travel(3)->days();
 
         $deletion = CompanyDeletion::query()->sole();
-        app(ResendCompanyExport::class)->handle($deletion);
+        CompanyDeletionResource::resendExport($deletion);
 
-        Notification::assertSentOnDemandTimes(CompanyDeletionRequested::class, 2);
+        Mail::assertSent(mailSolicitudEliminacion::class, 2);
         $this->get("/api/exports/{$oldToken}")->assertRedirect();
         $this->assertTrue($deletion->refresh()->exportLinkIsValid());
         $this->assertSame(2, $deletion->export_links_sent);
@@ -189,9 +187,9 @@ class CompanyDeletionTest extends TestCase
         $this->assertNull($deletion->owner_email);
         $this->assertSame('Tortillería Maya', $deletion->company_name);
 
-        Notification::assertSentOnDemand(CompanyDataDeleted::class);
+        Mail::assertSent(mailDatosEliminados::class);
         $this->expectException(RuntimeException::class);
-        app(ResendCompanyExport::class)->handle($deletion);
+        CompanyDeletionResource::resendExport($deletion);
     }
 
     public function test_dedicated_database_is_dropped(): void

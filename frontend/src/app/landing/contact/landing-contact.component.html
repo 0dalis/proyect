@@ -1,0 +1,73 @@
+<section id="contacto" class="scroll-mt-20 px-4 py-24">
+  <div class="mx-auto grid max-w-6xl items-start gap-12 lg:grid-cols-2">
+    <div appReveal="left">
+      <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">¿Tienes dudas?</span>
+      <h2 class="mt-5 text-4xl font-semibold tracking-tight">Hablemos de tu empresa</h2>
+      <p class="mt-4 text-lg leading-relaxed text-neutral-500 dark:text-neutral-400">
+        Déjanos tus datos y un asesor te contacta en menos de 24 horas hábiles. Te ayudamos a elegir plan, a configurar
+        tus oficinas o a armar una solución a la medida.
+      </p>
+      <ul class="mt-8 space-y-3">
+        <li *ngIf="whatsappUrl">
+          <a [href]="whatsappUrl" target="_blank" rel="noopener" class="btn !rounded-full !border-green-600 !bg-green-600 !px-5 !py-2.5 !text-white hover:!bg-green-700">
+            <i class="bi bi-whatsapp" aria-hidden="true"></i> Escríbenos por WhatsApp
+          </a>
+        </li>
+        <li *ngIf="supportEmail">
+          <a [href]="'mailto:' + supportEmail" class="inline-flex items-center gap-2 text-sm">
+            <i class="bi bi-envelope" aria-hidden="true"></i> {{ supportEmail }}
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <div id="contacto-form" class="card scroll-mt-24 !rounded-3xl !p-8" appReveal="right">
+      <div *ngIf="sent; else formTpl" class="py-6 text-center" role="status">
+        <i class="bi bi-check-circle-fill text-5xl text-green-600" aria-hidden="true"></i>
+        <h3 class="mt-4 text-xl">¡Mensaje enviado!</h3>
+        <p class="mt-2 text-neutral-500 dark:text-neutral-400">{{ sent }}</p>
+        <button type="button" class="btn mt-6" (click)="sent = null">Enviar otro mensaje</button>
+      </div>
+
+      <ng-template #formTpl>
+        <form [formGroup]="form" (ngSubmit)="sendContact()" (focusin)="preloadRecaptcha()" class="space-y-4">
+          <div>
+            <label class="label" for="contact-name">Nombre completo</label>
+            <input id="contact-name" class="field" formControlName="name" maxlength="120" autocomplete="name" placeholder="Juan Pérez" [class.invalid]="isFieldInvalid('name')" />
+            <p *ngIf="isFieldInvalid('name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('name') }}</p>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label class="label" for="contact-phone">Teléfono / WhatsApp</label>
+              <input id="contact-phone" type="tel" class="field" formControlName="phone" maxlength="30" autocomplete="tel" placeholder="55 1234 5678" [class.invalid]="isFieldInvalid('phone')" />
+              <p *ngIf="isFieldInvalid('phone')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('phone') }}</p>
+            </div>
+            <div>
+              <label class="label" for="contact-email">Correo <span class="font-normal text-neutral-400">(opcional)</span></label>
+              <input id="contact-email" type="email" class="field" formControlName="email" autocomplete="email" placeholder="tu@empresa.com" [class.invalid]="isFieldInvalid('email')" />
+              <p *ngIf="isFieldInvalid('email')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('email') }}</p>
+            </div>
+          </div>
+          <div>
+            <label class="label" for="contact-company">Empresa <span class="font-normal text-neutral-400">(opcional)</span></label>
+            <input id="contact-company" class="field" formControlName="company" maxlength="160" autocomplete="organization" [class.invalid]="isFieldInvalid('company')" />
+            <p *ngIf="isFieldInvalid('company')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('company') }}</p>
+          </div>
+          <div>
+            <label class="label" for="contact-message">¿En qué te ayudamos?</label>
+            <textarea id="contact-message" class="field" rows="3" formControlName="message" maxlength="2000" placeholder="Cuéntanos las necesidades de tu empresa..." [class.invalid]="isFieldInvalid('message')"></textarea>
+            <p *ngIf="isFieldInvalid('message')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('message') }}</p>
+          </div>
+          <!-- Trampa para bots: oculta para las personas -->
+          <input class="absolute -left-[9999px] h-px w-px opacity-0" formControlName="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <p class="text-xs text-neutral-500">Enviaremos también tu cálculo: {{ employees }} empleados y {{ offices }} oficina(s).</p>
+          <p *ngIf="contactError" class="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-400" role="alert">{{ contactError }}</p>
+          <button type="submit" class="btn btn-primary w-full !rounded-full !py-2.5" [disabled]="sending">
+            {{ sending ? 'Enviando...' : 'Enviar mensaje' }}
+          </button>
+          <app-recaptcha-notice></app-recaptcha-notice>
+        </form>
+      </ng-template>
+    </div>
+  </div>
+</section>

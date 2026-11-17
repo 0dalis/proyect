@@ -1,0 +1,20 @@
+/* Fija arriba al hacer scroll. El sticky va en el host: dentro del header no
+   tendría espacio para quedarse pegada. */
+:host {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 40;
+  display: block;
+}
+
+.menu {
+  animation: menu-in 0.15s ease-out;
+  transform-origin: top right;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}

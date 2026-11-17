@@ -1,0 +1,24 @@
+/* Común a los bloques del inicio: tarjetas apiladas con el mismo espacio */
+:host {
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* Barra apilada por oficina o turno, con 2px de separación entre segmentos */
+.stacked {
+  display: flex;
+  gap: 2px;
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.stacked span {
+  min-width: 4px;
+  height: 100%;
+  transition: filter 0.15s ease;
+}
+
+.stacked span:hover {
+  filter: brightness(1.1);
+}

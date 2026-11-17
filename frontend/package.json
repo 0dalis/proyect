@@ -9,7 +9,7 @@
     "test": "ng test"
   },
   "private": true,
-  "packageManager": "npm@10.9.2",
+  "packageManager": "npm@11.19.0",
   "dependencies": {
     "@angular/common": "^21.2.0",
     "@angular/compiler": "^21.2.0",
@@ -17,26 +17,25 @@
     "@angular/forms": "^21.2.0",
     "@angular/platform-browser": "^21.2.0",
     "@angular/router": "^21.2.0",
-    "bootstrap-icons": "^1.13.1",
-    "chart.js": "^4.5.1",
+    "bootstrap-icons": "^1.13.2",
+    "chart.js": "^4.6.1",
     "html2canvas": "^1.4.1",
     "jsqr": "^1.4.0",
     "leaflet": "^1.9.4",
     "rxjs": "~7.8.0",
     "sweetalert2": "^11.26.25",
-    "tslib": "^2.3.0"
+    "tslib": "^2.3.0",
+    "zone.js": "~0.16.0"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.24",
-    "@angular/cli": "^21.2.24",
+    "@angular/build": "^21.2.29",
+    "@angular/cli": "^21.2.29",
     "@angular/compiler-cli": "^21.2.0",
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/leaflet": "^1.9.22",
-    "jsdom": "^28.0.0",
-    "postcss": "^8.5.28",
+    "postcss": "^8.5.32",
     "prettier": "^3.8.1",
-    "tailwindcss": "^4.3.3",
-    "typescript": "~5.9.2",
-    "vitest": "^4.0.8"
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.2"
   }
 }

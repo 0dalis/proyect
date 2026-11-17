@@ -2,39 +2,36 @@
 
 namespace App\Models;
 
-use App\Support\Auditable;
-use App\Tenancy\BelongsToCompany;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
+use App\Traits\Auditable;
+use App\Traits\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
-#[Fillable(['office_id', 'name', 'is_active'])]
-#[Hidden(['token_hash'])]
-class Kiosk extends Model
-{
+class Kiosk extends Model{
     use Auditable, BelongsToCompany;
 
-    protected function casts(): array
-    {
-        return [
-            'is_active' => 'boolean',
-            'last_seen_at' => 'datetime',
-        ];
+    protected $connection = 'tenant';
+    protected $table = 'kiosks';
+    protected $fillable = [
+        'office_id',
+        'name',
+        'is_active',
+    ];
+    protected $hidden = [
+        'token_hash',
+    ];
+    protected $casts = [
+        'is_active' => 'boolean',
+        'last_seen_at' => 'datetime',
+    ];
+
+    public function office(): BelongsTo{
+        return $this->belongsTo(Office::class, 'office_id');
     }
 
-    public function office(): BelongsTo
-    {
-        return $this->belongsTo(Office::class);
-    }
-
-    /**
-     * Genera el token del dispositivo con formato {empresa}|{kiosko}|{secreto}.
-     * Solo se muestra una vez; se guarda su hash.
-     */
-    public function issueToken(): string
-    {
+    // Token {empresa}|{kiosko}|{secreto}: solo se muestra una vez; se guarda su hash
+    public function issueToken(): string{
         $secret = Str::random(40);
         $this->token_hash = hash('sha256', $secret);
         $this->save();

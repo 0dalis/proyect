@@ -1,0 +1,20 @@
+.backdrop {
+  animation: fade-in 0.2s ease-out;
+}
+
+.dialog {
+  animation: rise 0.25s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}

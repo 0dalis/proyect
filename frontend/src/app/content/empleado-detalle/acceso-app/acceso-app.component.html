@@ -1,0 +1,77 @@
+<section class="card">
+  <div class="mb-2 flex items-center gap-2">
+    <span class="grid size-8 place-items-center rounded-lg bg-neutral-100 dark:bg-neutral-800"><i class="bi bi-phone"></i></span>
+    <h3 class="flex-1 text-base">Acceso a la app</h3>
+    <input
+      *ngIf="canEdit"
+      type="checkbox"
+      role="switch"
+      class="size-4"
+      aria-label="Acceso a la app"
+      title="Acceso a la app"
+      [checked]="!!employee.user?.app_access"
+      [disabled]="saving || employee.status !== 'active'"
+      (change)="toggleApp($event)"
+    />
+  </div>
+
+  <form *ngIf="isFormOpen" class="grid gap-2" (submit)="$event.preventDefault(); saveApp(true)">
+    <p class="text-sm text-neutral-500">
+      Escribe su correo. Le enviaremos el código de empresa y una contraseña temporal; al entrar la cambiará y creará
+      su PIN de 6 dígitos.
+    </p>
+    <input
+      type="email"
+      class="field"
+      placeholder="correo@empresa.com"
+      autocomplete="off"
+      aria-label="Correo"
+      [formControl]="email"
+    />
+    <p *ngIf="email.invalid && email.touched" class="text-xs text-red-600">Escribe un correo válido.</p>
+    <div class="flex gap-2">
+      <button type="button" class="btn px-2.5 py-1 text-xs" (click)="isFormOpen = false">Cancelar</button>
+      <button type="submit" class="btn btn-primary px-2.5 py-1 text-xs" [disabled]="email.invalid || saving">
+        <i class="bi bi-send"></i> Activar y enviar acceso
+      </button>
+    </div>
+  </form>
+
+  <ng-container *ngIf="!isFormOpen">
+    <ng-container *ngIf="employee.user?.app_access && employee.user as user; else sinApp">
+      <dl class="grid gap-1 text-sm">
+        <div class="flex gap-2">
+          <dt class="text-neutral-500">Usuario</dt>
+          <dd class="ml-auto truncate font-medium">{{ user.email }}</dd>
+        </div>
+        <div class="flex gap-2">
+          <dt class="text-neutral-500">Rol</dt>
+          <dd class="ml-auto font-medium">{{ user.role_label }}</dd>
+        </div>
+        <div class="flex gap-2">
+          <dt class="text-neutral-500">Último acceso</dt>
+          <dd class="ml-auto font-medium">{{ user.last_login_at ? (user.last_login_at | date: 'd MMM, HH:mm') : 'Nunca' }}</dd>
+        </div>
+        <div class="flex gap-2">
+          <dt class="text-neutral-500">Estado</dt>
+          <dd class="ml-auto">
+            <span *ngIf="user.blocked_at" class="badge rejected">Bloqueado</span>
+            <span *ngIf="!user.blocked_at && user.must_change_password" class="badge pending">Pendiente de primer acceso</span>
+            <span *ngIf="!user.blocked_at && !user.must_change_password" class="badge active">Activo</span>
+          </dd>
+        </div>
+      </dl>
+      <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+        <button *ngIf="canEdit" type="button" class="cursor-pointer text-blue-600 hover:text-blue-700 dark:text-blue-400" (click)="resendApp()">
+          <i class="bi bi-envelope"></i> Reenviar acceso
+        </button>
+        <a *ngIf="canUsers" routerLink="/panel/usuarios">Roles y bloqueos</a>
+      </div>
+    </ng-container>
+    <ng-template #sinApp>
+      <p class="text-sm text-neutral-500">
+        Sin app: checa y consulta su asistencia en el kiosko con su número de empleado y PIN, o con su credencial.
+      </p>
+    </ng-template>
+  </ng-container>
+</section>

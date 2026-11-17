@@ -1,0 +1,111 @@
+<app-page-header
+  heading="Oficinas y geocerca"
+  [description]="offices.length + ' de ' + (auth.user?.company?.limits?.offices ?? '') + ' oficinas de tu plan.'"
+>
+  <button class="btn btn-primary" type="button" (click)="openOfficeModal()">+ Nueva oficina</button>
+</app-page-header>
+
+<app-skeleton *ngIf="loading" type="list" [rows]="3"></app-skeleton>
+
+<div *ngIf="!loading" class="grid gap-4 sm:grid-cols-2">
+  <article *ngFor="let office of offices" class="card grid gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      <h3 class="text-base font-semibold">{{ office.name }}</h3>
+      <span *ngIf="office.is_default" class="badge border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400">
+        Principal
+      </span>
+      <span class="flex-1"></span>
+      <button class="btn px-2.5 py-1 text-xs" type="button" (click)="openOfficeModal(office)">Editar</button>
+    </div>
+    <p class="text-sm text-neutral-500">{{ office.address || 'Sin dirección' }} · {{ office.employees_count }} empleados</p>
+
+    <ng-container *ngIf="office.latitude !== null; else sinUbicacion">
+      <app-geofence-map
+        class="block h-[180px]"
+        [latitude]="office.latitude"
+        [longitude]="office.longitude"
+        [radius]="office.geofence_radius"
+      ></app-geofence-map>
+      <p class="text-sm">
+        Radio para checar desde la app: <strong>{{ office.geofence_radius }} m</strong> ·
+        <i class="bi bi-globe-americas" aria-hidden="true"></i> {{ office.timezone }}
+      </p>
+    </ng-container>
+    <ng-template #sinUbicacion>
+      <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">
+        Ubica la oficina en el mapa para que los empleados puedan checar desde la app.
+      </div>
+    </ng-template>
+  </article>
+</div>
+
+<app-modal *ngIf="isOfficeModalOpen" [heading]="editingId ? 'Editar oficina' : 'Nueva oficina'" size="lg" (closed)="closeOfficeModal()">
+  <form [formGroup]="officeForm" class="grid gap-4" (ngSubmit)="saveOffice()">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <label class="label" for="office-name">Nombre</label>
+        <input id="office-name" class="field" formControlName="name" [class.invalid]="isFieldInvalid('name')" />
+        <p *ngIf="isFieldInvalid('name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('name') }}</p>
+      </div>
+      <div>
+        <label class="label" for="office-address">Dirección</label>
+        <input id="office-address" class="field" formControlName="address" [class.invalid]="isFieldInvalid('address')" />
+        <p *ngIf="isFieldInvalid('address')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('address') }}</p>
+      </div>
+      <div>
+        <label class="label" for="office-tz">Zona horaria</label>
+        <select id="office-tz" class="field" formControlName="timezone">
+          <option *ngFor="let zone of timezones" [value]="zone.value">{{ zone.label }}</option>
+          <option *ngIf="!isKnownZone(officeForm.value.timezone)" [value]="officeForm.value.timezone">
+            {{ officeForm.value.timezone }}
+          </option>
+        </select>
+        <p class="mt-1 text-xs text-neutral-500">
+          Las horas se guardan en UTC y se muestran con esta zona: la entrada de las 9:00 es a las 9:00 de esta oficina.
+        </p>
+      </div>
+    </div>
+
+    <div>
+      <div class="mb-2 flex flex-wrap items-center gap-3">
+        <span class="text-sm text-neutral-500">Haz clic en el mapa o arrastra el marcador para ubicar la oficina.</span>
+        <span class="flex-1"></span>
+        <button class="btn px-2.5 py-1 text-xs" type="button" (click)="useMyLocation()">
+          <i class="bi bi-crosshair" aria-hidden="true"></i> Usar mi ubicación
+        </button>
+      </div>
+      <app-geofence-map
+        class="block h-[220px] sm:h-[280px]"
+        [latitude]="officeForm.value.latitude"
+        [longitude]="officeForm.value.longitude"
+        [radius]="+officeForm.value.geofence_radius"
+        [editable]="true"
+        (locationChange)="setLocation($event)"
+      ></app-geofence-map>
+      <p *ngIf="isFieldInvalid('latitude')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('latitude') }}</p>
+    </div>
+
+    <div>
+      <label class="label" for="office-radius">Radio de la geocerca: {{ officeForm.value.geofence_radius }} m</label>
+      <!-- --fill: parte recorrida de la pista (estilo iOS de styles.css) -->
+      <input
+        id="office-radius"
+        class="w-full"
+        type="range"
+        min="10"
+        max="100"
+        step="5"
+        formControlName="geofence_radius"
+        [style.--fill]="((officeForm.value.geofence_radius - 10) / 90) * 100 + '%'"
+      />
+      <p class="mt-1 text-xs text-neutral-500">
+        Mínimo 10 m, máximo 100 m. Un radio mayor da margen si el GPS del celular falla bajo techo.
+      </p>
+    </div>
+  </form>
+
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closeOfficeModal()">Cancelar</button>
+    <button class="btn btn-primary" type="button" (click)="saveOffice()">Guardar</button>
+  </div>
+</app-modal>

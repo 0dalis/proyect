@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\RegisterAttendance;
 use App\Enums\AttendanceChannel;
 use App\Models\ActivityLog;
 use App\Models\Area;
@@ -11,9 +10,9 @@ use App\Models\Employee;
 use App\Models\Office;
 use App\Models\Shift;
 use App\Models\User;
-use App\Notifications\EmployeeAppAccess;
+use App\Mail\auth\mailAccesoApp;
 use App\Tenancy\TenantManager;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -32,7 +31,7 @@ class EmployeeBulkTest extends TestCase
     {
         parent::setUp();
 
-        Notification::fake();
+        Mail::fake();
         $this->company = $this->createCompany('basico');
         $this->owner = $this->ownerOf($this->company);
     }
@@ -60,6 +59,7 @@ class EmployeeBulkTest extends TestCase
         $this->assertNull($ana->office_id);
         $this->assertNull($ana->shift_id);
         $this->assertNull($ana->employment_type);
+        $this->assertSame('inactive', $ana->status->value);
         $this->assertEquals(9500, $ana->salary);
         $this->assertSame('monthly', $ana->salary_period);
         $this->assertNotNull($ana->employee_number);
@@ -92,10 +92,11 @@ class EmployeeBulkTest extends TestCase
         $ana = Employee::query()->where('first_name', 'Ana')->firstOrFail();
 
         try {
-            app(RegisterAttendance::class)->handle($ana, AttendanceChannel::KioskPin);
-            $this->fail('No debió checar sin turno');
+            $this->registerAttendance($ana, AttendanceChannel::KioskPin);
+            $this->fail('No debió checar sin organizar');
         } catch (ValidationException $e) {
-            $this->assertStringContainsString('turno', $e->getMessage());
+            // Sin organizar queda inactivo: se rechaza antes de revisar el turno
+            $this->assertStringContainsString('activo', $e->getMessage());
         }
 
         $this->as($this->owner)->getJson('/api/reports/attendance?from=2026-09-01&to=2026-09-15')->assertOk();
@@ -133,8 +134,49 @@ class EmployeeBulkTest extends TestCase
 
         app(TenantManager::class)->connect($this->company);
         $this->assertSame(0, Employee::query()->needsSetup()->count());
+        $this->assertSame(3, Employee::query()->where('status', 'active')->whereIn('id', $ids)->count());
         $this->assertSame('temporary', Employee::query()->find($ids[1])->employment_type->value);
-        Notification::assertSentTo(User::query()->where('email', 'ana@empresa.test')->firstOrFail(), EmployeeAppAccess::class);
+        Mail::assertSent(mailAccesoApp::class, fn ($mail) => $mail->hasTo(User::query()->where('email', 'ana@empresa.test')->firstOrFail()->email));
+    }
+
+    public function test_an_unorganized_employee_cannot_be_activated_and_completing_it_activates_it(): void
+    {
+        $this->import([['first_name' => 'Ana', 'last_name' => 'López']])->assertCreated();
+        app(TenantManager::class)->connect($this->company);
+        $ana = Employee::query()->firstOrFail();
+        $office = Office::query()->firstOrFail();
+        $shiftId = Shift::query()->where('office_id', $office->id)->value('id');
+        $areaId = Area::query()->value('id');
+        $url = "/api/employees/{$ana->getRouteKey()}";
+
+        $this->as($this->owner)->putJson($url, ['status' => 'active'])
+            ->assertUnprocessable()->assertJsonValidationErrors('status');
+
+        $this->as($this->owner)->putJson($url, [
+            'office_id' => $office->id,
+            'shift_id' => $shiftId,
+            'area_id' => $areaId,
+            'employment_type' => 'permanent',
+        ])->assertOk()->assertJsonPath('status', 'active');
+    }
+
+    public function test_organizing_checks_the_plan_before_activating(): void
+    {
+        $this->import(array_fill(0, 3, ['first_name' => 'Uno', 'last_name' => 'Más']))->assertCreated();
+        app(TenantManager::class)->connect($this->company);
+        // Llenan el plan (Básico: 25) mientras los importados esperan
+        for ($i = 0; $i < 24; $i++) {
+            $this->createEmployee($this->company);
+        }
+        app(TenantManager::class)->connect($this->company);
+        $office = Office::query()->firstOrFail();
+        $rows = Employee::query()->needsSetup()->pluck('id')->map(fn (int $id) => [
+            'id' => $id, 'office_id' => $office->id, 'shift_id' => Shift::query()->where('office_id', $office->id)->value('id'),
+            'area_id' => Area::query()->value('id'), 'employment_type' => 'permanent', 'app_access' => false,
+        ])->all();
+
+        $this->as($this->owner)->postJson('/api/employees/organize', ['employees' => $rows])
+            ->assertUnprocessable()->assertJsonValidationErrors('employees');
     }
 
     public function test_the_activity_log_no_longer_stores_the_ip(): void

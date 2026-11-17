@@ -1,0 +1,62 @@
+:host {
+  display: block;
+}
+
+.interval-btn {
+  border: 0;
+  background: transparent;
+  padding: 0.4rem 1.1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-neutral-600);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+:host-context(.dark) .interval-btn {
+  color: var(--color-neutral-300);
+}
+
+.interval-btn.active {
+  background: var(--color-blue-600);
+  color: #fff;
+}
+
+.plan {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--color-neutral-200);
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+:host-context(.dark) .plan {
+  border-color: var(--color-neutral-800);
+  background: var(--color-neutral-900);
+}
+
+.plan:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-blue-600) 55%, transparent);
+  transform: translateY(-1px);
+}
+
+.plan.selected,
+:host-context(.dark) .plan.selected {
+  border-color: var(--color-blue-600);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-blue-600) 22%, transparent);
+}
+
+.plan.current {
+  cursor: default;
+  opacity: 0.7;
+}

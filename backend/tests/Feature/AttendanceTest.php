@@ -6,7 +6,10 @@ use App\Enums\Role;
 use App\Enums\WorkMode;
 use App\Models\Company;
 use App\Models\Employee;
+use App\Models\EmployeeRequest;
+use App\Models\Holiday;
 use App\Models\Office;
+use App\Models\PayrollPeriod;
 use App\Models\Shift;
 use App\Models\User;
 use App\Tenancy\TenantManager;
@@ -234,5 +237,158 @@ class AttendanceTest extends TestCase
         $this->punch()->assertCreated()->assertJsonPath('status', 'late');
 
         $this->assertTrue($this->employee->attendanceRecords()->first()->is_justified);
+    }
+
+    public function test_cannot_punch_on_a_rest_day(): void
+    {
+        $this->at('09:00', '2026-09-27'); // domingo, turno de lunes a viernes
+
+        $this->punch()->assertUnprocessable()
+            ->assertJsonPath('errors.attendance.0', 'Hoy no tienes turno asignado. Si vas a trabajar, pide a RH que registre tu asistencia.');
+    }
+
+    public function test_cannot_punch_on_a_holiday(): void
+    {
+        app(TenantManager::class)->connect($this->company);
+        Holiday::query()->create(['date' => '2026-09-28', 'name' => 'Festivo', 'is_official' => true]);
+        $this->at('09:00');
+
+        $this->punch()->assertUnprocessable()->assertJsonValidationErrors('attendance');
+    }
+
+    public function test_check_in_opens_two_hours_before_the_shift(): void
+    {
+        $this->at('06:59');
+        $this->punch()->assertUnprocessable()
+            ->assertJsonPath('errors.attendance.0', 'Aún no es tu horario. Puedes checar desde las 07:00.');
+
+        $this->at('07:00');
+        // Llegar antes no suma tiempo extra
+        $this->punch()->assertCreated()->assertJsonPath('type', 'check_in')->assertJsonPath('status', 'on_time');
+    }
+
+    public function test_check_out_allowed_until_four_hours_after_the_shift_with_overtime(): void
+    {
+        $this->at('09:00');
+        $this->punch()->assertCreated();
+
+        $this->at('21:59');
+        $this->punch()->assertCreated()->assertJsonPath('type', 'check_out');
+        $this->assertGreaterThan(0, $this->employee->attendanceRecords()->latest('recorded_at')->first()->overtime_minutes);
+    }
+
+    public function test_check_out_after_the_window_is_rejected(): void
+    {
+        $this->at('09:00');
+        $this->punch()->assertCreated();
+
+        $this->at('22:01');
+        $this->punch()->assertUnprocessable()
+            ->assertJsonPath('errors.attendance.0', 'Ya pasó el horario para checar (hasta las 22:00). Pide a RH que registre tu salida.');
+    }
+
+    public function test_the_window_is_configurable_per_shift(): void
+    {
+        app(TenantManager::class)->connect($this->company);
+        $this->employee->shift->update(['early_checkin_minutes' => 30]);
+
+        $this->at('08:29');
+        $this->punch()->assertUnprocessable();
+
+        $this->at('08:30');
+        $this->punch()->assertCreated();
+    }
+
+    public function test_hr_can_register_a_rest_day_manually(): void
+    {
+        $this->at('12:00', '2026-09-27');
+
+        $this->as($this->ownerOf($this->company))->postJson('/api/attendance/manual', [
+            'employee_id' => $this->employee->id,
+            'recorded_at' => '2026-09-27 09:00',
+        ])->assertCreated();
+    }
+
+    /** Entrada 9:00 y salida 18:00 del lunes 28/09, checadas desde la app. */
+    private function fullDay(): array
+    {
+        $this->at('09:00');
+        $in = $this->punch()->assertCreated()->json('id');
+        $this->at('18:00');
+        $out = $this->punch()->assertCreated()->json('id');
+        $this->at('23:00');
+
+        return [$in, $out];
+    }
+
+    public function test_hr_correcting_the_check_out_recalculates_overtime(): void
+    {
+        [, $out] = $this->fullDay();
+
+        $this->as($this->ownerOf($this->company))->patchJson("/api/attendance/{$out}", ['time' => '22:00'])
+            ->assertOk()
+            ->assertJsonPath('local_time', '22:00')
+            ->assertJsonPath('overtime_minutes', 240)
+            ->assertJsonPath('status', 'on_time');
+    }
+
+    public function test_correcting_the_check_in_turns_it_late(): void
+    {
+        [$in] = $this->fullDay();
+
+        $this->as($this->ownerOf($this->company))->patchJson("/api/attendance/{$in}", ['time' => '09:30'])
+            ->assertOk()
+            ->assertJsonPath('status', 'late')
+            ->assertJsonPath('minutes_late', 30);
+    }
+
+    public function test_reason_is_required_for_admins_but_optional_for_the_owner(): void
+    {
+        [$in] = $this->fullDay();
+        $admin = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Admin, Role::Employee]);
+
+        $this->as($admin)->patchJson("/api/attendance/{$in}", ['time' => '09:05'])
+            ->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->as($admin)->patchJson("/api/attendance/{$in}", ['time' => '09:05', 'reason' => 'Falla del kiosko'])
+            ->assertOk();
+        $this->as($this->ownerOf($this->company))->patchJson("/api/attendance/{$in}", ['time' => '09:00'])
+            ->assertOk();
+    }
+
+    public function test_hr_can_delete_a_punch(): void
+    {
+        [, $out] = $this->fullDay();
+
+        $this->as($this->ownerOf($this->company))->deleteJson("/api/attendance/{$out}", ['reason' => 'Checada duplicada'])
+            ->assertNoContent();
+
+        $this->assertSame(1, $this->employee->attendanceRecords()->count());
+    }
+
+    public function test_hr_can_justify_and_unjustify_a_day_without_punches(): void
+    {
+        $owner = $this->ownerOf($this->company);
+        $this->at('12:00', '2026-09-29');
+
+        $id = $this->as($owner)->postJson('/api/attendance/justify-day', ['employee_id' => $this->employee->id, 'date' => '2026-09-28'])
+            ->assertCreated()->json('id');
+
+        app(TenantManager::class)->connect($this->company);
+        $this->assertSame('approved', EmployeeRequest::query()->findOrFail($id)->status->value);
+
+        $this->as($owner)->deleteJson("/api/attendance/justify-day/{$id}")->assertNoContent();
+        app(TenantManager::class)->connect($this->company);
+        $this->assertNull(EmployeeRequest::query()->find($id));
+    }
+
+    public function test_corrections_are_blocked_in_a_closed_payroll_period(): void
+    {
+        [$in] = $this->fullDay();
+        $owner = $this->ownerOf($this->company);
+        app(TenantManager::class)->connect($this->company);
+        PayrollPeriod::query()->create(['name' => 'Semana 40', 'starts_on' => '2026-09-28', 'ends_on' => '2026-09-28', 'closed_at' => now(), 'totals' => []]);
+
+        $this->as($owner)->patchJson("/api/attendance/{$in}", ['time' => '09:30'])->assertUnprocessable();
+        $this->as($owner)->deleteJson("/api/attendance/{$in}")->assertUnprocessable();
     }
 }

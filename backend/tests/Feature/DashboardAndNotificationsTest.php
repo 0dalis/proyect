@@ -105,8 +105,10 @@ class DashboardAndNotificationsTest extends TestCase
             ->assertJsonPath('team.counts.leave', 1)
             ->assertJsonPath('team.counts.upcoming', 1)
             ->assertJsonPath('team.counts.rest', 1)
-            ->assertJsonPath('team.missing.0.name', 'Carla Ausente')
-            ->assertJsonPath('team.late.0.minutes_late', 25)
+            ->assertJsonCount(7, 'team.people')
+            ->assertJsonPath('team.people.1.state', 'late')
+            ->assertJsonPath('team.people.1.minutes_late', 25)
+            ->assertJsonPath('team.people.2.name', 'Carla Ausente')
             ->assertJsonPath('today.checked_in', 2)
             ->assertJsonPath('month.top_lates.0.name', 'Beto Tarde')
             ->assertJsonPath('punctuality.current', 50)
@@ -151,7 +153,7 @@ class DashboardAndNotificationsTest extends TestCase
             $this->as($reviewer)->getJson('/api/panel-notifications')
                 ->assertJsonPath('unread', 1)
                 ->assertJsonPath('data.0.type', 'request_submitted')
-                ->assertJsonPath('data.0.title', 'Luis Vega pidió permiso')
+                ->assertJsonPath('data.0.title', 'Luis Vega pidió permiso con goce')
                 ->assertJsonPath('data.0.link', '/panel/solicitudes');
         }
         $this->as($otherManager)->getJson('/api/panel-notifications/unread')->assertJsonPath('unread', 0);
@@ -162,7 +164,7 @@ class DashboardAndNotificationsTest extends TestCase
         $this->as($seller)->getJson('/api/panel-notifications')
             ->assertJsonPath('unread', 1)
             ->assertJsonPath('data.0.type', 'request_rejected')
-            ->assertJsonPath('data.0.title', 'Rechazaron tu permiso');
+            ->assertJsonPath('data.0.title', 'Rechazaron tu permiso con goce');
         $this->assertStringContainsString('Hay inventario ese día', $this->as($seller)->getJson('/api/panel-notifications')->json('data.0.body'));
 
         // Ya revisada: deja de estar pendiente en la campana de los demás

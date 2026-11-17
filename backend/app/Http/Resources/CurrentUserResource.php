@@ -8,7 +8,7 @@ use App\Enums\Role;
 use App\Models\Employee;
 use App\Models\Office;
 use App\Models\User;
-use App\Support\StoredImage;
+use App\Traits\functions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,6 +22,7 @@ class CurrentUserResource extends JsonResource
         $company = $this->company;
         // Mientras elige plan, la empresa aún no tiene base (ni empleados)
         $employee = $company->database ? $this->employee() : null;
+        $images = new class { use functions; };
 
         return [
             'id' => $this->id,
@@ -31,26 +32,33 @@ class CurrentUserResource extends JsonResource
             'role_label' => $this->primaryRole()->label(),
             // Contraseña temporal: debe cambiarla y crear su PIN antes de seguir
             'must_change_password' => (bool) $this->must_change_password,
+            // Publicidad en la app (plan Free); ad_free_until = días sin anuncios ganados
+            'show_ads' => $this->seesAds(),
+            'ad_free_until' => $this->ad_free_until?->isFuture() ? $this->ad_free_until : null,
             // Dueño y administradores pueden calificar AsistControl
             'can_rate' => $this->is_owner || $this->hasRole(Role::Admin->value),
             'permissions' => $this->is_owner
                 ? array_map(fn (Permission $permission) => $permission->value, Permission::cases())
                 : $this->getAllPermissions()->pluck('name'),
             // Foto de la cuenta; null si todavía no tiene
-            'avatar_url' => StoredImage::url('web.sesion.perfil.avatar.ver', $this->avatar_path),
+            'avatar_url' => $images->imageUrl('web.sesion.perfil.avatar.ver', $this->avatar_path),
             'employee' => $employee ? [
                 'id' => $employee->id,
                 'name' => $employee->fullName(),
                 'employee_code' => $employee->employee_code,
                 'area_id' => $employee->area_id,
                 'office_id' => $employee->office_id,
+                // La app muestra la oficina asignada en la pantalla de checada
+                'office' => $employee->office?->only(['id', 'name', 'timezone']),
                 'shift_id' => $employee->shift_id,
                 'has_pin' => $employee->pin_hash !== null,
             ] : null,
             'company' => [
                 'id' => $company->id,
                 'name' => $company->name,
-                'logo_url' => StoredImage::url('web.empresa.logo.ver', $company->logo_path),
+                'logo_url' => $images->imageUrl('web.empresa.logo.ver', $company->logo_path),
+                // Color de la app móvil (null = índigo de AsistControl)
+                'brand_color' => $company->brand_color,
                 'code' => $company->code,
                 'timezone' => $company->timezone,
                 'status' => $company->status->value,
@@ -65,6 +73,9 @@ class CurrentUserResource extends JsonResource
                 'employees_can_use_web' => $company->employees_can_use_web,
                 'payroll_enabled' => $company->moduleAvailable('payroll'),
                 'bonuses_enabled' => $company->moduleAvailable('bonuses'),
+                // Ajustes de bonos y pre-nómina (pantalla Configuración)
+                'lates_per_absence' => $company->lates_per_absence,
+                'deduct_seventh_day' => (bool) $company->deduct_seventh_day,
                 'limits' => [
                     'employees' => $company->employeeLimit(),
                     'offices' => $company->officeLimit(),

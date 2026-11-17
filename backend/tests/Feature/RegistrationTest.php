@@ -8,9 +8,9 @@ use App\Models\Company;
 use App\Models\Office;
 use App\Models\Shift;
 use App\Models\User;
-use App\Notifications\VerifyCompanyEmail;
+use App\Mail\auth\mailVerificarCorreo;
 use App\Tenancy\TenantManager;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -38,7 +38,7 @@ class RegistrationTest extends TestCase
 
     public function test_registration_leaves_company_pending_and_sends_verification_email(): void
     {
-        Notification::fake();
+        Mail::fake();
 
         $this->register();
 
@@ -49,12 +49,12 @@ class RegistrationTest extends TestCase
         $this->assertSame(CompanyStatus::Pending, $owner->company->status);
         $this->assertSame('free', $owner->company->plan->slug);
         $this->assertNull($owner->company->database);
-        Notification::assertSentTo($owner, VerifyCompanyEmail::class);
+        Mail::assertSent(mailVerificarCorreo::class, fn ($mail) => $mail->hasTo($owner->email));
     }
 
     public function test_owner_cannot_log_in_until_email_is_verified(): void
     {
-        Notification::fake();
+        Mail::fake();
         $this->register();
 
         $this->fromPanel()->postJson('/api/auth/login', ['email' => 'dueno@empresa.test', 'password' => 'secreto123', 'client' => 'web'])
@@ -64,7 +64,7 @@ class RegistrationTest extends TestCase
 
     public function test_verification_then_onboarding_starts_the_trial_and_provisions_the_company(): void
     {
-        Notification::fake();
+        Mail::fake();
         $this->register();
         $owner = User::query()->where('email', 'dueno@empresa.test')->firstOrFail();
 
@@ -103,7 +103,7 @@ class RegistrationTest extends TestCase
 
     public function test_tampered_verification_link_is_rejected(): void
     {
-        Notification::fake();
+        Mail::fake();
         $this->register();
         $owner = User::query()->where('email', 'dueno@empresa.test')->firstOrFail();
 

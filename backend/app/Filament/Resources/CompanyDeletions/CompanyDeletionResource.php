@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\CompanyDeletions;
 
-use App\Actions\ResendCompanyExport;
 use App\Filament\Resources\CompanyDeletions\Pages\ListCompanyDeletions;
 use App\Filament\Resources\CompanyDeletions\Pages\ViewCompanyDeletion;
+use App\Mail\eliminacion\mailSolicitudEliminacion;
 use App\Models\Company;
 use App\Models\CompanyDeletion;
 use App\Models\SuperAdminAuditLog;
@@ -19,6 +19,10 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Mail\Mailables\Address;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -152,7 +156,7 @@ class CompanyDeletionResource extends Resource
             ->modalSubmitActionLabel('Enviar')
             ->action(function (CompanyDeletion $record) {
                 try {
-                    app(ResendCompanyExport::class)->handle($record);
+                    self::resendExport($record);
                     SuperAdminAuditLog::record(
                         'deletion.export_resent',
                         "Reenvió el enlace de exportación de {$record->company_name}",
@@ -163,6 +167,32 @@ class CompanyDeletionResource extends Resource
                     Notification::make()->title('No se pudo enviar')->body($e->getMessage())->danger()->send();
                 }
             });
+    }
+
+    /**
+     * Soporte reenvía el enlace de exportación (otras 48 horas) cuando el del
+     * dueño venció. Solo mientras la baja está en proceso (30 días).
+     * Antes ResendCompanyExport; es público porque también lo usan las pruebas.
+     */
+    public static function resendExport(CompanyDeletion $deletion): void
+    {
+        if (! $deletion->isInProgress() || ! $deletion->owner_email) {
+            throw new RuntimeException('Los datos de esta empresa ya se eliminaron; no hay nada que exportar.');
+        }
+
+        if (! $deletion->export_path || ! Storage::disk('local')->exists($deletion->export_path)) {
+            $company = Company::query()->findOrFail($deletion->company_id);
+            $deletion->forceFill(['export_path' => (new class { use \App\Traits\functions; })->exportCompanyData($company)])->save();
+        }
+
+        $token = $deletion->issueExportToken();
+
+        Mail::to(new Address($deletion->owner_email, $deletion->owner_name ?? ''))->send(new mailSolicitudEliminacion((object) [
+            'user' => null,
+            'deletion' => $deletion,
+            'exportToken' => $token,
+            'resent' => true,
+        ]));
     }
 
     public static function duration(int $days): string

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Ratings\Tables;
 
-use App\Http\Controllers\Api\RatingController;
+use App\Http\Controllers\ratingController;
 use App\Models\Rating;
 use App\Models\SuperAdminAuditLog;
 use Filament\Actions\Action;
@@ -86,7 +86,7 @@ class RatingsTable
 
     private static function audit(string $action, string $verb, Rating $record): void
     {
-        Cache::forget(RatingController::TESTIMONIALS_CACHE);
+        Cache::forget(ratingController::TESTIMONIALS_CACHE);
 
         SuperAdminAuditLog::record(
             $action,

@@ -1,0 +1,79 @@
+<app-page-header heading="Kioskos" description="Tabletas o PCs en la entrada para quienes checan con credencial QR o PIN.">
+  <button class="btn btn-primary" type="button" (click)="openKioskModal()">+ Nuevo kiosko</button>
+</app-page-header>
+
+<!-- Código de activación: solo se muestra una vez -->
+<div *ngIf="newToken" class="card mb-4 !border-blue-200 dark:!border-blue-900">
+  <h3 class="text-base font-semibold">Configura el kiosko</h3>
+  <ol class="mt-2 list-decimal pl-5 text-sm">
+    <li>En la tableta o PC de la entrada abre <strong>{{ kioskUrl }}</strong></li>
+    <li>Pega este código de activación. <strong>Solo se muestra una vez.</strong></li>
+  </ol>
+  <code class="mt-3 block rounded-xl bg-neutral-100 p-3 font-mono text-sm break-all select-all dark:bg-neutral-800">{{ newToken }}</code>
+  <div class="mt-3 flex flex-wrap items-center gap-3">
+    <button class="btn" type="button" (click)="copyToken(newToken)">
+      <i class="bi" [class]="copied ? 'bi-clipboard-check' : 'bi-clipboard'" aria-hidden="true"></i>
+      {{ copied ? '¡Copiado!' : 'Copiar código' }}
+    </button>
+    <button class="btn btn-ghost" type="button" (click)="newToken = null">Listo</button>
+  </div>
+</div>
+
+<app-skeleton *ngIf="loading" type="table" [rows]="3" [columns]="4"></app-skeleton>
+
+<div *ngIf="!loading" class="card overflow-x-auto">
+  <table>
+    <thead>
+      <tr>
+        <th>Kiosko</th>
+        <th>Oficina</th>
+        <th>Última conexión</th>
+        <th>Estado</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let kiosk of kiosks">
+        <td><strong>{{ kiosk.name }}</strong></td>
+        <td>{{ kiosk.office?.name }}</td>
+        <td class="text-sm text-neutral-500">{{ kiosk.last_seen_at ? (kiosk.last_seen_at | date: 'short') : 'Nunca' }}</td>
+        <td>
+          <span class="badge" [class.active]="kiosk.is_active">{{ kiosk.is_active ? 'Activo' : 'Desactivado' }}</span>
+        </td>
+        <td>
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <button class="btn px-2.5 py-1 text-xs" type="button" (click)="regenerateToken(kiosk)">Nuevo código</button>
+            <button class="btn px-2.5 py-1 text-xs" type="button" (click)="toggleActive(kiosk)">
+              {{ kiosk.is_active ? 'Desactivar' : 'Activar' }}
+            </button>
+          </div>
+        </td>
+      </tr>
+      <tr *ngIf="!kiosks.length">
+        <td colspan="5" class="py-6 text-center text-neutral-500">Aún no tienes kioskos.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<app-modal *ngIf="isKioskModalOpen" heading="Nuevo kiosko" (closed)="closeKioskModal()">
+  <form [formGroup]="kioskForm" class="grid gap-4" (ngSubmit)="saveKiosk()">
+    <div>
+      <label class="label" for="kiosk-name">Nombre</label>
+      <input id="kiosk-name" class="field" formControlName="name" placeholder="Ej. Entrada almacén" [class.invalid]="isFieldInvalid('name')" />
+      <p *ngIf="isFieldInvalid('name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('name') }}</p>
+    </div>
+    <div>
+      <label class="label" for="kiosk-office">Oficina</label>
+      <select id="kiosk-office" class="field" formControlName="office_id" [class.invalid]="isFieldInvalid('office_id')">
+        <option *ngFor="let office of offices" [ngValue]="office.id">{{ office.name }}</option>
+      </select>
+      <p *ngIf="isFieldInvalid('office_id')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('office_id') }}</p>
+    </div>
+  </form>
+
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closeKioskModal()">Cancelar</button>
+    <button class="btn btn-primary" type="button" (click)="saveKiosk()">Crear</button>
+  </div>
+</app-modal>

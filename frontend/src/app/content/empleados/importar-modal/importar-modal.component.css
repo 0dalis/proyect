@@ -1,0 +1,14 @@
+:host {
+  display: contents;
+}
+
+code {
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.35rem;
+  background: rgb(0 0 0 / 0.05);
+  font-size: 0.85em;
+}
+
+tr.has-error td {
+  background: color-mix(in srgb, var(--color-red-500) 8%, transparent);
+}

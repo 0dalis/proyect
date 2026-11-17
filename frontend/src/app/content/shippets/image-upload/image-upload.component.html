@@ -1,0 +1,45 @@
+<div class="flex items-center gap-4">
+  <div *ngIf="!compact" class="relative shrink-0">
+    <img
+      *ngIf="url"
+      [src]="url"
+      [alt]="label"
+      class="size-16 rounded-full border border-neutral-200 object-cover dark:border-neutral-700"
+    />
+    <span
+      *ngIf="!url"
+      class="grid size-16 place-items-center rounded-full border border-neutral-200 bg-neutral-100 text-lg font-bold text-blue-600 dark:border-neutral-700 dark:bg-neutral-800"
+      >{{ initials || '·' }}</span
+    >
+    <span *ngIf="busy" class="absolute inset-0 grid place-items-center rounded-full bg-neutral-900/55 text-white">
+      <i class="bi bi-arrow-repeat animate-spin" aria-hidden="true"></i>
+    </span>
+  </div>
+  <div class="flex min-w-0 flex-col items-start gap-1.5">
+    <span *ngIf="!compact" class="text-sm font-semibold">{{ label }}</span>
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="btn cursor-pointer px-2.5 py-1 text-xs">
+        <i class="bi bi-camera" aria-hidden="true"></i>
+        {{ photoUrl ? 'Cambiar foto' : 'Subir foto' }}
+        <input
+          type="file"
+          class="sr-only"
+          accept="image/jpeg,image/png,image/webp"
+          [disabled]="busy"
+          (change)="pick($event)"
+        />
+      </label>
+      <button
+        *ngIf="photoUrl && canRemove"
+        type="button"
+        class="btn btn-ghost px-2.5 py-1 text-xs text-red-600"
+        [disabled]="busy"
+        (click)="remove()"
+      >
+        <i class="bi bi-trash3" aria-hidden="true"></i> Quitar
+      </button>
+      <span *ngIf="busy" class="text-xs text-neutral-500">Subiendo…</span>
+    </div>
+    <span class="text-xs text-neutral-500 dark:text-neutral-400">{{ hint }}</span>
+  </div>
+</div>

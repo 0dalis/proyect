@@ -1,0 +1,71 @@
+<button
+  type="button"
+  class="relative grid size-9 cursor-pointer place-items-center rounded-xl text-neutral-600 transition hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+  [class.bg-neutral-100]="open"
+  (click)="toggle()"
+  [attr.aria-expanded]="open"
+  aria-haspopup="true"
+  [attr.aria-label]="notificaciones.unread ? 'Notificaciones, ' + notificaciones.unread + ' sin leer' : 'Notificaciones'"
+>
+  <i class="bi text-lg" [class.bi-bell]="!notificaciones.unread" [class.bi-bell-fill]="notificaciones.unread" aria-hidden="true"></i>
+  <span
+    *ngIf="notificaciones.unread > 0"
+    class="absolute -top-0.5 -right-0.5 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-neutral-900"
+    >{{ notificaciones.unread > 99 ? '99+' : notificaciones.unread }}</span
+  >
+</button>
+
+<div
+  *ngIf="open"
+  class="panel absolute right-0 z-50 mt-2 w-[min(24rem,calc(100vw-1.5rem))] overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-lg dark:border-neutral-800 dark:bg-neutral-900"
+  role="dialog"
+  aria-label="Notificaciones"
+>
+  <div class="flex items-center gap-2 border-b border-neutral-100 px-4 py-3 dark:border-neutral-800">
+    <h2 class="flex-1 text-sm font-semibold">Notificaciones</h2>
+    <button
+      *ngIf="notificaciones.unread > 0"
+      type="button"
+      class="cursor-pointer text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+      (click)="markAll()"
+    >
+      Marcar todas como leídas
+    </button>
+  </div>
+
+  <div class="max-h-[26rem] overflow-y-auto">
+    <button
+      *ngFor="let item of notificaciones.latest"
+      type="button"
+      class="flex w-full cursor-pointer items-start gap-3 border-b border-neutral-100 px-4 py-3 text-left last:border-b-0 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800"
+      [ngClass]="{ 'bg-blue-50 dark:bg-blue-950/40': !item.read_at }"
+      (click)="select(item)"
+    >
+      <span [class]="'grid size-8 shrink-0 place-items-center rounded-md ' + style[item.type].tone">
+        <i [class]="'bi bi-' + style[item.type].icon" aria-hidden="true"></i>
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-sm font-semibold">{{ item.title }}</span>
+        <span *ngIf="item.body" class="line-clamp-2 block text-xs text-neutral-500">{{ item.body }}</span>
+        <span class="mt-0.5 block text-[11px] text-neutral-400">{{ style[item.type].label }} · {{ timeAgo(item.created_at) }}</span>
+      </span>
+      <span *ngIf="!item.read_at" class="mt-1.5 size-2 shrink-0 rounded-full bg-blue-600" aria-label="Sin leer"></span>
+    </button>
+
+    <div *ngIf="!notificaciones.latest.length" class="px-4 py-10 text-center text-sm text-neutral-500">
+      <ng-container *ngIf="loading">Cargando…</ng-container>
+      <ng-container *ngIf="!loading">
+        <i class="bi bi-bell-slash mb-2 block text-2xl text-neutral-400" aria-hidden="true"></i>
+        No tienes notificaciones.
+      </ng-container>
+    </div>
+  </div>
+
+  <a
+    routerLink="/panel/notificaciones"
+    (click)="open = false"
+    class="block border-t border-neutral-100 px-4 py-2.5 text-center text-sm font-semibold no-underline hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800"
+  >
+    Ver historial
+  </a>
+</div>

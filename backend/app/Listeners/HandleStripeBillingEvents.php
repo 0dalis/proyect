@@ -3,8 +3,9 @@
 namespace App\Listeners;
 
 use App\Enums\CompanyStatus;
+use App\Mail\billing\mailPagoFallido;
 use App\Models\Company;
-use App\Notifications\PaymentFailed;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Cashier\Events\WebhookReceived;
 
 /**
@@ -49,8 +50,8 @@ class HandleStripeBillingEvents
         ])->save();
 
         // Stripe reintenta el cobro; solo se avisa la primera vez
-        if ($firstFailure) {
-            $company->owner?->notify(new PaymentFailed($company));
+        if ($firstFailure && $company->owner) {
+            Mail::to($company->owner->email)->send(new mailPagoFallido((object) ['user' => $company->owner, 'company' => $company]));
         }
     }
 }

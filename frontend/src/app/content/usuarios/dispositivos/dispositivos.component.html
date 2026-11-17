@@ -1,0 +1,58 @@
+<section class="card">
+  <h3 class="text-base font-semibold">Celulares registrados</h3>
+  <p class="mb-3 text-sm text-neutral-500">
+    Cada empleado checa desde un solo celular. Si cambia de teléfono, autoriza el nuevo aquí; el anterior se revoca solo.
+  </p>
+
+  <app-skeleton *ngIf="loading" type="table" [rows]="4" [columns]="5"></app-skeleton>
+
+  <div *ngIf="!loading" class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Empleado</th>
+          <th>Celular</th>
+          <th>Estado</th>
+          <th>Último uso</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let device of devices">
+          <td class="font-semibold">{{ ownerName(device) }}</td>
+          <td class="text-sm">
+            {{ device.name || device.device_identifier }}
+            <span class="text-neutral-500">· {{ device.platform === 'ios' ? 'iPhone' : 'Android' }}</span>
+          </td>
+          <td>
+            <span *ngIf="device.revoked_at" class="badge rejected">Revocado</span>
+            <span *ngIf="!device.revoked_at && device.approved_at" class="badge active">Autorizado</span>
+            <span *ngIf="!device.revoked_at && !device.approved_at" class="badge pending">Por autorizar</span>
+          </td>
+          <td class="text-sm text-neutral-500">{{ device.last_used_at ? (device.last_used_at | date: 'short') : 'Nunca' }}</td>
+          <td class="text-right">
+            <button
+              *ngIf="!device.approved_at || device.revoked_at"
+              class="btn btn-primary px-2.5 py-1 text-xs"
+              type="button"
+              (click)="approveDevice(device)"
+            >
+              Autorizar
+            </button>
+            <button
+              *ngIf="device.approved_at && !device.revoked_at"
+              class="btn btn-danger px-2.5 py-1 text-xs"
+              type="button"
+              (click)="revokeDevice(device)"
+            >
+              Revocar
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="!devices.length">
+          <td colspan="5" class="py-6 text-center text-neutral-500">Ningún empleado ha registrado su celular todavía.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

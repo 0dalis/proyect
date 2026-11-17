@@ -2,25 +2,28 @@
 
 namespace App\Models;
 
-use App\Support\Auditable;
-use App\Tenancy\BelongsToCompany;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Traits\Auditable;
+use App\Traits\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'color', 'description'])]
-class Area extends Model
-{
+class Area extends Model{
     use Auditable, BelongsToCompany;
 
-    public function employees(): HasMany
-    {
-        return $this->hasMany(Employee::class);
+    protected $connection = 'tenant';
+    protected $table = 'areas';
+    protected $fillable = [
+        'name',
+        'color',
+        'description',
+    ];
+
+    public function employees(): HasMany{
+        return $this->hasMany(Employee::class, 'area_id');
     }
 
-    public function managers(): BelongsToMany
-    {
-        return $this->belongsToMany(Employee::class, 'area_manager');
+    public function managers(): BelongsToMany{
+        return $this->belongsToMany(Employee::class, 'area_manager', 'area_id', 'employee_id');
     }
 }

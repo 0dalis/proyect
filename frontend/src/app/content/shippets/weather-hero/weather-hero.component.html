@@ -1,0 +1,56 @@
+<section class="hero" [attr.data-kind]="weather?.kind ?? 'default'" role="region" aria-label="Encabezado con clima actual">
+  <!-- Fondo según el clima: video en bucle sobre su imagen fija, que se ve
+       mientras carga y con "reducir movimiento". -->
+  <ng-container *ngIf="weather as w">
+    <img class="hero-bg" [src]="w.background" alt="" aria-hidden="true" />
+    <video
+      class="hero-bg hero-video"
+      [class.ready]="videoReady"
+      [src]="w.video"
+      [poster]="w.background"
+      [muted]="true"
+      autoplay
+      muted
+      loop
+      playsinline
+      disablepictureinpicture
+      preload="auto"
+      aria-hidden="true"
+      tabindex="-1"
+      (canplay)="videoReady = true"
+    ></video>
+  </ng-container>
+  <!-- Velo para que el texto siempre sea legible sobre la imagen -->
+  <div class="scrim" aria-hidden="true"></div>
+
+  <div class="flex flex-wrap items-center justify-between gap-4 px-6 py-4 text-white">
+    <div class="min-w-0">
+      <h1 class="hero-title text-xl text-white">{{ heading }}</h1>
+      <p *ngIf="description" class="mt-1 text-sm text-white/85">{{ description }}</p>
+    </div>
+
+    <!-- Clima a la derecha, estilo app Clima: grados en grande y el estado debajo -->
+    <div class="flex flex-col items-start gap-2 sm:items-end sm:text-right">
+      <span *ngIf="loading" class="w-skeleton" aria-label="Cargando clima"></span>
+      <ng-container *ngIf="!loading && weather as w">
+        <div class="flex items-center gap-2">
+          <i class="bi text-2xl {{ icon }}" aria-hidden="true"></i>
+          <strong *ngIf="hasTemp(w)" class="text-4xl leading-none font-extrabold">{{ w.temperature }}°</strong>
+        </div>
+        <div class="text-sm leading-tight">
+          <div class="font-semibold text-white/95">{{ w.label }}</div>
+          <div class="text-white/85">en {{ w.place }}</div>
+          <button *ngIf="notice" type="button" class="w-retry" (click)="retry()" title="Usar mi ubicación">
+            usar mi ubicación
+          </button>
+        </div>
+      </ng-container>
+      <button *ngIf="!loading && !weather" type="button" class="w-retry" (click)="retry()">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Reintentar clima
+      </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <ng-content></ng-content>
+      </div>
+    </div>
+  </div>
+</section>

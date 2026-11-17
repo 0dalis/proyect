@@ -2,19 +2,17 @@
 
 namespace Tests\Feature;
 
-use App\Actions\ActivateCompany;
 use App\Enums\CompanyStatus;
 use App\Enums\Role;
 use App\Models\Company;
 use App\Models\Plan;
 use App\Models\User;
-use App\Notifications\PaymentFailed;
-use App\Notifications\PlanDowngraded;
-use App\Notifications\PlanStarted;
-use App\Support\PlanSeats;
+use App\Mail\billing\mailPagoFallido;
+use App\Mail\billing\mailPlanBajado;
+use App\Mail\billing\mailPlanIniciado;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Events\WebhookReceived;
 use Tests\TestCase;
@@ -37,7 +35,7 @@ class OnboardingAndBillingTest extends TestCase
             'password' => 'password', 'is_owner' => true,
         ]);
         $owner->markEmailAsVerified();
-        app(ActivateCompany::class)->prepareOwner($company->refresh());
+        $this->prepareOwner($company->refresh());
 
         return $company->refresh();
     }
@@ -78,7 +76,7 @@ class OnboardingAndBillingTest extends TestCase
 
     public function test_free_plan_starts_active_without_trial_or_payroll(): void
     {
-        Notification::fake();
+        Mail::fake();
         $company = $this->onboardingCompany();
         $owner = $this->ownerOf($company);
         $this->accept($owner);
@@ -94,7 +92,7 @@ class OnboardingAndBillingTest extends TestCase
         $this->assertSame(CompanyStatus::Active, $company->status);
         $this->assertNull($company->trial_ends_at);
         $this->assertNotNull($company->database);
-        Notification::assertSentTo($owner, PlanStarted::class);
+        Mail::assertSent(mailPlanIniciado::class, fn ($mail) => $mail->hasTo($owner->email));
 
         $this->as($owner)->getJson('/api/dashboard')->assertOk();
         $this->as($owner)->getJson('/api/payroll?from=2026-09-01&to=2026-09-15')
@@ -107,7 +105,7 @@ class OnboardingAndBillingTest extends TestCase
     {
         // Reloj fijo: en un equipo lento pasan varios segundos entre crear y comparar
         $this->freezeTime();
-        Notification::fake();
+        Mail::fake();
         $company = $this->onboardingCompany();
         $owner = $this->ownerOf($company);
         $this->accept($owner);
@@ -133,14 +131,14 @@ class OnboardingAndBillingTest extends TestCase
     {
         $owner = $this->ownerOf($this->onboardingCompany());
 
-        $this->postJson('/api/auth/login', ['email' => $owner->email, 'password' => 'password', 'client' => 'app', 'company_code' => $owner->company->code])
+        $this->postJson('/api/app/login', ['email' => $owner->email, 'password' => 'password', 'company_code' => $owner->company->code, ...$this->appDevice()])
             ->assertForbidden()
             ->assertJsonPath('code', 'onboarding_required');
     }
 
     public function test_failed_payment_marks_past_due_and_notifies_the_owner(): void
     {
-        Notification::fake();
+        Mail::fake();
         $company = $this->createCompany('plus');
         $company->forceFill(['stripe_id' => 'cus_123'])->save();
 
@@ -151,7 +149,7 @@ class OnboardingAndBillingTest extends TestCase
         $this->assertSame(CompanyStatus::PastDue, $company->status);
         $this->assertNotNull($company->past_due_since);
         // Stripe reintenta; el aviso sale una sola vez
-        Notification::assertSentToTimes($this->ownerOf($company), PaymentFailed::class, 1);
+        $this->assertCount(1, Mail::sent(mailPagoFallido::class, fn ($mail) => $mail->hasTo($this->ownerOf($company)->email)));
 
         $this->stripe('invoice.paid', 'cus_123', amountPaid: 129900);
         $this->assertSame(CompanyStatus::Active, $company->refresh()->status);
@@ -160,7 +158,7 @@ class OnboardingAndBillingTest extends TestCase
 
     public function test_three_days_without_payment_downgrades_to_free(): void
     {
-        Notification::fake();
+        Mail::fake();
         $company = $this->createCompany('plus', ['payroll_enabled' => true]);
         $company->forceFill(['stripe_id' => 'cus_456'])->save();
         $this->stripe('invoice.payment_failed', 'cus_456');
@@ -179,7 +177,7 @@ class OnboardingAndBillingTest extends TestCase
         $this->assertFalse($company->payroll_enabled);
         // Los datos se quedan en su base
         $this->assertSame('asist_test_pool_plus', $company->database);
-        Notification::assertSentTo($this->ownerOf($company), PlanDowngraded::class);
+        Mail::assertSent(mailPlanBajado::class, fn ($mail) => $mail->hasTo($this->ownerOf($company)->email));
     }
 
     public function test_employees_over_the_free_limit_are_listed_but_locked(): void
@@ -195,7 +193,7 @@ class OnboardingAndBillingTest extends TestCase
         $owner = $this->ownerOf($company);
 
         app(TenantManager::class)->connect($company);
-        $this->assertCount(2, PlanSeats::lockedEmployeeIds($company));
+        $this->assertCount(2, $this->planSeatsLockedEmployeeIds($company));
 
         $list = collect($this->as($owner)->getJson('/api/employees?per_page=50')->assertOk()->json('data'));
         $this->assertCount(7, $list);
@@ -210,10 +208,10 @@ class OnboardingAndBillingTest extends TestCase
         ])->assertForbidden();
 
         // Ni entra ni checa en el kiosko
-        $this->fromPanel()->postJson('/api/auth/login', ['email' => $lockedUser->email, 'password' => 'password', 'client' => 'app', 'company_code' => $company->code])
+        $this->fromPanel()->postJson('/api/app/login', ['email' => $lockedUser->email, 'password' => 'password', 'company_code' => $company->code, ...$this->appDevice()])
             ->assertForbidden()
             ->assertJsonPath('code', 'employee_locked');
-        $this->fromPanel()->postJson('/api/auth/login', ['email' => $freeUser->email, 'password' => 'password', 'client' => 'app', 'company_code' => $company->code])
+        $this->fromPanel()->postJson('/api/app/login', ['email' => $freeUser->email, 'password' => 'password', 'company_code' => $company->code, ...$this->appDevice()])
             ->assertOk();
 
         $token = $this->as($owner)->postJson('/api/kiosks', ['name' => 'Entrada', 'office_id' => $lockedEmployee->office_id])
@@ -229,7 +227,7 @@ class OnboardingAndBillingTest extends TestCase
 
     public function test_owner_can_upgrade_from_free(): void
     {
-        Notification::fake();
+        Mail::fake();
         $company = $this->createCompany('free');
         $company->update(['status' => CompanyStatus::Active]);
         $owner = $this->ownerOf($company);

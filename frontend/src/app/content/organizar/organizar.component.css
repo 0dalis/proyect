@@ -1,0 +1,19 @@
+:host {
+  display: block;
+}
+
+.organize td {
+  vertical-align: top;
+}
+
+.organize select,
+.organize input[type='date'],
+.organize input[type='email'] {
+  min-width: 8.5rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.organize tr.selected td {
+  background: color-mix(in srgb, var(--color-blue-600) 6%, transparent);
+}

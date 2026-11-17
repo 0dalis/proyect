@@ -1,0 +1,9 @@
+<button
+  type="button"
+  class="grid size-9 cursor-pointer place-items-center rounded-xl text-lg text-neutral-600 transition hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+  (click)="theme.toggle()"
+  [attr.aria-label]="theme.isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+  [title]="theme.isDark ? 'Modo claro' : 'Modo oscuro'"
+>
+  <i class="bi" [class.bi-sun]="theme.isDark" [class.bi-moon-stars]="!theme.isDark" aria-hidden="true"></i>
+</button>

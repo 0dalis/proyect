@@ -1,0 +1,99 @@
+import { CurrencyPipe, DatePipe, NgFor, NgIf } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
+import { ChoosePlanResult, PlanOptions, Subscription } from '../../models';
+import { AuthService } from '../../services/auth.service';
+import { BillingService } from '../../services/billing.service';
+import { DialogService } from '../../services/dialog.service';
+import { EmpresaService } from '../../services/empresa.service';
+import { ToastService } from '../../services/toast.service';
+import { errorMessage } from '../../utils/error-message';
+import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
+import { PlanCheckoutComponent } from '../shippets/plan-checkout/plan-checkout.component';
+import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+
+interface UsageItem {
+  label: string;
+  used: number;
+  limit: number;
+}
+
+/** Plan actual, uso, mensualidad estimada y cambio de plan (solo el dueño). */
+@Component({
+  selector: 'app-suscripcion',
+  standalone: true,
+  imports: [NgIf, NgFor, CurrencyPipe, DatePipe, PageHeaderComponent, PlanCheckoutComponent, SkeletonComponent],
+  templateUrl: './suscripcion.component.html',
+  styleUrl: './suscripcion.component.css',
+})
+export class SuscripcionComponent implements OnInit {
+  loading = true;
+  sub: Subscription | null = null;
+  usage: UsageItem[] = [];
+  /** Opciones para cambiar de plan (solo el dueño, al abrir la sección). */
+  planOptions: PlanOptions | null = null;
+  changingPlan = false;
+
+  constructor(
+    public auth: AuthService,
+    private empresaService: EmpresaService,
+    private billingService: BillingService,
+    private dialog: DialogService,
+    private toast: ToastService,
+  ) {}
+
+  ngOnInit(): void {
+    this.loadSubscription();
+  }
+
+  loadSubscription(): void {
+    this.empresaService.subscription().subscribe({
+      next: (sub) => {
+        this.sub = sub;
+        this.usage = [
+          { label: 'Empleados activos', ...sub.usage.employees },
+          // La app no tiene límite propio: el tope es el de empleados del plan
+          { label: 'Empleados con app', used: sub.app_users, limit: sub.usage.employees.limit },
+          { label: 'Oficinas', ...sub.usage.offices },
+        ];
+        this.loading = false;
+      },
+      error: (e) => {
+        this.loading = false;
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  openPlanChange(): void {
+    this.changingPlan = true;
+    const done = this.dialog.processing();
+    this.billingService.options('billing').subscribe({
+      next: (options) => {
+        done();
+        this.planOptions = options;
+      },
+      error: (e) => {
+        done();
+        this.changingPlan = false;
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  planChanged(result: ChoosePlanResult): void {
+    this.auth.replaceUser(result.user);
+    this.changingPlan = false;
+    this.planOptions = null;
+    this.toast.success(`Tu empresa ya usa el plan ${result.plan.name}.`, { title: 'Plan actualizado' });
+    this.loadSubscription();
+  }
+
+  percent(used: number, limit: number): number {
+    return limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+  }
+
+  barColor(item: UsageItem): string {
+    const percent = this.percent(item.used, item.limit);
+    return percent >= 90 ? 'bg-red-500' : percent >= 75 ? 'bg-amber-500' : 'bg-blue-600';
+  }
+}

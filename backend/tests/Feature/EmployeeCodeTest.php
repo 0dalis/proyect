@@ -2,23 +2,22 @@
 
 namespace Tests\Feature;
 
-use App\Support\EmployeeCode;
 use Tests\TestCase;
 
 class EmployeeCodeTest extends TestCase
 {
     public function test_the_prefix_takes_two_letters_per_word_of_the_company(): void
     {
-        $this->assertSame('ALDE', EmployeeCode::prefix('Almacenes Demo'));
-        $this->assertSame('EMDE', EmployeeCode::prefix('Empresa Demo'));
-        $this->assertSame('EMPR', EmployeeCode::prefix('empresa'));
-        $this->assertSame('CAAR', EmployeeCode::prefix('Café Aroma'));
-        $this->assertSame('FALU', EmployeeCode::prefix('Farmacias Luna'));
+        $this->assertSame('ALDE', $this->employeeCodePrefix('Almacenes Demo'));
+        $this->assertSame('EMDE', $this->employeeCodePrefix('Empresa Demo'));
+        $this->assertSame('EMPR', $this->employeeCodePrefix('empresa'));
+        $this->assertSame('CAAR', $this->employeeCodePrefix('Café Aroma'));
+        $this->assertSame('FALU', $this->employeeCodePrefix('Farmacias Luna'));
         // Una sola palabra corta: sus primeras letras rellenadas con X
-        $this->assertSame('ZAPX', EmployeeCode::prefix('Zap'));
+        $this->assertSame('ZAPX', $this->employeeCodePrefix('Zap'));
         // Sin letras: se usa el código corto de la empresa y si tampoco da, EMPR
-        $this->assertSame('DEMO', EmployeeCode::prefix('1234', 'DEMO2026'));
-        $this->assertSame('EMPR', EmployeeCode::prefix('1234'));
+        $this->assertSame('DEMO', $this->employeeCodePrefix('1234', 'DEMO2026'));
+        $this->assertSame('EMPR', $this->employeeCodePrefix('1234'));
     }
 
     public function test_a_new_employee_gets_the_code_of_his_company(): void

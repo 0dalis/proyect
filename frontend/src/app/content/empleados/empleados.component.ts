@@ -1,0 +1,319 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { NgFor, NgIf } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { Area, CredentialOrientation, Employee, EmployeeDetail, Office, Shift } from '../../models';
+import { AuthService } from '../../services/auth.service';
+import { DialogService } from '../../services/dialog.service';
+import { EmpleadoService } from '../../services/empleado.service';
+import { ToastService } from '../../services/toast.service';
+import { saveBlob } from '../../utils/download';
+import { errorMessage } from '../../utils/error-message';
+import { STATUS_LABELS } from '../../utils/labels';
+import {
+  CredentialViewerComponent,
+  readCredentialOrientation,
+  saveCredentialOrientation,
+} from '../shippets/credential-viewer/credential-viewer.component';
+import { ModalComponent } from '../shippets/modal/modal.component';
+import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
+import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+import { ImportarModalComponent } from './importar-modal/importar-modal.component';
+
+/** El enlace a "Organizar empleados" aparece con más de este número de pendientes. */
+const ORGANIZE_THRESHOLD = 2;
+
+/**
+ * Lista de empleados. Para ver o editar a alguien se abre su detalle
+ * (edición en línea); aquí se dan de alta, uno por uno o con la carga masiva.
+ */
+@Component({
+  selector: 'app-empleados',
+  standalone: true,
+  imports: [
+    NgIf,
+    NgFor,
+    FormsModule,
+    ReactiveFormsModule,
+    RouterLink,
+    PageHeaderComponent,
+    ModalComponent,
+    SkeletonComponent,
+    ImportarModalComponent,
+    CredentialViewerComponent,
+  ],
+  templateUrl: './empleados.component.html',
+  styleUrl: './empleados.component.css',
+})
+export class EmpleadosComponent implements OnInit {
+  labels = STATUS_LABELS;
+  organizeThreshold = ORGANIZE_THRESHOLD;
+  canManage = false;
+  canManagePayroll = false;
+
+  loading = true;
+  employees: Employee[] = [];
+  total = 0;
+  /** Importados a los que falta oficina, turno, área o tipo. */
+  pendingSetup = 0;
+  search = '';
+  status = '';
+  private searchTimer?: ReturnType<typeof setTimeout>;
+
+  offices: Office[] = [];
+  shifts: Shift[] = [];
+  areas: Area[] = [];
+
+  isEmployeeModalOpen = false;
+  isImportModalOpen = false;
+  saving = false;
+  serverErrors: Record<string, string> = {};
+  employeeForm: FormGroup;
+
+  /** Credencial abierta desde una fila de la lista. */
+  credential: EmployeeDetail | null = null;
+  /** Orientación de la impresión masiva, la misma que usa el preview. */
+  printOrientation: CredentialOrientation = readCredentialOrientation();
+
+  constructor(
+    private fb: FormBuilder,
+    public auth: AuthService,
+    private empleadoService: EmpleadoService,
+    private dialog: DialogService,
+    private toast: ToastService,
+    private router: Router,
+  ) {
+    this.employeeForm = this.fb.group({
+      first_name: ['', Validators.required],
+      last_name: ['', Validators.required],
+      position: [''],
+      office_id: [null, Validators.required],
+      shift_id: [null, Validators.required],
+      area_id: [null, Validators.required],
+      work_mode: ['onsite'],
+      employment_type: ['permanent'],
+      contract_ends_on: [''],
+      // Con app: se le crea usuario con este correo y él define su PIN al entrar
+      app_access: [false],
+      email: [''],
+      pin: ['', [Validators.required, Validators.pattern(/^\d{6}$/)]],
+      salary: [null],
+      salary_period: ['biweekly'],
+    });
+  }
+
+  get officeShifts(): Shift[] {
+    return this.shifts.filter((s) => s.office_id === Number(this.employeeForm.value.office_id));
+  }
+
+  ngOnInit(): void {
+    this.canManage = this.auth.can('employees.manage');
+    this.canManagePayroll = this.auth.can('payroll.manage') && this.auth.moduleEnabled('payroll');
+    this.loadEmployees();
+    if (this.canManage && this.auth.can('organization.manage')) {
+      this.empleadoService.catalogos().subscribe({
+        next: (c) => {
+          this.offices = c.offices;
+          this.shifts = c.shifts;
+          this.areas = c.areas;
+        },
+        error: (e) => this.toast.error(errorMessage(e)),
+      });
+    }
+  }
+
+  loadEmployees(): void {
+    this.loading = true;
+    this.empleadoService.list({ search: this.search, status: this.status }).subscribe({
+      next: (page) => {
+        this.employees = page.data;
+        this.total = page.total;
+        this.loading = false;
+      },
+      error: (e) => {
+        this.loading = false;
+        this.toast.error(errorMessage(e));
+      },
+    });
+    if (this.canManage) {
+      this.empleadoService.pendingSetup().subscribe({
+        next: (pending) => (this.pendingSetup = pending.count),
+        error: () => {},
+      });
+    }
+  }
+
+  onSearch(): void {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => this.loadEmployees(), 300);
+  }
+
+  open(employee: Employee): void {
+    this.router.navigate(['/panel/empleados', employee.public_id]);
+  }
+
+  openEmployeeModal(): void {
+    const office = this.offices.find((o) => o.is_default) ?? this.offices[0];
+    this.serverErrors = {};
+    this.employeeForm.reset({
+      office_id: office?.id ?? null,
+      shift_id: this.shifts.find((s) => s.office_id === office?.id)?.id ?? null,
+      area_id: this.areas[0]?.id ?? null,
+      work_mode: 'onsite',
+      employment_type: 'permanent',
+      contract_ends_on: '',
+      app_access: false,
+      email: '',
+      pin: '',
+      salary: null,
+      salary_period: 'biweekly',
+    });
+    this.onAppAccessChange();
+    this.isEmployeeModalOpen = true;
+  }
+
+  closeEmployeeModal(): void {
+    this.isEmployeeModalOpen = false;
+  }
+
+  /**
+   * Con app basta el correo (el PIN lo crea el empleado en su primer acceso);
+   * sin app, el PIN de 6 dígitos es obligatorio para el kiosko.
+   */
+  onAppAccessChange(): void {
+    const email = this.employeeForm.get('email')!;
+    const pin = this.employeeForm.get('pin')!;
+    if (this.employeeForm.value.app_access) {
+      email.setValidators([Validators.required, Validators.email]);
+      pin.setValidators([Validators.pattern(/^\d{6}$/)]);
+    } else {
+      email.setValidators([Validators.email]);
+      pin.setValidators([Validators.required, Validators.pattern(/^\d{6}$/)]);
+    }
+    email.updateValueAndValidity();
+    pin.updateValueAndValidity();
+  }
+
+  /** Al cambiar de oficina se propone su primer turno. */
+  onOfficeChange(): void {
+    this.employeeForm.patchValue({ shift_id: this.officeShifts[0]?.id ?? null });
+  }
+
+  isFieldInvalid(field: string): boolean {
+    const control = this.employeeForm.get(field);
+    return !!this.serverErrors[field] || !!(control?.invalid && control.touched);
+  }
+
+  getErrorMessage(field: string): string {
+    const control = this.employeeForm.get(field);
+    if (control?.hasError('required')) return 'Este campo es obligatorio.';
+    if (control?.hasError('email')) return 'Escribe un correo válido.';
+    if (control?.hasError('pattern')) return 'Deben ser 6 dígitos.';
+    return this.serverErrors[field] ?? '';
+  }
+
+  saveEmployee(): void {
+    if (this.employeeForm.invalid) {
+      this.employeeForm.markAllAsTouched();
+      return;
+    }
+    const value = this.employeeForm.getRawValue();
+    const email = String(value.email ?? '').trim();
+    const payload: Record<string, unknown> = {
+      ...value,
+      office_id: Number(value.office_id),
+      shift_id: Number(value.shift_id),
+      area_id: Number(value.area_id),
+      email: email || null,
+      pin: value.pin || null,
+      contract_ends_on: value.employment_type === 'temporary' ? value.contract_ends_on || null : null,
+    };
+    if (!this.canManagePayroll) {
+      delete payload['salary'];
+      delete payload['salary_period'];
+    }
+    this.saving = true;
+    this.serverErrors = {};
+    const done = this.dialog.processing();
+    this.empleadoService.create(payload).subscribe({
+      next: (employee) => {
+        done();
+        this.saving = false;
+        this.closeEmployeeModal();
+        this.toast.success(
+          value.app_access
+            ? `Le enviamos a ${email} su código de empresa y una contraseña temporal.`
+            : 'Ya puedes imprimir su credencial.',
+          { title: `${value.first_name} ${value.last_name} registrado`, icon: 'person-check-fill' },
+        );
+        this.router.navigate(['/panel/empleados', employee.public_id]);
+      },
+      error: (e) => {
+        done();
+        this.saving = false;
+        this.serverErrors = fieldErrors(e);
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  onImported(result: { created: number; pending: number }): void {
+    this.isImportModalOpen = false;
+    this.toast.success(`Importamos ${result.created} empleados. Ahora asígnales oficina, turno, área y tipo.`, {
+      title: 'Carga masiva lista',
+      icon: 'people',
+    });
+    if (result.pending > ORGANIZE_THRESHOLD) {
+      this.router.navigate(['/panel/empleados/organizar']);
+    } else {
+      this.loadEmployees();
+    }
+  }
+
+  setPrintOrientation(value: CredentialOrientation): void {
+    this.printOrientation = value;
+    saveCredentialOrientation(value);
+  }
+
+  printBadges(): void {
+    const ids = this.employees.filter((e) => e.status === 'active' && !e.locked_by_plan).map((e) => e.id);
+    const done = this.dialog.processing();
+    this.empleadoService.badges(ids, this.printOrientation).subscribe({
+      next: (blob) => {
+        done();
+        saveBlob(blob, 'credenciales.pdf');
+        this.toast.success(`${ids.length} credenciales listas para imprimir.`, { icon: 'printer' });
+      },
+      error: (e) => {
+        done();
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  /** Fila → credencial: se trae el detalle porque trae foto y QR. */
+  openCredential(employee: Employee): void {
+    const done = this.dialog.processing();
+    this.empleadoService.detail(employee.public_id).subscribe({
+      next: (detail) => {
+        done();
+        this.credential = detail;
+      },
+      error: (e) => {
+        done();
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+}
+
+/** Primer error de cada campo en una respuesta 422 de Laravel. */
+function fieldErrors(e: unknown): Record<string, string> {
+  const errors = e instanceof HttpErrorResponse ? (e.error?.errors as Record<string, string[]> | undefined) : undefined;
+  const result: Record<string, string> = {};
+  for (const [field, messages] of Object.entries(errors ?? {})) {
+    result[field] = messages[0];
+  }
+  return result;
+}

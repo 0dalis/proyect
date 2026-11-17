@@ -1,0 +1,21 @@
+<section id="preguntas" class="scroll-mt-20 bg-white px-4 py-24 dark:bg-neutral-900">
+  <div class="mx-auto max-w-3xl">
+    <h2 class="text-center text-4xl font-semibold tracking-tight sm:text-5xl" appReveal>Preguntas frecuentes</h2>
+    <div class="mt-12 divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800" appReveal>
+      <div *ngFor="let faq of faqs; let i = index" class="faq" [class.open]="openFaq === i">
+        <button
+          type="button"
+          class="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left text-lg font-medium"
+          (click)="toggleFaq(i)"
+          [attr.aria-expanded]="openFaq === i"
+        >
+          {{ faq.q }}
+          <i class="bi bi-plus-lg text-neutral-400 transition-transform duration-300" [class.rotate-45]="openFaq === i" aria-hidden="true"></i>
+        </button>
+        <div class="answer">
+          <p class="text-neutral-500 dark:text-neutral-400">{{ faq.a }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

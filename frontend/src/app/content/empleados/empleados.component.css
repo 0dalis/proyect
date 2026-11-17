@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+/* Toda la fila lleva al detalle del empleado */
+.row-link td {
+  transition: background-color 150ms ease;
+}
+
+.row-link:hover td,
+.row-link:focus-visible td {
+  background: color-mix(in srgb, var(--color-blue-600) 5%, transparent);
+}
+
+.row-link:focus-visible {
+  outline: none;
+}

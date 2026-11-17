@@ -1,0 +1,76 @@
+<app-modal heading="Carga masiva de empleados" size="lg" (closed)="closed.emit()">
+  <p class="mb-2 text-sm text-neutral-700 dark:text-neutral-300">
+    Copia las columnas desde Excel y pégalas aquí, o sube un archivo CSV. Van en este orden:
+    <strong>nombre</strong>, <strong>apellidos</strong> y <strong>sueldo</strong> (opcional):
+    <code>M:9500</code> si es mensual o <code>D:450</code> si es diario.
+  </p>
+  <p class="mb-3 text-sm text-neutral-500">
+    Después podrás asignarles oficina, turno, área, tipo y acceso a la app desde
+    <strong>Organizar empleados</strong>. Mientras tanto no pueden checar.
+  </p>
+
+  <div class="mb-3 flex flex-wrap gap-2">
+    <label class="btn cursor-pointer px-2.5 py-1 text-xs">
+      <i class="bi bi-upload"></i> Subir CSV
+      <input type="file" accept=".csv,.txt" class="hidden" (change)="loadFile($event)" />
+    </label>
+    <button class="btn btn-ghost px-2.5 py-1 text-xs" type="button" (click)="downloadTemplate()">
+      <i class="bi bi-download"></i> Descargar plantilla
+    </button>
+  </div>
+
+  <label class="label" for="import-text">Pega aquí las filas</label>
+  <textarea
+    id="import-text"
+    rows="6"
+    class="field font-mono"
+    placeholder="Ana	López Pérez	M:9500&#10;Beto	Ruiz	D:450&#10;Caro	Díaz"
+    [formControl]="text"
+  ></textarea>
+
+  <ng-container *ngIf="lines.length">
+    <div class="mt-3 mb-2 flex flex-wrap items-center gap-2 text-sm">
+      <span class="badge">{{ lines.length }} filas</span>
+      <ng-container *ngIf="errorCount; else allOk">
+        <span class="badge rejected">{{ errorCount }} con errores</span>
+        <span class="text-neutral-500">Corrígelas en el texto para continuar.</span>
+      </ng-container>
+      <ng-template #allOk>
+        <span class="badge active"><i class="bi bi-check-lg"></i> Todo correcto</span>
+      </ng-template>
+    </div>
+    <div class="max-h-72 overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
+      <table>
+        <thead class="sticky top-0 bg-white dark:bg-neutral-900">
+          <tr>
+            <th class="w-12">Fila</th>
+            <th>Nombre</th>
+            <th>Apellidos</th>
+            <th>Sueldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let line of lines" [class.has-error]="line.errors.length">
+            <td class="text-xs text-neutral-500 tabular-nums">{{ line.line }}</td>
+            <td>{{ line.row.first_name || '—' }}</td>
+            <td>{{ line.row.last_name || '—' }}</td>
+            <td class="tabular-nums">
+              {{ salaryLabel(line) }}
+              <div *ngFor="let error of line.errors" class="text-xs text-red-600">
+                <i class="bi bi-exclamation-circle"></i> {{ error }}
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </ng-container>
+
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closed.emit()">Cancelar</button>
+    <button class="btn btn-primary" type="button" (click)="saveImport()" [disabled]="!canImport">
+      <ng-container *ngIf="saving; else idle"><i class="bi bi-arrow-repeat animate-spin"></i> Importando…</ng-container>
+      <ng-template #idle>Importar {{ lines.length || '' }} empleados</ng-template>
+    </button>
+  </div>
+</app-modal>

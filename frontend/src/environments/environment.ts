@@ -14,7 +14,5 @@ export const environment = {
     idleMinutes: 120,
     /** Aviso antes de cerrar la sesión. */
     warnMinutes: 5,
-    /** Cada cuánto, como máximo, se avisa a Laravel que el usuario sigue activo. */
-    pingMinutes: 5,
   },
 };

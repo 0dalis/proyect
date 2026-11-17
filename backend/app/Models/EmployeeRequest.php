@@ -4,37 +4,39 @@ namespace App\Models;
 
 use App\Enums\RequestStatus;
 use App\Enums\RequestType;
-use App\Support\Auditable;
-use App\Tenancy\BelongsToCompany;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
+use App\Traits\Auditable;
+use App\Traits\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['employee_id', 'type', 'starts_on', 'ends_on', 'expected_time', 'reason', 'attendance_record_id'])]
-class EmployeeRequest extends Model
-{
+class EmployeeRequest extends Model{
     use Auditable, BelongsToCompany;
 
+    protected $connection = 'tenant';
+    protected $table = 'employee_requests';
+    protected $fillable = [
+        'employee_id',
+        'type',
+        'starts_on',
+        'ends_on',
+        'expected_time',
+        'reason',
+        'attendance_record_id',
+    ];
+    protected $casts = [
+        'type' => RequestType::class,
+        'status' => RequestStatus::class,
+        'starts_on' => 'date',
+        'ends_on' => 'date',
+        'reviewed_at' => 'datetime',
+    ];
     protected array $auditEvents = ['created'];
 
-    protected function casts(): array
-    {
-        return [
-            'type' => RequestType::class,
-            'status' => RequestStatus::class,
-            'starts_on' => 'date',
-            'ends_on' => 'date',
-            'reviewed_at' => 'datetime',
-        ];
+    public function employee(): BelongsTo{
+        return $this->belongsTo(Employee::class, 'employee_id');
     }
 
-    public function employee(): BelongsTo
-    {
-        return $this->belongsTo(Employee::class);
-    }
-
-    public function attendanceRecord(): BelongsTo
-    {
-        return $this->belongsTo(AttendanceRecord::class);
+    public function attendanceRecord(): BelongsTo{
+        return $this->belongsTo(AttendanceRecord::class, 'attendance_record_id');
     }
 }

@@ -2,7 +2,7 @@
 
 namespace Tests;
 
-use App\Actions\ActivateCompany;
+use App\Traits\functions;
 use App\Enums\CompanyStatus;
 use App\Enums\Role;
 use App\Models\Area;
@@ -25,6 +25,8 @@ use RuntimeException;
  */
 abstract class TestCase extends BaseTestCase
 {
+    use functions;
+
     private static bool $centralMigrated = false;
 
     protected function setUp(): void
@@ -66,7 +68,7 @@ abstract class TestCase extends BaseTestCase
         ]);
         $owner->markEmailAsVerified();
 
-        app(ActivateCompany::class)->handle($company->refresh());
+        $this->activateCompany($company->refresh());
 
         $company->refresh();
         $company->update(collect($attributes)->except('name')->all());
@@ -129,6 +131,49 @@ abstract class TestCase extends BaseTestCase
         app(TenantManager::class)->forget();
 
         return $this->actingAs($user, 'sanctum')->withHeader('X-Client', $client);
+    }
+
+    /**
+     * Datos del celular que la app manda al iniciar sesión.
+     *
+     * @return array{device_identifier: string, device_name: string, platform: string, public_key: string}
+     */
+    protected function appDevice(string $identifier = 'pixel-8', string $fixture = 'device-a'): array
+    {
+        $key = openssl_pkey_get_private(file_get_contents(base_path("tests/Fixtures/{$fixture}.pem")));
+
+        return [
+            'device_identifier' => $identifier,
+            'device_name' => "Celular {$identifier}",
+            'platform' => 'android',
+            'public_key' => openssl_pkey_get_details($key)['key'],
+        ];
+    }
+
+    /**
+     * Login real de la app (token + celular); devuelve el token.
+     */
+    protected function appLogin(User $user, string $identifier = 'pixel-8', array $extra = []): string
+    {
+        return $this->postJson('/api/app/login', [
+            'email' => $user->email,
+            'password' => 'password',
+            
+            'company_code' => $user->company->code,
+            ...$this->appDevice($identifier),
+            ...$extra,
+        ])->assertOk()->json('token');
+    }
+
+    /**
+     * Petición como la manda la app con su token y su celular.
+     */
+    protected function fromApp(string $token, string $identifier = 'pixel-8'): static
+    {
+        $this->app['auth']->forgetGuards();
+        app(TenantManager::class)->forget();
+
+        return $this->withToken($token)->withHeaders(['X-Client' => 'app', 'X-Device-Id' => $identifier]);
     }
 
     /**

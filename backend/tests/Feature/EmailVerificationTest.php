@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Enums\CompanyStatus;
 use App\Models\Company;
 use App\Models\User;
-use App\Notifications\VerifyCompanyEmail;
+use App\Mail\auth\mailVerificarCorreo;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -57,20 +57,21 @@ class EmailVerificationTest extends TestCase
 
     public function test_the_email_links_to_the_angular_page_with_a_signed_relative_url(): void
     {
-        Notification::fake();
+        Mail::fake();
         $owner = $this->registerOwner();
 
-        Notification::assertSentTo($owner, VerifyCompanyEmail::class, function (VerifyCompanyEmail $notification) use ($owner) {
-            $url = $notification->toMail($owner)->actionUrl;
+        Mail::assertSent(mailVerificarCorreo::class, function (mailVerificarCorreo $mail) use ($owner) {
+            $url = $mail->object->url;
 
-            return str_starts_with($url, config('app.frontend_url')."/verificar-cuenta/{$owner->id}/")
+            return $mail->hasTo($owner->email)
+                && str_starts_with($url, config('app.frontend_url')."/verificar-cuenta/{$owner->id}/")
                 && str_contains($url, 'signature=');
         });
     }
 
     public function test_pending_link_shows_the_confirm_button(): void
     {
-        Notification::fake();
+        Mail::fake();
         $owner = $this->registerOwner();
 
         $this->getJson($this->link($owner))
@@ -81,7 +82,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_confirming_requires_a_human_according_to_recaptcha(): void
     {
-        Notification::fake();
+        Mail::fake();
         $owner = $this->registerOwner();
 
         $this->fakeRecaptcha(score: 0.2);
@@ -97,7 +98,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_already_verified_account_is_sent_to_the_login(): void
     {
-        Notification::fake();
+        Mail::fake();
         $owner = $this->registerOwner();
         $this->postJson($this->link($owner))->assertJsonPath('status', 'verified');
 
@@ -107,7 +108,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_expired_link_sends_a_new_one(): void
     {
-        Notification::fake();
+        Mail::fake();
         $owner = $this->registerOwner();
         $expired = $this->link($owner, minutes: 1);
 
@@ -118,12 +119,12 @@ class EmailVerificationTest extends TestCase
         $this->assertNull($owner->refresh()->email_verified_at);
 
         // Uno del registro y uno nuevo (el segundo intento no reenvía de inmediato)
-        Notification::assertSentToTimes($owner, VerifyCompanyEmail::class, 2);
+        $this->assertCount(2, Mail::sent(mailVerificarCorreo::class, fn ($mail) => $mail->hasTo($owner->email)));
     }
 
     public function test_register_and_login_are_protected_by_recaptcha(): void
     {
-        Notification::fake();
+        Mail::fake();
         $this->fakeRecaptcha(score: 0.1, action: 'register');
 
         $this->postJson('/api/auth/register', [
@@ -157,7 +158,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_registration_no_longer_asks_for_a_plan(): void
     {
-        Notification::fake();
+        Mail::fake();
 
         $this->registerOwner(['plan' => 'premium']);
 
@@ -166,7 +167,7 @@ class EmailVerificationTest extends TestCase
 
     public function test_unverified_accounts_are_deleted_after_30_days(): void
     {
-        Notification::fake();
+        Mail::fake();
         $owner = $this->registerOwner();
         $verified = $this->createCompany();
 

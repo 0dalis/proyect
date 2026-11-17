@@ -2,8 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Actions\ActivateCompany;
-use App\Actions\RegisterAttendance;
+use App\Traits\functions;
 use App\Enums\AttendanceChannel;
 use App\Enums\CompanyStatus;
 use App\Models\Area;
@@ -38,8 +37,9 @@ class DemoHistorySeeder extends Seeder
         ['Despacho Contable MG', 'basico', 'pending', 0, 0],
     ];
 
-    public function run(ActivateCompany $activateCompany, TenantManager $tenants, RegisterAttendance $registerAttendance): void
+    public function run(TenantManager $tenants): void
     {
+        $activateCompany = $registerAttendance = (new class { use functions; });
         mt_srand(2026);
 
         $demo = Company::query()->where('slug', 'almacenes-demo')->firstOrFail();
@@ -70,7 +70,7 @@ class DemoHistorySeeder extends Seeder
         $tenants->forget();
     }
 
-    private function createCompany(string $name, string $planSlug, int $index, ActivateCompany $activateCompany): Company
+    private function createCompany(string $name, string $planSlug, int $index, object $activateCompany): Company
     {
         $company = Company::query()->create([
             'name' => $name,
@@ -89,7 +89,7 @@ class DemoHistorySeeder extends Seeder
 
         if ($index !== 9) {
             $owner->markEmailAsVerified();
-            $activateCompany->handle($company->refresh());
+            $activateCompany->activateCompany($company->refresh());
         }
 
         return $company->refresh();
@@ -143,7 +143,7 @@ class DemoHistorySeeder extends Seeder
      * Entrada y salida de cada día laborable: la mayoría a tiempo, algunos
      * retardos y algunas faltas.
      */
-    private function punchHistory(Company $company, TenantManager $tenants, RegisterAttendance $registerAttendance, int $days): void
+    private function punchHistory(Company $company, TenantManager $tenants, object $registerAttendance, int $days): void
     {
         $tenants->connect($company);
         $employees = Employee::query()->with('shift', 'office')->get();
@@ -170,8 +170,8 @@ class DemoHistorySeeder extends Seeder
                 }
 
                 try {
-                    $registerAttendance->handle($employee, AttendanceChannel::KioskPin, [], $start->copy()->addMinutes($minutes));
-                    $registerAttendance->handle($employee, AttendanceChannel::KioskPin, [], $end->copy()->addMinutes(mt_rand(-20, 25)));
+                    $registerAttendance->registerAttendance($employee, AttendanceChannel::KioskPin, [], $start->copy()->addMinutes($minutes));
+                    $registerAttendance->registerAttendance($employee, AttendanceChannel::KioskPin, [], $end->copy()->addMinutes(mt_rand(-20, 25)));
                 } catch (Throwable) {
                     // Días que no aplican al turno se ignoran
                 }

@@ -16,6 +16,7 @@ enum Permission: string
     case AnnouncementsSend = 'announcements.send';
     case OrganizationManage = 'organization.manage';
     case KiosksManage = 'kiosks.manage';
+    case KioskOperate = 'kiosk.operate';
     case PayrollManage = 'payroll.manage';
     case BonusesManage = 'bonuses.manage';
     case ReportsView = 'reports.view';
@@ -36,6 +37,7 @@ enum Permission: string
             self::AnnouncementsSend => 'Enviar notificaciones y noticias',
             self::OrganizationManage => 'Oficinas, turnos y áreas',
             self::KiosksManage => 'Kioskos y credenciales',
+            self::KioskOperate => 'Usar modo kiosko en la app',
             self::PayrollManage => 'Sueldos',
             self::BonusesManage => 'Bonos y sus reglas',
             self::ReportsView => 'Reportes',

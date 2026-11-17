@@ -1,0 +1,37 @@
+<p *ngIf="balance.entitled === 0" class="text-sm text-neutral-500 dark:text-neutral-400">
+  <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+  <ng-container *ngIf="balance.next_entitlement_on">
+    Aún no cumple un año. Tendrá 12 días de vacaciones a partir del
+    <strong>{{ date(balance.next_entitlement_on) }}</strong>.
+  </ng-container>
+  <ng-container *ngIf="!balance.next_entitlement_on">
+    Registra su fecha de ingreso para calcular sus vacaciones.
+  </ng-container>
+</p>
+
+<ng-container *ngIf="balance.entitled !== 0">
+  <div class="flex items-end gap-3" [class.mb-3]="!compact">
+    <div>
+      <span class="text-3xl font-bold tabular-nums">{{ balance.available }}</span>
+      <span class="text-sm text-neutral-500"> de {{ balance.entitled }} días disponibles</span>
+    </div>
+  </div>
+  <div
+    class="flex h-2.5 overflow-hidden rounded-full border border-neutral-200 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-800"
+    role="img"
+    [attr.aria-label]="balance.used + ' usados, ' + balance.pending + ' por aprobar, ' + balance.available + ' disponibles'"
+  >
+    <span class="bar bg-blue-600" [style.width.%]="usedPercent"></span>
+    <span class="bar bg-amber-500" [style.width.%]="pendingPercent"></span>
+  </div>
+  <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500 dark:text-neutral-400">
+    <span><i class="mr-0.5 inline-block size-2 rounded-full bg-blue-600" aria-hidden="true"></i> {{ balance.used }} usados</span>
+    <span *ngIf="balance.pending">
+      <i class="mr-0.5 inline-block size-2 rounded-full bg-amber-500" aria-hidden="true"></i> {{ balance.pending }} por aprobar
+    </span>
+    <ng-container *ngIf="!compact">
+      <span>{{ balance.years_of_service }} {{ balance.years_of_service === 1 ? 'año' : 'años' }} de antigüedad</span>
+      <span>Periodo: {{ date(balance.period_from) }} al {{ date(balance.period_to) }}</span>
+    </ng-container>
+  </div>
+</ng-container>

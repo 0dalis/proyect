@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Support\PlatformMetrics;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
@@ -15,7 +14,7 @@ class SystemHealth extends StatsOverviewWidget
 
     protected function getStats(): array
     {
-        $health = app(PlatformMetrics::class)->systemHealth();
+        $health = (new class { use \App\Traits\functions; })->platformMetricsSystemHealth();
         $diskLow = (int) $health['disk_free_percent'] < 15;
 
         return [

@@ -1,0 +1,64 @@
+<app-page-header
+  heading="Reporte de asistencia"
+  description="Resumen por empleado. Una falta es un día laborable sin entrada, salvo vacaciones o permisos aprobados."
+>
+  <button type="button" class="btn" (click)="exportCsv()">
+    <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Exportar a Excel (CSV)
+  </button>
+</app-page-header>
+
+<app-period-picker [period]="period" (periodChange)="changePeriod($event)">
+  <select
+    *ngIf="areas.length"
+    class="field !w-auto !py-1"
+    [formControl]="areaControl"
+    aria-label="Área"
+  >
+    <option [ngValue]="null">Todas las áreas</option>
+    <option *ngFor="let area of areas" [ngValue]="area.id">{{ area.name }}</option>
+  </select>
+</app-period-picker>
+
+<div *ngIf="loading" class="mt-4"><app-skeleton type="table" [rows]="8" [columns]="8"></app-skeleton></div>
+
+<div *ngIf="!loading" class="card mt-4 overflow-x-auto !p-0">
+  <table>
+    <thead>
+      <tr>
+        <th class="!pl-5">Empleado</th>
+        <th *ngFor="let column of columns" class="!text-right">{{ column.label }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let row of rows">
+        <td class="!pl-5">
+          <div class="font-semibold">{{ row.employee.name }}</div>
+          <div class="text-xs text-neutral-500">
+            <span
+              class="mr-1 inline-block size-2 rounded-full"
+              [style.background]="row.employee.area_color || 'var(--color-gray-500)'"
+            ></span>
+            {{ row.employee.area }} · {{ row.employee.employee_code }}
+          </div>
+        </td>
+        <td *ngFor="let column of columns" class="text-right tabular-nums">
+          <span
+            *ngIf="column.warnAt !== undefined && row.metrics[column.key] >= column.warnAt; else plain"
+            class="badge late"
+            >! {{ row.metrics[column.key] }}</span
+          >
+          <ng-template #plain>{{ row.metrics[column.key] }}</ng-template>
+        </td>
+      </tr>
+      <tr *ngIf="!rows.length">
+        <td [attr.colspan]="columns.length + 1" class="py-8 text-center text-sm text-neutral-500">
+          Sin empleados en este filtro.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<p class="mt-2 text-xs text-neutral-500">
+  Marcamos con ! los retardos sin justificar a partir de 3 y cualquier falta sin justificar.
+</p>

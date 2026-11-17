@@ -50,7 +50,12 @@ return [
     |
     */
 
+    // Los tokens (solo la app) no vencen por antigüedad sino por inactividad:
+    // ver app_idle_days y OpenAppSession::isIdle()
     'expiration' => null,
+
+    // Días sin usar la app tras los que se cierra la sesión del celular
+    'app_idle_days' => (int) env('APP_SESSION_IDLE_DAYS', 15),
 
     /*
     |--------------------------------------------------------------------------

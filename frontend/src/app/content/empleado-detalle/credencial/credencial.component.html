@@ -1,0 +1,25 @@
+<section class="card">
+  <div class="mb-2 flex items-center gap-2">
+    <span class="grid size-8 place-items-center rounded-lg bg-neutral-100 dark:bg-neutral-800"><i class="bi bi-qr-code"></i></span>
+    <h3 class="flex-1 text-base">Credencial</h3>
+  </div>
+  <p class="mb-3 text-sm text-neutral-500">
+    Emitida el {{ employee.badge_issued_at ? (employee.badge_issued_at | date: 'd MMM y') : '—' }}
+    <ng-container *ngIf="employee.badge_expires_on"> · vence el {{ employee.badge_expires_on | date: 'd MMM y' }}</ng-container>
+  </p>
+  <div *ngIf="canKiosks" class="flex flex-wrap gap-2">
+    <button type="button" class="btn btn-primary px-2.5 py-1 text-xs" (click)="isViewerOpen = true">
+      <i class="bi bi-person-badge"></i> Ver credencial
+    </button>
+    <button type="button" class="btn btn-danger px-2.5 py-1 text-xs" (click)="reissueBadge()">
+      <i class="bi bi-arrow-repeat"></i> Perdió su credencial
+    </button>
+  </div>
+</section>
+
+<app-credential-viewer
+  *ngIf="isViewerOpen && company"
+  [employee]="employee"
+  [company]="company"
+  (closed)="isViewerOpen = false"
+></app-credential-viewer>

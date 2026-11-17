@@ -1,0 +1,22 @@
+<section class="card">
+  <h3 class="text-base">Apariencia</h3>
+  <p class="mb-4 text-sm text-neutral-500">Se guarda en este navegador y se aplica al momento.</p>
+  <div class="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Tema">
+    <button
+      *ngFor="let mode of modes"
+      type="button"
+      role="radio"
+      [attr.aria-checked]="theme.mode === mode.value"
+      class="flex flex-col items-center gap-2 rounded-xl border p-4 text-sm font-medium transition"
+      [ngClass]="
+        theme.mode === mode.value
+          ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-400'
+          : 'border-neutral-200 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800'
+      "
+      (click)="theme.setMode(mode.value)"
+    >
+      <i class="bi bi-{{ mode.icon }} text-xl" aria-hidden="true"></i>
+      {{ mode.label }}
+    </button>
+  </div>
+</section>

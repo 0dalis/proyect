@@ -6,19 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 
-/**
- * Bitácora del Super Admin: qué hizo, cuándo y sobre qué empresa. Solo se
- * agregan filas; nadie las edita ni las borra desde el panel.
- */
-class SuperAdminAuditLog extends Model
-{
+// Bitácora del Super Admin: solo se agregan filas; nadie las edita ni las borra desde el panel
+class SuperAdminAuditLog extends Model{
     public const UPDATED_AT = null;
 
-    protected $connection = 'central';
-
-    protected $guarded = ['id'];
-
-    /** Etiquetas de las acciones para la tabla y el filtro. */
+    // Etiquetas de las acciones para la tabla y el filtro
     public const ACTIONS = [
         'login' => 'Inicio de sesión',
         'mfa.enabled' => '2FA activada',
@@ -37,18 +29,36 @@ class SuperAdminAuditLog extends Model
         'super_admin.deleted' => 'Super Admin eliminado',
         'rating.published' => 'Opinión publicada',
         'rating.hidden' => 'Opinión ocultada',
+        'contact.attended' => 'Contacto atendido',
     ];
 
-    protected function casts(): array
-    {
-        return ['properties' => 'array', 'created_at' => 'datetime'];
+    protected $connection = 'central';
+    protected $table = 'super_admin_audit_logs';
+    protected $fillable = [
+        'super_admin_id',
+        'super_admin_name',
+        'action',
+        'company_id',
+        'description',
+        'properties',
+    ];
+    protected $casts = [
+        'properties' => 'array',
+        'created_at' => 'datetime',
+    ];
+
+    public function superAdmin(): BelongsTo{
+        return $this->belongsTo(SuperAdmin::class, 'super_admin_id');
+    }
+
+    public function company(): BelongsTo{
+        return $this->belongsTo(Company::class, 'company_id');
     }
 
     /**
      * @param  array<string, mixed>  $properties
      */
-    public static function record(string $action, string $description, ?Company $company = null, array $properties = [], ?SuperAdmin $admin = null): self
-    {
+    public static function record(string $action, string $description, ?Company $company = null, array $properties = [], ?SuperAdmin $admin = null): self{
         $admin ??= Auth::guard('super_admin')->user();
 
         return static::query()->create([
@@ -61,18 +71,7 @@ class SuperAdminAuditLog extends Model
         ]);
     }
 
-    public function actionLabel(): string
-    {
+    public function actionLabel(): string{
         return self::ACTIONS[$this->action] ?? $this->action;
-    }
-
-    public function superAdmin(): BelongsTo
-    {
-        return $this->belongsTo(SuperAdmin::class);
-    }
-
-    public function company(): BelongsTo
-    {
-        return $this->belongsTo(Company::class);
     }
 }

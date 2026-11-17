@@ -1,0 +1,97 @@
+:host {
+  display: block;
+}
+
+/* Línea de tiempo: nodo + tramo que une con el siguiente */
+.tl {
+  --tl-pad: 30px;
+  --tl-size: 16px;
+  --tl-top: 2px;
+  --tl-gap: 1.5rem;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tl-gap);
+  margin: 0;
+  padding: 0 0 0 var(--tl-pad);
+  list-style: none;
+}
+
+.tl__item {
+  position: relative;
+  min-width: 0;
+  --tl-dot: var(--color-neutral-400);
+}
+
+.tl__node {
+  position: absolute;
+  top: var(--tl-top);
+  left: calc(-1 * var(--tl-pad));
+  display: grid;
+  place-items: center;
+  width: var(--tl-size);
+  height: var(--tl-size);
+  border: 2px solid var(--tl-dot);
+  border-radius: 999px;
+}
+
+.tl__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--tl-dot);
+}
+
+/* Tramo vertical: del borde inferior de este nodo al borde superior del siguiente */
+.tl__line {
+  position: absolute;
+  left: calc(var(--tl-size) / 2 - var(--tl-pad) - 0.5px);
+  top: calc(var(--tl-top) + var(--tl-size));
+  bottom: calc(-1 * (var(--tl-gap) + var(--tl-top)));
+  width: 1px;
+  background: var(--color-neutral-200);
+}
+
+:host-context(.dark) .tl__line {
+  background: var(--color-neutral-800);
+}
+
+.tl__item:last-of-type .tl__line {
+  display: none;
+}
+
+/* Estado vacío: se centra sobre todo el ancho, no sobre el contenido */
+.tl > .empty {
+  margin-left: calc(-1 * var(--tl-pad));
+}
+
+.tl__item[data-tone='success'] { --tl-dot: var(--color-green-500); }
+.tl__item[data-tone='primary'] { --tl-dot: var(--color-blue-600); }
+.tl__item[data-tone='danger'] { --tl-dot: var(--color-red-500); }
+.tl__item[data-tone='info'] { --tl-dot: var(--color-sky-500); }
+.tl__item[data-tone='warning'] { --tl-dot: var(--color-amber-500); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tl__item {
+    animation: tl-in 0.3s ease both;
+  }
+
+  .tl__item:nth-child(2) { animation-delay: 40ms; }
+  .tl__item:nth-child(3) { animation-delay: 80ms; }
+  .tl__item:nth-child(4) { animation-delay: 120ms; }
+  .tl__item:nth-child(5) { animation-delay: 160ms; }
+  .tl__item:nth-child(6) { animation-delay: 200ms; }
+  .tl__item:nth-child(7) { animation-delay: 240ms; }
+  .tl__item:nth-child(8) { animation-delay: 280ms; }
+  .tl__item:nth-child(9) { animation-delay: 320ms; }
+  .tl__item:nth-child(10) { animation-delay: 360ms; }
+  .tl__item:nth-child(11) { animation-delay: 400ms; }
+  .tl__item:nth-child(12) { animation-delay: 440ms; }
+}
+
+@keyframes tl-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

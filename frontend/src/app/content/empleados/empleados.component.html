@@ -1,0 +1,289 @@
+<app-page-header
+  heading="Empleados"
+  description="{{ total }} registrados. Límite del plan: {{ auth.user?.company?.limits?.employees }} activos. Toca a un empleado para ver su detalle."
+>
+  <ng-container *ngIf="canManage">
+    <select
+      class="field !w-auto !py-1.5"
+      aria-label="Orientación de la credencial"
+      [ngModel]="printOrientation"
+      (ngModelChange)="setPrintOrientation($event)"
+    >
+      <option value="horizontal">Horizontal</option>
+      <option value="vertical">Vertical</option>
+    </select>
+    <button class="btn" type="button" (click)="printBadges()" [disabled]="!employees.length">
+      <i class="bi bi-person-badge"></i> Imprimir credenciales
+    </button>
+    <button class="btn" type="button" (click)="isImportModalOpen = true">
+      <i class="bi bi-file-earmark-arrow-up"></i> Carga masiva
+    </button>
+    <button class="btn btn-primary" type="button" (click)="openEmployeeModal()">
+      <i class="bi bi-person-plus"></i> Nuevo empleado
+    </button>
+  </ng-container>
+</app-page-header>
+
+<div
+  *ngIf="canManage && pendingSetup > organizeThreshold"
+  class="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+>
+  <i class="bi bi-diagram-3"></i>
+  <span class="flex-1">
+    <strong>{{ pendingSetup }} empleados sin organizar.</strong> Asígnales oficina, turno, área y tipo para que
+    puedan checar.
+  </span>
+  <a routerLink="/panel/empleados/organizar" class="btn btn-primary px-2.5 py-1 text-xs">
+    <i class="bi bi-ui-checks"></i> Organizar empleados
+  </a>
+</div>
+
+<!-- Filtros -->
+<div class="card mb-4 flex flex-wrap items-center gap-2 !p-3">
+  <div class="relative min-w-56 flex-1 sm:max-w-80">
+    <i class="bi bi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-neutral-400"></i>
+    <input
+      class="field !py-1.5 !pl-8"
+      placeholder="Buscar por nombre o código"
+      [(ngModel)]="search"
+      (ngModelChange)="onSearch()"
+    />
+  </div>
+  <select class="field !w-auto !py-1.5" aria-label="Estado" [(ngModel)]="status" (ngModelChange)="loadEmployees()">
+    <option value="">Todos los estados</option>
+    <option value="active">Activos</option>
+    <option value="inactive">Inactivos</option>
+    <option value="terminated">Bajas</option>
+  </select>
+</div>
+
+<app-skeleton *ngIf="loading" type="table" [rows]="8" [columns]="5"></app-skeleton>
+
+<div *ngIf="!loading" class="card overflow-x-auto !p-0">
+  <table>
+    <thead>
+      <tr>
+        <th class="pl-5">Empleado</th>
+        <th>Área</th>
+        <th>Oficina · turno</th>
+        <th>Tipo</th>
+        <th>Estado</th>
+        <th class="pr-5"></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr
+        *ngFor="let employee of employees"
+        class="row-link cursor-pointer"
+        [class.opacity-60]="employee.locked_by_plan"
+        tabindex="0"
+        role="link"
+        [attr.aria-label]="'Ver detalle de ' + employee.first_name + ' ' + employee.last_name"
+        (click)="open(employee)"
+        (keydown.enter)="open(employee)"
+      >
+        <td class="pl-5">
+          <div class="flex items-center gap-3">
+            <span
+              class="grid size-9 shrink-0 place-items-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+            >
+              {{ employee.first_name.charAt(0) }}{{ employee.last_name.charAt(0) }}
+            </span>
+            <div>
+              <div class="font-semibold">
+                {{ employee.first_name }} {{ employee.last_name }}
+                <span
+                  *ngIf="employee.needs_setup"
+                  class="badge pending ml-1"
+                  title="Falta oficina, turno, área o tipo: queda inactivo y no puede checar hasta completarlo"
+                >
+                  <i class="bi bi-hourglass"></i> Sin organizar
+                </span>
+                <span
+                  *ngIf="employee.locked_by_plan"
+                  class="badge ml-1"
+                  title="Fuera del límite de tu plan: no puede checar ni modificarse"
+                >
+                  <i class="bi bi-lock-fill"></i> Bloqueado por plan
+                </span>
+              </div>
+              <div class="text-xs text-neutral-500">
+                {{ employee.employee_code }} · {{ employee.position || 'Sin puesto' }}
+              </div>
+            </div>
+          </div>
+        </td>
+        <td class="text-sm">
+          <span
+            class="mr-1 inline-block size-2 rounded-full"
+            [style.background]="employee.area?.color || 'var(--color-gray-500)'"
+          ></span>
+          {{ employee.area?.name }}
+        </td>
+        <td class="text-sm">{{ employee.office?.name }} · {{ employee.shift?.name }}</td>
+        <td class="text-sm">
+          {{ employee.employment_type === 'temporary' ? 'Temporal' : 'Planta' }}
+          <span *ngIf="employee.work_mode === 'remote'" class="badge ml-1">Home office</span>
+          <div class="text-xs text-neutral-500">
+            <i class="bi" [class.bi-phone]="employee.user_id" [class.bi-display]="!employee.user_id"></i>
+            {{ employee.user_id ? 'Con app' : 'Solo kiosko' }}
+          </div>
+        </td>
+        <td>
+          <span class="badge" [class]="'badge ' + employee.status">{{ labels[employee.status] }}</span>
+        </td>
+        <td class="pr-5 text-right text-neutral-400">
+          <button
+            type="button"
+            class="btn btn-ghost px-2.5 py-1 text-xs"
+            title="Ver credencial"
+            [attr.aria-label]="'Ver credencial de ' + employee.first_name + ' ' + employee.last_name"
+            (click)="$event.stopPropagation(); openCredential(employee)"
+          >
+            <i class="bi bi-person-badge"></i>
+          </button>
+          <i class="bi bi-chevron-right"></i>
+        </td>
+      </tr>
+      <tr *ngIf="!employees.length">
+        <td colspan="6" class="py-10 text-center text-neutral-500">No hay empleados con esos filtros.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<app-importar-modal
+  *ngIf="isImportModalOpen"
+  (closed)="isImportModalOpen = false"
+  (imported)="onImported($event)"
+></app-importar-modal>
+
+<app-credential-viewer
+  *ngIf="credential && auth.user"
+  [employee]="credential"
+  [company]="auth.user.company"
+  (closed)="credential = null"
+></app-credential-viewer>
+
+<!-- Alta de empleado -->
+<app-modal *ngIf="isEmployeeModalOpen" heading="Nuevo empleado" size="lg" (closed)="closeEmployeeModal()">
+  <form [formGroup]="employeeForm" id="employee-form" (ngSubmit)="saveEmployee()">
+    <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+      <div>
+        <label class="label" for="e-first">Nombre(s)</label>
+        <input id="e-first" class="field" formControlName="first_name" [class.invalid]="isFieldInvalid('first_name')" />
+        <p *ngIf="isFieldInvalid('first_name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('first_name') }}</p>
+      </div>
+      <div>
+        <label class="label" for="e-last">Apellidos</label>
+        <input id="e-last" class="field" formControlName="last_name" [class.invalid]="isFieldInvalid('last_name')" />
+        <p *ngIf="isFieldInvalid('last_name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('last_name') }}</p>
+      </div>
+      <div>
+        <label class="label" for="e-position">Puesto</label>
+        <input id="e-position" class="field" formControlName="position" [class.invalid]="isFieldInvalid('position')" />
+        <p *ngIf="isFieldInvalid('position')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('position') }}</p>
+      </div>
+      <div>
+        <label class="label" for="e-office">Oficina</label>
+        <select id="e-office" class="field" formControlName="office_id" (change)="onOfficeChange()" [class.invalid]="isFieldInvalid('office_id')">
+          <option *ngFor="let office of offices" [ngValue]="office.id">{{ office.name }}</option>
+        </select>
+        <p *ngIf="isFieldInvalid('office_id')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('office_id') }}</p>
+      </div>
+      <div>
+        <label class="label" for="e-shift">Turno</label>
+        <select id="e-shift" class="field" formControlName="shift_id" [class.invalid]="isFieldInvalid('shift_id')">
+          <option *ngFor="let shift of officeShifts" [ngValue]="shift.id">
+            {{ shift.name }} ({{ shift.starts_at.slice(0, 5) }}–{{ shift.ends_at.slice(0, 5) }})
+          </option>
+        </select>
+        <p *ngIf="isFieldInvalid('shift_id')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('shift_id') }}</p>
+      </div>
+      <div>
+        <label class="label" for="e-area">Área</label>
+        <select id="e-area" class="field" formControlName="area_id" [class.invalid]="isFieldInvalid('area_id')">
+          <option *ngFor="let area of areas" [ngValue]="area.id">{{ area.name }}</option>
+        </select>
+        <p *ngIf="isFieldInvalid('area_id')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('area_id') }}</p>
+      </div>
+      <div>
+        <label class="label" for="e-mode">Modalidad</label>
+        <select id="e-mode" class="field" formControlName="work_mode">
+          <option value="onsite">Presencial (con geocerca)</option>
+          <option value="remote">Home office permanente</option>
+        </select>
+      </div>
+      <div>
+        <label class="label" for="e-type">Tipo de contrato</label>
+        <select id="e-type" class="field" formControlName="employment_type">
+          <option value="permanent">Planta</option>
+          <option value="temporary">Temporal</option>
+        </select>
+      </div>
+      <div *ngIf="employeeForm.value.employment_type === 'temporary'">
+        <label class="label" for="e-ends">Fin de contrato</label>
+        <input id="e-ends" type="date" class="field" formControlName="contract_ends_on" [class.invalid]="isFieldInvalid('contract_ends_on')" />
+        <p class="mt-1 text-xs text-neutral-500">La credencial vence ese día.</p>
+        <p *ngIf="isFieldInvalid('contract_ends_on')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('contract_ends_on') }}</p>
+      </div>
+
+      <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-neutral-200 p-3 sm:col-span-2 dark:border-neutral-800">
+        <input type="checkbox" role="switch" class="size-4" formControlName="app_access" (change)="onAppAccessChange()" />
+        <div class="flex-1 text-sm">
+          <strong>Acceso a la app</strong>
+          <p class="text-neutral-500">
+            Recibirá por correo el código de empresa y una contraseña temporal. Sin app, checa en el kiosko con su PIN o
+            credencial.
+          </p>
+        </div>
+      </label>
+
+      <div *ngIf="employeeForm.value.app_access">
+        <label class="label" for="e-email">Correo del empleado (será su usuario)</label>
+        <input id="e-email" type="email" class="field" formControlName="email" autocomplete="off" [class.invalid]="isFieldInvalid('email')" />
+        <p *ngIf="isFieldInvalid('email')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('email') }}</p>
+      </div>
+      <div>
+        <label class="label" for="e-pin">
+          PIN del kiosko (6 dígitos)
+          <span *ngIf="employeeForm.value.app_access" class="font-normal text-neutral-500">· opcional, lo crea al entrar a la app</span>
+        </label>
+        <input
+          id="e-pin"
+          class="field"
+          formControlName="pin"
+          inputmode="numeric"
+          maxlength="6"
+          type="password"
+          autocomplete="new-password"
+          [class.invalid]="isFieldInvalid('pin')"
+        />
+        <p *ngIf="isFieldInvalid('pin')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('pin') }}</p>
+      </div>
+
+      <ng-container *ngIf="canManagePayroll">
+        <div>
+          <label class="label" for="e-salary">Sueldo</label>
+          <input id="e-salary" type="number" min="0" step="0.01" class="field" formControlName="salary" placeholder="0.00" [class.invalid]="isFieldInvalid('salary')" />
+          <p *ngIf="isFieldInvalid('salary')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('salary') }}</p>
+        </div>
+        <div>
+          <label class="label" for="e-period">Periodicidad del sueldo</label>
+          <select id="e-period" class="field" formControlName="salary_period">
+            <option value="daily">Diario</option>
+            <option value="weekly">Semanal</option>
+            <option value="biweekly">Quincenal</option>
+            <option value="monthly">Mensual</option>
+          </select>
+        </div>
+      </ng-container>
+    </div>
+  </form>
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closeEmployeeModal()">Cancelar</button>
+    <button class="btn btn-primary" type="submit" form="employee-form" [disabled]="employeeForm.invalid || saving">
+      {{ saving ? 'Guardando…' : 'Crear empleado' }}
+    </button>
+  </div>
+</app-modal>

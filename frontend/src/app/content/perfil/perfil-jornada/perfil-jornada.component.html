@@ -1,0 +1,38 @@
+<ng-container *ngIf="summary as s; else noSummary">
+  <section class="card">
+    <h3 class="mb-3 text-base">Mi jornada</h3>
+    <div class="grid gap-3 text-sm sm:grid-cols-3">
+      <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="text-xs text-neutral-500">Oficina · área</div>
+        <div class="font-semibold">{{ s.office }} · {{ s.area }}</div>
+      </div>
+      <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="text-xs text-neutral-500">Turno</div>
+        <div class="font-semibold">
+          {{ s.shift.name }} · {{ s.shift.starts_at.slice(0, 5) }}–{{ s.shift.ends_at.slice(0, 5) }}
+        </div>
+        <div class="text-xs text-neutral-500">{{ days }}</div>
+      </div>
+      <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="text-xs text-neutral-500">Tolerancia</div>
+        <div class="font-semibold">{{ s.shift.tolerance_minutes }} minutos</div>
+      </div>
+    </div>
+  </section>
+
+  <section *ngIf="s.metrics" class="card">
+    <h3 class="mb-3 text-base">Este mes</h3>
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div *ngFor="let item of monthItems" class="rounded-xl bg-neutral-50 p-3 text-center dark:bg-neutral-800/60">
+        <div class="text-2xl font-bold">{{ item.value }}</div>
+        <div class="text-xs text-neutral-500">{{ item.label }}</div>
+      </div>
+    </div>
+  </section>
+</ng-container>
+
+<ng-template #noSummary>
+  <section class="card">
+    <p class="py-6 text-center text-sm text-neutral-500">No pudimos cargar tu jornada.</p>
+  </section>
+</ng-template>

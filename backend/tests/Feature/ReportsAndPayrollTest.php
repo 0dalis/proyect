@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Actions\RegisterAttendance;
 use App\Enums\AttendanceChannel;
 use App\Enums\Role;
 use App\Models\BonusRule;
@@ -46,7 +45,7 @@ class ReportsAndPayrollTest extends TestCase
     private function punchAt(Employee $employee, string $time): void
     {
         app(TenantManager::class)->connect($this->company);
-        app(RegisterAttendance::class)->handle($employee->refresh(), AttendanceChannel::KioskPin, [], Carbon::parse($time, 'America/Mexico_City'));
+        $this->registerAttendance($employee->refresh(), AttendanceChannel::KioskPin, [], Carbon::parse($time, 'America/Mexico_City'));
     }
 
     private function period(): array
@@ -95,37 +94,44 @@ class ReportsAndPayrollTest extends TestCase
     {
         $owner = $this->ownerOf($this->company);
 
+        // Bono semanal: se revisa de lunes a domingo y se paga en la pre-nómina donde termina la semana
         $this->as($owner)->postJson('/api/bonus-rules', [
-            'name' => 'Puntualidad', 'period' => 'biweekly', 'amount_type' => 'fixed', 'amount' => 500,
+            'name' => 'Puntualidad', 'period' => 'weekly', 'amount_type' => 'fixed', 'amount' => 500,
             'conditions' => [['metric' => 'unjustified_lates', 'operator' => '<', 'value' => 3]],
         ])->assertCreated();
 
-        $rows = collect($this->as($owner)->getJson('/api/payroll?'.http_build_query($this->period()))->assertOk()->json('rows'))->keyBy('employee.id');
+        $rows = collect($this->as($owner)->getJson('/api/payroll?'.http_build_query($this->week()))->assertOk()->json('rows'))->keyBy('employee.id');
 
         $this->assertSame(500, (int) $rows[$this->punctual->id]['bonus_total']);
         $this->assertSame(0, (int) $rows[$this->late->id]['bonus_total']);
 
-        // 7500 quincenal = 500 diarios; 5 días de periodo y 1 falta sin justificar
-        $this->assertEquals(2500, $rows[$this->late->id]['base']);
+        // 7500 quincenal = 500 diarios; 7 días de periodo y 1 falta sin justificar
+        $this->assertEquals(3500, $rows[$this->late->id]['base']);
         $this->assertEquals(500, $rows[$this->late->id]['deductions']);
-        $this->assertEquals(2000, $rows[$this->late->id]['total']);
-        $this->assertEquals(3000, $rows[$this->punctual->id]['total']);
+        $this->assertEquals(3000, $rows[$this->late->id]['total']);
+        $this->assertEquals(4000, $rows[$this->punctual->id]['total']);
+    }
+
+    /** Semana completa (lunes 21 a domingo 27): cierra la ventana de un bono semanal. */
+    private function week(): array
+    {
+        return ['from' => '2026-09-21', 'to' => '2026-09-27'];
     }
 
     public function test_justifying_lates_makes_the_employee_eligible_again(): void
     {
         app(TenantManager::class)->connect($this->company);
         BonusRule::query()->create([
-            'name' => 'Puntualidad', 'period' => 'biweekly', 'amount_type' => 'percent', 'amount' => 10,
+            'name' => 'Puntualidad', 'period' => 'weekly', 'amount_type' => 'percent', 'amount' => 10,
             'conditions' => [['metric' => 'unjustified_lates', 'operator' => '<', 'value' => 3]],
         ]);
         $recordId = $this->late->attendanceRecords()->where('status', 'late')->value('id');
 
         $admin = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Admin]);
-        $this->as($admin)->patchJson("/api/attendance/{$recordId}/justify", ['is_justified' => true])->assertOk();
+        $this->as($admin)->patchJson("/api/attendance/{$recordId}/justify", ['is_justified' => true, 'reason' => 'Cita médica'])->assertOk();
 
-        $rows = collect($this->as($admin)->getJson('/api/payroll?'.http_build_query($this->period()))->json('rows'))->keyBy('employee.id');
-        $this->assertEquals(250, $rows[$this->late->id]['bonus_total']); // 10% de 2500
+        $rows = collect($this->as($admin)->getJson('/api/payroll?'.http_build_query($this->week()))->json('rows'))->keyBy('employee.id');
+        $this->assertEquals(350, $rows[$this->late->id]['bonus_total']); // 10% de la semana: 7 días × 500
     }
 
     public function test_modules_can_be_turned_off_by_the_owner(): void
@@ -150,7 +156,7 @@ class ReportsAndPayrollTest extends TestCase
         $admin = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Admin]);
 
         $this->as($admin)->postJson('/api/attendance/manual', [
-            'employee_id' => $this->late->id, 'recorded_at' => '2026-09-24 09:10',
+            'employee_id' => $this->late->id, 'recorded_at' => '2026-09-24 09:10', 'reason' => 'Olvidó checar',
         ])->assertCreated()->assertJsonPath('status', 'on_time')->assertJsonPath('type', 'check_in');
     }
 
