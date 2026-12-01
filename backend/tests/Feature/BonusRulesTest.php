@@ -114,14 +114,17 @@ class BonusRulesTest extends TestCase
         $this->assertEquals(400, $this->payroll('2026-10-16', '2026-10-31')[$this->twoLates->id]['bonus_total']);
     }
 
-    public function test_lates_turn_into_absences_only_for_bonuses_and_linked_bonuses_are_lost(): void
+    public function test_a_bonus_can_treat_lates_as_absences_and_linked_bonuses_are_lost(): void
     {
-        $this->company->update(['lates_per_absence' => 3]);
         $this->wholeOctober();
 
+        // "3 retardos cuentan como falta" se expresa en el propio bono (antes era un ajuste de la empresa)
         $attendance = $this->rule([
             'name' => 'Asistencia', 'amount' => 500,
-            'conditions' => [['metric' => 'absences_for_bonus', 'operator' => '=', 'value' => 0]],
+            'conditions' => [
+                ['metric' => 'unjustified_absences', 'operator' => '=', 'value' => 0],
+                ['metric' => 'unjustified_lates', 'operator' => '<', 'value' => 3],
+            ],
         ]);
         $this->punctualityTiers(['requires_rule_ids' => [$attendance->id]]);
 
@@ -130,13 +133,11 @@ class BonusRulesTest extends TestCase
         // 2 retardos: asistencia completa + puntualidad del 2.º escalón
         $this->assertEquals(900, $rows[$this->twoLates->id]['bonus_total']);
 
-        // 3 retardos = 1 falta para bonos: pierde asistencia y, por estar ligado, puntualidad
+        // 3 retardos: pierde asistencia y, por estar ligado, puntualidad
         $this->assertEquals(0, $rows[$this->threeLates->id]['bonus_total']);
 
-        // Los retardos fueron en la 1.ª quincena: ahí se ve la conversión...
+        // Los retardos NO descuentan salario: no faltó ningún día
         $firstHalf = $this->payroll('2026-10-01', '2026-10-15')[$this->threeLates->id];
-        $this->assertSame(1, $firstHalf['metrics']['absences_for_bonus']);
-        // ...pero NO se le descuenta salario: no faltó ningún día
         $this->assertSame(0, $firstHalf['metrics']['unjustified_absences']);
         $this->assertEquals(0, $firstHalf['deductions']);
     }
@@ -208,12 +209,12 @@ class BonusRulesTest extends TestCase
     {
         $owner = $this->ownerOf($this->company);
         $attendance = $this->rule(['name' => 'Asistencia', 'amount' => 500,
-            'conditions' => [['metric' => 'absences_for_bonus', 'operator' => '=', 'value' => 0]]]);
+            'conditions' => [['metric' => 'unjustified_absences', 'operator' => '=', 'value' => 0]]]);
         $punctuality = $this->punctualityTiers(['requires_rule_ids' => [$attendance->id]]);
 
         $this->as($owner)->putJson("/api/bonus-rules/{$attendance->id}", [
             'name' => 'Asistencia', 'period' => 'monthly', 'amount_type' => 'fixed', 'amount' => 500,
-            'conditions' => [['metric' => 'absences_for_bonus', 'operator' => '=', 'value' => 0]],
+            'conditions' => [['metric' => 'unjustified_absences', 'operator' => '=', 'value' => 0]],
             'requires_rule_ids' => [$punctuality->id],
         ])->assertUnprocessable()->assertJsonValidationErrors('requires_rule_ids');
 
@@ -226,10 +227,12 @@ class BonusRulesTest extends TestCase
     {
         $owner = $this->ownerOf($this->company);
 
-        $this->as($owner)->patchJson('/api/company/settings', ['lates_per_absence' => 3, 'deduct_seventh_day' => true])->assertOk();
+        $this->as($owner)->patchJson('/api/company/settings', ['deduct_seventh_day' => true])->assertOk();
 
         $this->as($owner)->getJson('/api/bonus-rules')
-            ->assertJsonPath('settings.lates_per_absence', 3)
-            ->assertJsonPath('settings.deduct_seventh_day', true);
+            ->assertJsonPath('settings.deduct_seventh_day', true)
+            // La conversión de retardos ya no existe: cada bono la pone en sus condiciones
+            ->assertJsonMissingPath('settings.lates_per_absence')
+            ->assertJsonMissingPath('metrics.absences_for_bonus');
     }
 }

@@ -167,6 +167,8 @@ class RolesAndAccessTest extends TestCase
 
     public function test_announcement_to_an_area_reaches_only_that_area(): void
     {
+        // Enviar avisos es de Plus y Premium
+        $this->company->update(['plan_id' => \App\Models\Plan::query()->where('slug', 'plus')->value('id')]);
         app(TenantManager::class)->connect($this->company);
         $warehouseId = Area::query()->where('name', 'Almacén')->value('id');
 

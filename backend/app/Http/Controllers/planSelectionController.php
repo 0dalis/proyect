@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CompanyStatus;
+use App\Enums\PlanModule;
 use App\Http\Resources\CurrentUserResource;
 use App\Mail\billing\mailPlanIniciado;
+use App\Models\Coupon;
 use App\Models\Plan;
 use App\Tenancy\TenantManager;
 use App\Traits\functions;
@@ -58,6 +60,15 @@ class planSelectionController extends Controller{
         return response()->json(['client_secret' => $this->billingSetupIntent($request->user()->company)]);
     }
 
+    // "¿Tienes un cupón?": dice qué descuento da y a qué planes aplica, para mostrar el precio final
+    public function coupon(Request $request){
+        $this->ensureAccepted($request);
+
+        $data = $request->validate(['code' => ['required', 'string', 'max:40']]);
+
+        return response()->json($this->usableCoupon($data['code'])->toPublicArray());
+    }
+
     /*
      * En el modal de bienvenida (empresa sin base): Free queda activa sin prueba; los de pago inician
      * la prueba y el primer cobro es un día antes de que termine. Después se cobra de inmediato.
@@ -69,12 +80,14 @@ class planSelectionController extends Controller{
             'plan' => ['required', 'string', Rule::exists('plans', 'slug')->where('is_active', true)->where('is_public', true)],
             'interval' => ['required', 'in:month,year'],
             'payment_method' => ['nullable', 'string', 'max:255'],
+            'coupon' => ['nullable', 'string', 'max:40'],
         ]);
 
         $user = $request->user();
         $company = $user->company;
         $plan = Plan::query()->where('slug', $data['plan'])->firstOrFail();
         $interval = $data['interval'];
+        $coupon = filled($data['coupon'] ?? null) ? $this->usableCoupon($data['coupon'], $plan) : null;
 
         if ($company->status !== CompanyStatus::Onboarding && $company->plan_id === $plan->id) {
             throw ValidationException::withMessages(['plan' => 'Ya tienes este plan.']);
@@ -88,7 +101,8 @@ class planSelectionController extends Controller{
 
         if (! $plan->isFree()) {
             // Si Stripe rechaza la tarjeta, no se crea nada
-            $this->billingSubscribe($company, $plan, $interval, $data['payment_method'] ?? null, $chargeOn);
+            $this->billingSubscribe($company, $plan, $interval, $data['payment_method'] ?? null, $chargeOn, $coupon);
+            $coupon?->increment('times_redeemed');
         } elseif (! $firstTime) {
             $this->billingCancelNow($company);
         }
@@ -99,9 +113,9 @@ class planSelectionController extends Controller{
                 'plan_id' => $plan->id,
                 'billing_interval' => $plan->isFree() ? null : $interval,
                 'past_due_since' => null,
-                // Free no incluye pre-nómina ni bonos
-                'payroll_enabled' => $plan->includes_payroll && $company->payroll_enabled,
-                'bonuses_enabled' => $plan->includes_payroll && $company->bonuses_enabled,
+                // Si el plan nuevo no trae pre-nómina o bonos, se apagan
+                'payroll_enabled' => $plan->hasModule(PlanModule::Payroll) && $company->payroll_enabled,
+                'bonuses_enabled' => $plan->hasModule(PlanModule::Bonuses) && $company->bonuses_enabled,
             ])->save();
             DB::connection('central')->commit();
         } catch (\Throwable $th) {
@@ -118,7 +132,8 @@ class planSelectionController extends Controller{
             $company->forceFill(['status' => $status, 'trial_ends_at' => null])->save();
             $tenants->run($company, fn () => $this->logActivity(
                 'plan_changed',
-                description: "Cambió al plan {$plan->name}".($plan->isFree() ? '' : ($interval === 'year' ? ' (anual)' : ' (mensual)')),
+                description: "Cambió al plan {$plan->name}".($plan->isFree() ? '' : ($interval === 'year' ? ' (anual)' : ' (mensual)'))
+                    .($coupon ? " con el cupón {$coupon->code}" : ''),
             ));
         }
 
@@ -145,6 +160,17 @@ class planSelectionController extends Controller{
             'interval' => $plan->isFree() ? null : $interval,
             'user' => new CurrentUserResource($user->refresh()),
         ]);
+    }
+
+    private function usableCoupon(string $code, ?Plan $plan = null): Coupon{
+        $coupon = Coupon::findByCode($code);
+        $reason = $coupon ? $coupon->unavailableReason($plan) : 'No encontramos ese cupón. Revisa que esté bien escrito.';
+
+        if ($reason) {
+            throw ValidationException::withMessages(['coupon' => $reason]);
+        }
+
+        return $coupon;
     }
 
     private function ensureAccepted(Request $request): void{

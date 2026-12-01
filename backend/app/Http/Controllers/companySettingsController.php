@@ -20,10 +20,6 @@ class companySettingsController extends Controller{
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:120'],
             'employees_can_use_web' => ['sometimes', 'boolean'],
-            'payroll_enabled' => ['sometimes', 'boolean'],
-            'bonuses_enabled' => ['sometimes', 'boolean'],
-            // Cada N retardos = 1 falta, solo para bonos (null = no se convierten)
-            'lates_per_absence' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:20'],
             // Séptimo día proporcional por falta injustificada (LFT art. 69)
             'deduct_seventh_day' => ['sometimes', 'boolean'],
             'timezone' => ['sometimes', 'timezone:all'],
@@ -34,12 +30,6 @@ class companySettingsController extends Controller{
         ]);
 
         $company = $request->user()->company;
-
-        if (! $company->plan->includes_payroll && (($data['payroll_enabled'] ?? false) || ($data['bonuses_enabled'] ?? false))) {
-            throw ValidationException::withMessages([
-                'payroll_enabled' => "Tu plan {$company->plan->name} no incluye pre-nómina ni bonos.",
-            ]);
-        }
 
         $before = $company->only(array_keys($data));
         $company->update($data);
@@ -115,7 +105,7 @@ class companySettingsController extends Controller{
 
         return response()->json([
             'plan' => [
-                ...$company->plan->only(['name', 'slug', 'monthly_price', 'employee_block_size', 'employee_block_price', 'extra_office_price', 'includes_payroll']),
+                ...$company->plan->only(['name', 'slug', 'monthly_price', 'modules']),
                 'yearly_price' => $company->plan->yearlyPrice(),
                 'is_free' => $company->plan->isFree(),
             ],
@@ -125,11 +115,11 @@ class companySettingsController extends Controller{
             'status' => $company->status->value,
             'status_label' => $company->status->label(),
             'trial_ends_at' => $company->trial_ends_at,
-            'extras' => $company->only(['extra_employee_blocks', 'extra_offices']),
+            // hint: qué hacer al llegar al límite (subir de plan o plan a la medida)
             'usage' => [
                 'employees' => ['used' => Employee::query()->where('status', EmployeeStatus::Active)->count(), 'limit' => $company->employeeLimit(),
-                    'locked' => count($this->planSeatsLockedEmployeeIds($company))],
-                'offices' => ['used' => Office::query()->count(), 'limit' => $company->officeLimit()],
+                    'locked' => count($this->planSeatsLockedEmployeeIds($company)), 'hint' => $company->upgradeHint('employees')],
+                'offices' => ['used' => Office::query()->count(), 'limit' => $company->officeLimit(), 'hint' => $company->upgradeHint('offices')],
             ],
             // Informativo: los usuarios de la app no tienen límite propio
             'app_users' => User::query()->where('company_id', $company->id)->whereNotNull('employee_id')

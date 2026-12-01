@@ -11,6 +11,7 @@ Route::prefix('onboarding')->middleware('can:owner')->group(function(){
     Route::post('accept', [planSelectionController::class,'accept'])                                ->name('web.onboarding.aceptar');
     Route::post('setup-intent', [planSelectionController::class,'setupIntent'])->middleware('throttle:10,1') ->name('web.onboarding.tarjeta');
     Route::post('subscribe', [planSelectionController::class,'subscribe'])->middleware('throttle:10,1')      ->name('web.onboarding.plan');
+    Route::post('coupon', [planSelectionController::class,'coupon'])->middleware('throttle:10,1')            ->name('web.onboarding.cupon');
 });
 
 // Configuración: solo el dueño
@@ -27,6 +28,7 @@ Route::prefix('company/billing')->middleware('can:owner')->group(function(){
     Route::get('plans', [planSelectionController::class,'show'])                                               ->name('web.empresa.plan.opciones');
     Route::post('setup-intent', [planSelectionController::class,'setupIntent'])->middleware('throttle:10,1')   ->name('web.empresa.plan.tarjeta');
     Route::post('subscribe', [planSelectionController::class,'subscribe'])->middleware('throttle:10,1')        ->name('web.empresa.plan.cambiar');
+    Route::post('coupon', [planSelectionController::class,'coupon'])->middleware('throttle:10,1')              ->name('web.empresa.plan.cupon');
 });
 
 // Eliminar la empresa de AsistControl: solo el dueño

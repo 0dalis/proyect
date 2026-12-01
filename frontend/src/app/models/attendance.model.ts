@@ -114,8 +114,6 @@ export type Metrics = Record<
   | 'unjustified_lates'
   | 'absences'
   | 'unjustified_absences'
-  /** Faltas sin justificar + retardos convertidos (empresa: N retardos = 1 falta). Solo para bonos. */
-  | 'absences_for_bonus'
   | 'early_leaves'
   | 'minutes_late'
   | 'excused_days'

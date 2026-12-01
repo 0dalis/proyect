@@ -21,7 +21,6 @@ const EMPTY = { name: '', phone: '', email: '', company: '', message: '', websit
 export class LandingContactComponent {
   /** El cálculo de la sección de precios viaja con el mensaje. */
   @Input() employees = 20;
-  @Input() offices = 1;
   @Input() whatsappUrl: string | null = null;
   @Input() supportEmail: string | null = null;
 
@@ -82,7 +81,7 @@ export class LandingContactComponent {
     this.sending = true;
     this.contactError = null;
     this.serverErrors = {};
-    this.publico.contact({ ...this.form.getRawValue(), employees: this.employees, offices: this.offices }).subscribe({
+    this.publico.contact({ ...this.form.getRawValue(), employees: this.employees }).subscribe({
       next: ({ message }) => {
         this.sending = false;
         this.sent = message;

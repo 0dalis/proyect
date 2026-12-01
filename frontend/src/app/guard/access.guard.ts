@@ -16,7 +16,8 @@ import { AuthService } from '../services/auth.service';
 export interface RouteAccess {
   permission?: string;
   roles?: RoleName[];
-  module?: 'payroll' | 'bonuses';
+  /** Módulo del plan (App\Enums\PlanModule): payroll, bonuses, announcements, events, kiosks, reports, audit */
+  module?: string;
   requiresEmployee?: boolean;
 }
 

@@ -2,14 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\PlanModule;
 use App\Tenancy\TenantManager;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Bloquea las rutas de un módulo opcional (sueldos, bonos) si el plan no lo
- * incluye (Free, Básico) o el dueño lo apagó.
+ * Bloquea las rutas de un módulo (`module:payroll`, `module:kiosks`…) si el
+ * plan de la empresa no lo incluye.
  */
 class EnsureModuleEnabled
 {
@@ -18,18 +19,12 @@ class EnsureModuleEnabled
     public function handle(Request $request, Closure $next, string $module): Response
     {
         $company = $this->tenants->currentOrFail();
-
-        if (! $company->plan->includes_payroll) {
-            return response()->json([
-                'message' => "Tu plan {$company->plan->name} no incluye pre-nómina ni bonos. Mejora tu plan para usarlos.",
-                'code' => 'module_not_in_plan',
-            ], 403);
-        }
+        $module = PlanModule::from($module);
 
         if (! $company->moduleAvailable($module)) {
             return response()->json([
-                'message' => 'Este módulo está desactivado. El dueño puede activarlo en Configuración.',
-                'code' => 'module_disabled',
+                'message' => "Tu plan {$company->plan->name} no incluye {$module->label()}. Mejora tu plan para usarlo.",
+                'code' => 'module_not_in_plan',
             ], 403);
         }
 

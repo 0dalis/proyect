@@ -1,0 +1,127 @@
+<div class="flex flex-wrap items-center gap-2 rounded-2xl border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900">
+  <!-- Tipo de periodo -->
+  <div class="inline-flex rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800" role="radiogroup" aria-label="Tipo de periodo">
+    <button
+      *ngFor="let m of modes"
+      type="button"
+      role="radio"
+      class="rounded-lg px-3 py-1 text-xs font-medium transition"
+      [ngClass]="mode === m.value ? 'bg-white text-neutral-900 shadow-sm dark:bg-neutral-950 dark:text-white' : 'text-neutral-500'"
+      [attr.aria-checked]="mode === m.value"
+      (click)="setMode(m.value)"
+    >
+      {{ m.label }}
+    </button>
+  </div>
+
+  <!-- Periodo: flechas y calendario -->
+  <div class="relative flex items-center gap-1">
+    <button type="button" class="btn px-2 py-1" (click)="step(-1)" aria-label="Periodo anterior">
+      <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    </button>
+
+    <button
+      type="button"
+      class="field flex !w-auto min-w-64 cursor-pointer items-center gap-2 !py-1 text-left text-sm"
+      [attr.aria-expanded]="open"
+      aria-haspopup="dialog"
+      (click)="toggle()"
+    >
+      <i class="bi bi-calendar3 text-neutral-400" aria-hidden="true"></i>
+      <span class="flex-1">{{ label }}</span>
+      <i class="bi bi-chevron-down text-xs text-neutral-400" aria-hidden="true"></i>
+    </button>
+
+    <button type="button" class="btn px-2 py-1" (click)="step(1)" [disabled]="isCurrent" aria-label="Periodo siguiente">
+      <i class="bi bi-chevron-right" aria-hidden="true"></i>
+    </button>
+
+    <!-- Calendario -->
+    <div
+      *ngIf="open"
+      class="absolute top-full left-9 z-40 mt-2 w-72 rounded-2xl border border-neutral-200 bg-white p-3 shadow-xl dark:border-neutral-700 dark:bg-neutral-900"
+      role="dialog"
+      aria-label="Elegir periodo"
+    >
+      <!-- Encabezado: mes (semana/quincena) o año (mes) -->
+      <div *ngIf="mode !== 'year'" class="mb-2 flex items-center justify-between">
+        <button type="button" class="btn btn-ghost px-2 py-1" (click)="moveMonth(mode === 'month' ? -12 : -1)" aria-label="Anterior">
+          <i class="bi bi-chevron-left" aria-hidden="true"></i>
+        </button>
+        <span class="text-sm font-semibold">{{ mode === 'month' ? viewYear : monthTitle }}</span>
+        <button type="button" class="btn btn-ghost px-2 py-1" (click)="moveMonth(mode === 'month' ? 12 : 1)" [disabled]="!canMoveForward()" aria-label="Siguiente">
+          <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <!-- Semana / quincena: se resalta el periodo completo -->
+      <div *ngIf="mode === 'week' || mode === 'fortnight'" (mouseleave)="hovered = null">
+        <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-neutral-400">
+          <span *ngFor="let d of weekdays" class="py-1">{{ d }}</span>
+        </div>
+        <div *ngFor="let week of calendarWeeks; trackBy: trackWeek" class="grid grid-cols-7">
+          <button
+            *ngFor="let day of week; let i = index; trackBy: trackDay"
+            type="button"
+            class="h-8 text-sm transition-colors"
+            [ngClass]="{
+              'text-neutral-300 dark:text-neutral-600': !day.inMonth || (day.noData && !isSelected(day)),
+              'cursor-not-allowed opacity-40': dayDisabled(day),
+              'bg-blue-100 dark:bg-blue-950': isHovered(day) && !isSelected(day) && !day.noData,
+              'bg-neutral-100 dark:bg-neutral-800': isHovered(day) && !isSelected(day) && day.noData,
+              'bg-blue-600 font-semibold text-white': isSelected(day) && !day.noData,
+              'bg-neutral-400 font-semibold text-white dark:bg-neutral-600': isSelected(day) && day.noData,
+              'rounded-l-lg': i === 0 || day.iso === day.period.from,
+              'rounded-r-lg': i === 6 || day.iso === day.period.to
+            }"
+            [disabled]="dayDisabled(day)"
+            (mouseenter)="hovered = day.period.from"
+            (click)="choose(day.period, dayDisabled(day))"
+            [attr.aria-label]="day.iso"
+          >
+            {{ day.day }}
+          </button>
+        </div>
+        <p class="mt-2 text-center text-[11px] text-neutral-500">
+          {{ mode === 'week' ? 'Elige una semana (lunes a domingo)' : 'Elige la 1.ª (1–15) o la 2.ª quincena (16–fin)' }}
+        </p>
+      </div>
+
+      <!-- Mes -->
+      <div *ngIf="mode === 'month'" class="grid grid-cols-3 gap-1.5">
+        <button
+          *ngFor="let cell of monthCells; trackBy: trackCell"
+          type="button"
+          class="rounded-lg py-2 text-sm transition-colors"
+          [ngClass]="cellClass(cell)"
+          [class.opacity-40]="cell.blocked"
+          [disabled]="cell.blocked"
+          (click)="choose(cell.period, cell.blocked)"
+        >
+          {{ cell.label }}
+        </button>
+      </div>
+
+      <!-- Año -->
+      <div *ngIf="mode === 'year'" class="grid grid-cols-3 gap-1.5">
+        <button
+          *ngFor="let cell of yearCells; trackBy: trackCell"
+          type="button"
+          class="rounded-lg py-2 text-sm transition-colors"
+          [ngClass]="cellClass(cell)"
+          [class.opacity-40]="cell.blocked"
+          [disabled]="cell.blocked"
+          (click)="choose(cell.period, cell.blocked)"
+        >
+          {{ cell.label }}
+        </button>
+      </div>
+
+      <!-- Qué significa el gris -->
+      <p *ngIf="minDate && showsNoData" class="mt-3 flex items-center justify-center gap-1.5 border-t border-neutral-200 pt-2 text-[11px] text-neutral-500 dark:border-neutral-700">
+        <span class="inline-block size-2.5 rounded-sm bg-neutral-300 dark:bg-neutral-600" aria-hidden="true"></span>
+        Sin datos: tu empresa empezó el {{ minDateLabel }}
+      </p>
+    </div>
+  </div>
+</div>

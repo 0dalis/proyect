@@ -31,8 +31,12 @@ class payrollController extends Controller{
 
     public function index(Request $request): JsonResponse|StreamedResponse{
         [$from, $to] = $this->range($request);
-        $rows = $this->rows($from, $to);
-        $closed = PayrollPeriod::query()->overlapping($from, $to)->get(['id', 'name', 'starts_on', 'ends_on']);
+        $company = app(TenantManager::class)->currentOrFail();
+        // Antes de que existiera la empresa no hay datos: se responde en ceros (el panel lo muestra en gris)
+        $beforeStart = $to->lt($company->startedOn());
+        $from = $beforeStart ? $from : $this->fromCompanyStart($from, $to);
+        $rows = $beforeStart ? [] : $this->rows($from, $to);
+        $closed = $beforeStart ? collect() : PayrollPeriod::query()->overlapping($from, $to)->get(['id', 'name', 'starts_on', 'ends_on']);
 
         if ($request->query('format') === 'csv') {
             $this->logActivity('exported', description: "Exportó la pre-nómina del {$from->format('d/m/Y')} al {$to->format('d/m/Y')}");
@@ -43,9 +47,15 @@ class payrollController extends Controller{
         return response()->json([
             'rows' => $rows,
             'totals' => $this->totals($rows),
-            'bonuses_enabled' => app(TenantManager::class)->currentOrFail()->bonuses_enabled,
+            'bonuses_enabled' => app(TenantManager::class)->currentOrFail()->moduleAvailable('bonuses'),
             // Si el rango toca un periodo cerrado, el panel lo avisa
             'closed_periods' => $closed,
+            // Si la empresa empezó dentro del periodo, se calcula desde ese día
+            'from' => $from->toDateString(),
+            'company_started_on' => $company->startedOn()->toDateString(),
+            'before_start' => $beforeStart,
+            // Cargados en masa sin oficina, turno o área: no entran hasta organizarlos
+            'pending_setup' => Employee::query()->pendingSetup()->count(),
         ]);
     }
 
@@ -62,6 +72,14 @@ class payrollController extends Controller{
         [$from, $to] = $this->range($request);
         $data = $request->validate(['name' => ['nullable', 'string', 'max:120']]);
         $company = app(TenantManager::class)->currentOrFail();
+
+        // Solo periodos de nómina completos: un rango cualquiera bloquearía fechas sueltas
+        if (! $this->isPayrollPeriod($from, $to)) {
+            throw ValidationException::withMessages([
+                'from' => 'Elige una semana (lunes a domingo), una quincena (1–15 o 16–fin de mes) o un mes completo.',
+            ]);
+        }
+        $from = $this->fromCompanyStart($from, $to);
 
         // Solo se cierra lo que ya pasó en la zona horaria de la empresa
         if ($to->toDateString() > now($company->timezone)->toDateString()) {
@@ -132,6 +150,31 @@ class payrollController extends Controller{
         $period->delete();
 
         return response()->json(['message' => "Reabriste \"{$name}\"."]);
+    }
+
+    /** El periodo donde empezó la empresa cuenta desde ese día; uno anterior no existe. */
+    private function fromCompanyStart(Carbon $from, Carbon $to): Carbon{
+        $start = app(TenantManager::class)->currentOrFail()->startedOn();
+
+        if ($to->lt($start)) {
+            throw ValidationException::withMessages([
+                'from' => "Tu empresa empezó a usar el sistema el {$start->format('d/m/Y')}: no hay pre-nómina antes de esa fecha.",
+            ]);
+        }
+
+        return $from->lt($start) ? $start->copy() : $from;
+    }
+
+    /** Semana lunes-domingo, quincena 1-15 / 16-fin de mes o mes calendario. */
+    private function isPayrollPeriod(Carbon $from, Carbon $to): bool{
+        $from = $from->copy()->startOfDay();
+        $to = $to->copy()->startOfDay();
+        $sameMonth = $from->isSameMonth($to);
+
+        return ($from->isMonday() && $to->equalTo($from->copy()->addDays(6)))
+            || ($sameMonth && $from->day === 1 && $to->day === 15)
+            || ($sameMonth && $from->day === 16 && $to->isLastOfMonth())
+            || ($sameMonth && $from->day === 1 && $to->isLastOfMonth());
     }
 
     /**

@@ -26,6 +26,8 @@ class Shift extends Model{
         'absence_after_minutes',
         'early_checkin_minutes',
         'late_checkout_minutes',
+        // La app pide estar dentro de la geocerca de la oficina del turno
+        'requires_geofence',
         'is_default',
     ];
     protected $casts = [
@@ -37,6 +39,7 @@ class Shift extends Model{
         'absence_after_minutes' => 'integer',
         'early_checkin_minutes' => 'integer',
         'late_checkout_minutes' => 'integer',
+        'requires_geofence' => 'boolean',
         'is_default' => 'boolean',
     ];
 

@@ -4,10 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\CompanyStatus;
 use App\Enums\Role;
+use App\Filament\Resources\Coupons\Pages\CreateCoupon;
 use App\Models\Company;
+use App\Models\Coupon;
 use App\Models\Plan;
+use App\Models\SuperAdmin;
 use App\Models\User;
 use App\Mail\billing\mailPagoFallido;
+use App\Mail\billing\mailPagoRecibido;
 use App\Mail\billing\mailPlanBajado;
 use App\Mail\billing\mailPlanIniciado;
 use App\Tenancy\TenantManager;
@@ -15,6 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Events\WebhookReceived;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class OnboardingAndBillingTest extends TestCase
@@ -22,7 +27,7 @@ class OnboardingAndBillingTest extends TestCase
     /**
      * Empresa recién confirmada: el dueño está en el modal de bienvenida.
      */
-    private function onboardingCompany(): Company
+    private function onboardingCompany(string $email = 'sol@pan.test'): Company
     {
         $company = Company::query()->create([
             'name' => 'Panadería Sol',
@@ -31,7 +36,7 @@ class OnboardingAndBillingTest extends TestCase
             'status' => CompanyStatus::Pending,
         ]);
         $owner = User::query()->create([
-            'company_id' => $company->id, 'name' => 'Sol', 'email' => 'sol@pan.test',
+            'company_id' => $company->id, 'name' => 'Sol', 'email' => $email,
             'password' => 'password', 'is_owner' => true,
         ]);
         $owner->markEmailAsVerified();
@@ -86,7 +91,7 @@ class OnboardingAndBillingTest extends TestCase
             ->assertJsonPath('status', 'active')
             ->assertJsonPath('trial_ends_at', null)
             ->assertJsonPath('user.company.onboarding', false)
-            ->assertJsonPath('user.company.includes_payroll', false);
+            ->assertJsonPath('user.company.plan_modules', fn (array $modules) => ! in_array('payroll', $modules, true));
 
         $company->refresh();
         $this->assertSame(CompanyStatus::Active, $company->status);
@@ -98,7 +103,6 @@ class OnboardingAndBillingTest extends TestCase
         $this->as($owner)->getJson('/api/payroll?from=2026-09-01&to=2026-09-15')
             ->assertForbidden()
             ->assertJsonPath('code', 'module_not_in_plan');
-        $this->as($owner)->patchJson('/api/company/settings', ['payroll_enabled' => true])->assertUnprocessable();
     }
 
     public function test_paid_plan_starts_the_trial_and_charges_one_day_before_it_ends(): void
@@ -114,7 +118,7 @@ class OnboardingAndBillingTest extends TestCase
             ->assertOk()
             ->assertJsonPath('status', 'trial')
             ->assertJsonPath('interval', 'year')
-            ->assertJsonPath('plan.yearly_price', 1299 * 11);
+            ->assertJsonPath('plan.yearly_price', 699 * 11);
 
         $trialEnds = $company->refresh()->trial_ends_at;
         $this->assertSame(CompanyStatus::Trial, $company->status);
@@ -125,6 +129,70 @@ class OnboardingAndBillingTest extends TestCase
             $trialEnds->copy()->subDay()->toDateString(),
             Carbon::parse($response->json('charge_on'))->toDateString(),
         );
+    }
+
+    public function test_owner_checks_a_coupon_and_uses_it_on_a_paid_plan(): void
+    {
+        Mail::fake();
+        Coupon::query()->create([
+            'code' => 'buenfin30', 'name' => 'Buen Fin', 'discount_type' => Coupon::PERCENT, 'value' => 30,
+            'duration' => Coupon::REPEATING, 'duration_in_months' => 3, 'max_redemptions' => 1,
+            'plan_ids' => [Plan::query()->where('slug', 'plus')->value('id')],
+        ]);
+        $owner = $this->ownerOf($this->onboardingCompany());
+
+        // Antes de aceptar los términos no se valida nada
+        $this->as($owner)->postJson('/api/onboarding/coupon', ['code' => 'BUENFIN30'])->assertUnprocessable()->assertJsonValidationErrors('accept_terms');
+        $this->accept($owner);
+
+        // Sin importar mayúsculas: dice el descuento y a qué planes aplica
+        $this->as($owner)->postJson('/api/onboarding/coupon', ['code' => ' buenFin30 '])->assertOk()
+            ->assertJsonPath('code', 'BUENFIN30')
+            ->assertJsonPath('description', '30% de descuento durante 3 meses')
+            ->assertJsonPath('plans', ['plus']);
+        $this->as($owner)->postJson('/api/onboarding/coupon', ['code' => 'NOEXISTE'])->assertUnprocessable()->assertJsonValidationErrors('coupon');
+
+        // Solo en los planes que tiene marcados
+        $this->as($owner)->postJson('/api/onboarding/subscribe', ['plan' => 'basico', 'interval' => 'month', 'coupon' => 'BUENFIN30'])
+            ->assertUnprocessable()->assertJsonPath('errors.coupon.0', 'Este cupón no aplica al plan Básico.');
+
+        $this->as($owner)->postJson('/api/onboarding/subscribe', ['plan' => 'plus', 'interval' => 'month', 'coupon' => 'BUENFIN30'])->assertOk();
+        $this->assertSame(1, Coupon::findByCode('BUENFIN30')->times_redeemed);
+
+        // Llegó a su máximo de usos
+        $other = $this->ownerOf($this->onboardingCompany('luna@pan.test'));
+        $this->accept($other);
+        $this->as($other)->postJson('/api/onboarding/coupon', ['code' => 'BUENFIN30'])
+            ->assertUnprocessable()->assertJsonPath('errors.coupon.0', 'Este cupón ya se usó el máximo de veces.');
+    }
+
+    public function test_expired_or_inactive_coupons_are_rejected(): void
+    {
+        $owner = $this->ownerOf($this->onboardingCompany());
+        $this->accept($owner);
+        Coupon::query()->create(['code' => 'VIEJO', 'name' => 'Viejo', 'discount_type' => Coupon::AMOUNT, 'value' => 100, 'duration' => Coupon::ONCE, 'expires_at' => now()->subDay()]);
+        Coupon::query()->create(['code' => 'PAUSADO', 'name' => 'Pausado', 'discount_type' => Coupon::AMOUNT, 'value' => 100, 'duration' => Coupon::ONCE, 'is_active' => false]);
+
+        $this->as($owner)->postJson('/api/onboarding/coupon', ['code' => 'viejo'])->assertUnprocessable()->assertJsonPath('errors.coupon.0', 'Este cupón ya venció.');
+        $this->as($owner)->postJson('/api/onboarding/coupon', ['code' => 'pausado'])->assertUnprocessable()->assertJsonPath('errors.coupon.0', 'Este cupón ya no está activo.');
+    }
+
+    public function test_super_admin_creates_a_coupon(): void
+    {
+        $this->actingAs(SuperAdmin::query()->firstOrFail(), 'super_admin');
+
+        Livewire::test(CreateCoupon::class)
+            ->fillForm([
+                'code' => 'bienvenida', 'name' => 'Bienvenida', 'discount_type' => Coupon::AMOUNT, 'value' => 200,
+                'duration' => Coupon::ONCE, 'is_active' => true,
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $coupon = Coupon::findByCode('BIENVENIDA');
+        $this->assertSame('$200.00 de descuento en tu primer cobro', $coupon->describe());
+        // Modo demo (sin Stripe en las pruebas): queda solo local
+        $this->assertNull($coupon->stripe_promotion_code_id);
     }
 
     public function test_the_app_cannot_be_used_while_onboarding(): void
@@ -154,6 +222,8 @@ class OnboardingAndBillingTest extends TestCase
         $this->stripe('invoice.paid', 'cus_123', amountPaid: 129900);
         $this->assertSame(CompanyStatus::Active, $company->refresh()->status);
         $this->assertNull($company->past_due_since);
+        Mail::assertSent(mailPagoRecibido::class, fn ($mail) => $mail->hasTo($this->ownerOf($company)->email)
+            && str_contains($mail->object->amount, '1,299.00'));
     }
 
     public function test_three_days_without_payment_downgrades_to_free(): void
@@ -174,7 +244,7 @@ class OnboardingAndBillingTest extends TestCase
         $company->refresh();
         $this->assertSame('free', $company->plan->slug);
         $this->assertSame(CompanyStatus::Active, $company->status);
-        $this->assertFalse($company->payroll_enabled);
+        $this->assertFalse($company->moduleAvailable('payroll'));
         // Los datos se quedan en su base
         $this->assertSame('asist_test_pool_plus', $company->database);
         Mail::assertSent(mailPlanBajado::class, fn ($mail) => $mail->hasTo($this->ownerOf($company)->email));

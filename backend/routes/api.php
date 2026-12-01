@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 require __DIR__."/api/publico.php";
 
 // Pantalla del kiosko: token del dispositivo, no de usuario
-Route::middleware(['kiosk', 'throttle:120,1'])->group(function(){
+Route::middleware(['kiosk', 'module:kiosks', 'throttle:120,1'])->group(function(){
     require __DIR__."/api/kioskTerminal.php";
 });
 

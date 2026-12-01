@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use App\Enums\CompanyStatus;
+use App\Enums\PlanModule;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Laravel\Cashier\Billable;
 
 class Company extends Model{
@@ -26,13 +28,13 @@ class Company extends Model{
         'slug',
         'plan_id',
         'status',
-        'extra_employee_blocks',
-        'extra_offices',
+        // Plan a la medida: límites propios que fija el Super Admin (vacío = los del plan)
+        'custom_employee_limit',
+        'custom_office_limit',
         'employees_can_use_web',
         'payroll_enabled',
         'bonuses_enabled',
-        // Bonos: N retardos = 1 falta (solo para bonos) y séptimo día proporcional
-        'lates_per_absence',
+        // Pre-nómina: séptimo día proporcional
         'deduct_seventh_day',
         'timezone',
         'trial_ends_at',
@@ -40,10 +42,11 @@ class Company extends Model{
     ];
     protected $casts = [
         'status' => CompanyStatus::class,
+        'custom_employee_limit' => 'integer',
+        'custom_office_limit' => 'integer',
         'employees_can_use_web' => 'boolean',
         'payroll_enabled' => 'boolean',
         'bonuses_enabled' => 'boolean',
-        'lates_per_absence' => 'integer',
         'deduct_seventh_day' => 'boolean',
         'trial_ends_at' => 'datetime',
         'trial_reminder_sent_at' => 'datetime',
@@ -90,30 +93,89 @@ class Company extends Model{
         return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $code));
     }
 
-    // Pre-nómina y bonos: el plan debe incluirlos (Free no) y el dueño tenerlos encendidos
-    public function moduleAvailable(string $module): bool{
-        if (! $this->plan->includes_payroll) {
-            return false;
+    // El plan decide: si lo incluye, el dueño lo ve; los demás según sus permisos
+    public function moduleAvailable(PlanModule|string $module): bool{
+        $module = $module instanceof PlanModule ? $module : PlanModule::tryFrom($module);
+
+        return $module !== null && $this->plan->hasModule($module);
+    }
+
+    /** @return list<string> módulos que la empresa puede usar ahora (para el panel) */
+    public function availableModules(): array{
+        return array_values(array_filter(PlanModule::values(), fn (string $module) => $this->moduleAvailable($module)));
+    }
+
+    /**
+     * Desde cuándo existe la empresa en el sistema (registro o activación, la
+     * más antigua), en su zona horaria. Pre-nómina y reportes no van antes.
+     */
+    public function startedOn(): Carbon{
+        $dates = array_filter([$this->created_at, $this->activated_at]);
+        $start = $dates ? min($dates) : now();
+
+        // Fecha local de la empresa (un registro a las 23:00 en México no es "mañana" en UTC)
+        return Carbon::parse(Carbon::parse($start)->setTimezone($this->timezone ?: config('app.timezone'))->toDateString());
+    }
+
+    // El límite propio nunca baja lo que da el plan (si sube de plan, gana el mayor)
+    public function employeeLimit(): int{
+        return max($this->plan->included_employees, (int) $this->custom_employee_limit);
+    }
+
+    /** null = ilimitadas (planes de pago); Free tiene 1. */
+    public function officeLimit(): ?int{
+        return $this->plan->included_offices === null ? null : max($this->plan->included_offices, (int) $this->custom_office_limit);
+    }
+
+    public function officeLimitReached(int $offices): bool{
+        $limit = $this->officeLimit();
+
+        return $limit !== null && $offices >= $limit;
+    }
+
+    // Lo que Stripe cobra al mes: el plan (no hay extras)
+    public function estimatedMonthlyPrice(): float{
+        return (float) $this->plan->monthly_price;
+    }
+
+    /**
+     * Qué hacer al llegar al límite: el siguiente plan que da más, o un plan a la medida.
+     *
+     * @param  'employees'|'offices'  $resource
+     */
+    public function upgradeHint(string $resource): string{
+        $column = $resource === 'offices' ? 'included_offices' : 'included_employees';
+        $limit = $resource === 'offices' ? $this->officeLimit() : $this->employeeLimit();
+
+        // Sin límite no hay nada que sugerir
+        if ($limit === null) {
+            return '';
         }
 
-        return $module === 'payroll' ? $this->payroll_enabled : $this->bonuses_enabled;
+        // null en el plan = ilimitadas
+        $next = Plan::query()->where('is_active', true)->where('is_public', true)
+            ->where(fn ($q) => $q->where($column, '>', $limit)->orWhereNull($column))
+            ->orderBy('monthly_price')->first();
+
+        if (! $next) {
+            return '¿Necesitas más? Contáctanos y armamos un plan a la medida.';
+        }
+
+        $what = match (true) {
+            $resource !== 'offices' => "hasta {$next->$column} empleados",
+            $next->$column === null => 'oficinas ilimitadas',
+            default => "hasta {$next->$column} ".($next->$column === 1 ? 'oficina' : 'oficinas'),
+        };
+
+        return "Cambia al plan {$next->name} ({$what}) desde Suscripción.";
     }
 
-    public function employeeLimit(): int{
-        return $this->plan->included_employees + $this->extra_employee_blocks * $this->plan->employee_block_size;
-    }
+    /** "Llegaste al límite de 20 empleados de tu plan Básico. Cambia al plan Plus (hasta 50 empleados) desde Suscripción." */
+    public function limitReachedMessage(string $resource): string{
+        $limit = $resource === 'offices' ? $this->officeLimit() : $this->employeeLimit();
+        $what = $resource === 'offices' ? ($limit === 1 ? 'oficina' : 'oficinas') : 'empleados';
 
-    public function officeLimit(): int{
-        return $this->plan->included_offices + $this->extra_offices;
-    }
-
-    // Mensualidad estimada: plan + bloques de empleados + oficinas extra
-    public function estimatedMonthlyPrice(): float{
-        $plan = $this->plan;
-
-        return (float) $plan->monthly_price
-            + $this->extra_employee_blocks * (float) $plan->employee_block_price
-            + $this->extra_offices * (float) $plan->extra_office_price;
+        return "Llegaste al límite de {$limit} {$what} de tu plan {$this->plan->name}. ".$this->upgradeHint($resource);
     }
 
     // Correo que Stripe usa para la factura: el correo maestro

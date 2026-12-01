@@ -200,18 +200,24 @@ class HoursHolidaysAndPayrollPeriodsTest extends TestCase
 
     public function test_a_closed_payroll_period_freezes_the_numbers_and_the_dates(): void
     {
-        $this->travelTo(Carbon::parse('2026-09-26 12:00', 'America/Mexico_City'));
+        $this->travelTo(Carbon::parse('2026-09-28 12:00', 'America/Mexico_City'));
         $record = $this->punch($this->employee, '2026-09-21 09:25');
         $owner = $this->ownerOf($this->company);
         $admin = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Admin, Role::Employee]);
 
-        $this->as($owner)->postJson('/api/payroll/periods', ['from' => '2026-09-21', 'to' => '2026-09-30'])
+        // La quincena del 16 al 30 aún no termina
+        $this->as($owner)->postJson('/api/payroll/periods', ['from' => '2026-09-16', 'to' => '2026-09-30'])
             ->assertUnprocessable()->assertJsonValidationErrors('to');
+        // Solo semanas, quincenas o meses completos
+        $this->as($owner)->postJson('/api/payroll/periods', ['from' => '2026-09-21', 'to' => '2026-09-25'])
+            ->assertUnprocessable()->assertJsonPath('errors.from.0', 'Elige una semana (lunes a domingo), una quincena (1–15 o 16–fin de mes) o un mes completo.');
 
-        $period = $this->as($owner)->postJson('/api/payroll/periods', ['from' => '2026-09-21', 'to' => '2026-09-25', 'name' => 'Semana 39'])
+        $period = $this->as($owner)->postJson('/api/payroll/periods', ['from' => '2026-09-21', 'to' => '2026-09-27', 'name' => 'Semana 39'])
             ->assertCreated()->json();
 
-        $this->as($owner)->postJson('/api/payroll/periods', ['from' => '2026-09-25', 'to' => '2026-09-25'])
+        // Se cruza con la semana ya cerrada
+        $this->as($owner)->postJson('/api/payroll/periods', ['from' => '2026-09-01', 'to' => '2026-09-15'])->assertCreated();
+        $this->as($owner)->postJson('/api/payroll/periods', ['from' => '2026-09-21', 'to' => '2026-09-27'])
             ->assertUnprocessable()->assertJsonValidationErrors('from');
 
         // Las fechas cerradas ya no se modifican

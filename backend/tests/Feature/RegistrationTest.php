@@ -189,12 +189,41 @@ class RegistrationTest extends TestCase
             'employment_type' => 'permanent', 'work_mode' => 'onsite',
         ];
 
+        // Le dice a qué plan subir
         $this->as($this->ownerOf($company))->postJson('/api/employees', $payload)
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('employee');
+            ->assertJsonPath('errors.employee.0', 'Llegaste al límite de 5 empleados de tu plan Free. Cambia al plan Básico (hasta 25 empleados) desde Suscripción.');
 
-        Company::query()->whereKey($company->id)->update(['extra_employee_blocks' => 1]);
+        // Plan a la medida: el Super Admin le sube el límite
+        Company::query()->whereKey($company->id)->update(['custom_employee_limit' => 6]);
 
         $this->as($this->ownerOf($company))->postJson('/api/employees', $payload)->assertCreated();
+    }
+
+    public function test_above_the_biggest_plan_the_owner_is_invited_to_a_custom_plan(): void
+    {
+        $company = $this->createCompany('premium');
+
+        $this->assertSame('Llegaste al límite de 150 empleados de tu plan Premium. ¿Necesitas más? Contáctanos y armamos un plan a la medida.', $company->limitReachedMessage('employees'));
+        // El límite propio nunca baja lo que el plan incluye
+        $company->update(['custom_employee_limit' => 3]);
+        $this->assertSame(150, $company->employeeLimit());
+    }
+
+    public function test_paid_plans_have_unlimited_offices_and_free_has_one(): void
+    {
+        $free = $this->createCompany('free');
+        app(TenantManager::class)->connect($free);
+
+        $this->assertSame(1, $free->officeLimit());
+        $this->assertTrue($free->officeLimitReached(1));
+        $this->assertSame('Llegaste al límite de 1 oficina de tu plan Free. Cambia al plan Básico (oficinas ilimitadas) desde Suscripción.', $free->limitReachedMessage('offices'));
+        $this->as($this->ownerOf($free))->postJson('/api/offices', ['name' => 'Sucursal 2', 'geofence_radius' => 50])
+            ->assertUnprocessable()->assertJsonValidationErrors('office');
+
+        $basico = $this->createCompany('basico');
+        $this->assertNull($basico->officeLimit());
+        $this->assertFalse($basico->officeLimitReached(500));
+        $this->assertSame('', $basico->upgradeHint('offices'));
     }
 }

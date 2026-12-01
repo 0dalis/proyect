@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\notificacion\mailNuevoContacto;
 use App\Models\ContactRequest;
 use App\Rules\Recaptcha;
 use App\Traits\functions;
@@ -33,7 +34,13 @@ class contactRequestController extends Controller{
         ]);
 
         unset($data['recaptcha_token']);
-        ContactRequest::query()->create([...$data, 'ip' => $request->ip()]);
+        $contact = ContactRequest::query()->create([...$data, 'ip' => $request->ip()]);
+
+        $mail = new mailNuevoContacto((object) ['contact' => $contact]);
+        if ($contact->email) {
+            $mail->replyTo($contact->email, $contact->name);
+        }
+        $this->mailQuietly(config('legal.support_email'), $mail);
 
         return response()->json(['message' => self::THANKS], 201);
     }

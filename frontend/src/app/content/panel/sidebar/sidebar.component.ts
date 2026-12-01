@@ -24,6 +24,13 @@ const OPEN_KEY = 'asist.sidebar.open';
   styleUrl: './sidebar.component.css',
 })
 export class SidebarComponent implements OnDestroy {
+  /** Rutas que solo se marcan activas exactas: /panel, y las que tienen otra opción debajo (Reportes → Reportes programados). */
+  readonly exactPaths = new Set(
+    PANEL_NAVIGATION.flatMap((group) => group.items.map((item) => item.path)).filter(
+      (path, _i, all) => path === '/panel' || all.some((other) => other.startsWith(path + '/')),
+    ),
+  );
+
   user: CurrentUser | null = null;
   /** Solo los enlaces que el usuario puede abrir; grupos vacíos se ocultan. */
   groups: NavGroup[] = [];

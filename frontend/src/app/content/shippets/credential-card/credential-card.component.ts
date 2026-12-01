@@ -1,4 +1,4 @@
-import { NgIf } from '@angular/common';
+import { NgIf, NgTemplateOutlet } from '@angular/common';
 import { Component, Input } from '@angular/core';
 import { CredentialCompany, CredentialEmployee, CredentialOrientation } from '../../../models';
 import { initialsOf } from '../image-upload/image-upload.component';
@@ -9,13 +9,13 @@ import { initialsOf } from '../image-upload/image-upload.component';
  *
  * Inputs: employee: CredentialEmployee (obligatorio), company: CredentialCompany (obligatorio),
  *         orientation: 'horizontal' | 'vertical' ('horizontal'), face: 'front' | 'back' ('front').
- * Una cara de la credencial al tamaño real de una tarjeta CR80. Los mismos
- * números viven en resources/views/pdf/badges.blade.php (PDF masivo).
+ * Una cara de la credencial al tamaño real de una tarjeta CR80 (85.6 × 53.98 mm).
+ * El visor la captura con html2canvas para el PDF en hoja Carta.
  */
 @Component({
   selector: 'app-credential-card',
   standalone: true,
-  imports: [NgIf],
+  imports: [NgIf, NgTemplateOutlet],
   templateUrl: './credential-card.component.html',
   styleUrl: './credential-card.component.css',
 })
@@ -41,8 +41,12 @@ export class CredentialCardComponent {
     return this.format(this.employee.badge_expires_on);
   }
 
+  get issued(): string {
+    return this.format(this.employee.badge_issued_at);
+  }
+
   get dates(): string {
-    const issued = this.format(this.employee.badge_issued_at);
+    const issued = this.issued;
     return [issued && `Emitida ${issued}`, this.expires && `Vigencia ${this.expires}`].filter(Boolean).join(' · ');
   }
 

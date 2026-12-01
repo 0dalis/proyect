@@ -7,9 +7,6 @@ import { Subscription } from '../models';
 export interface CompanySettings {
   name: string;
   employees_can_use_web: boolean;
-  payroll_enabled: boolean;
-  bonuses_enabled: boolean;
-  lates_per_absence: number | null;
   deduct_seventh_day: boolean;
   /** Color de la app móvil (#RRGGBB); null = índigo de AsistControl. */
   brand_color: string | null;

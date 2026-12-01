@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { map, switchMap } from 'rxjs';
 import { NgFor, NgIf } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -75,6 +76,10 @@ export class EmpleadosComponent implements OnInit {
   credential: EmployeeDetail | null = null;
   /** Orientación de la impresión masiva, la misma que usa el preview. */
   printOrientation: CredentialOrientation = readCredentialOrientation();
+  /** Una impresión a la vez: cada clic manda un trabajo a la cola. */
+  isPrintingBadges = false;
+  /** PDF ya generado, esperando el clic de "Descargar credenciales". */
+  readyBadges: { blob: Blob; count: number } | null = null;
 
   constructor(
     private fb: FormBuilder,
@@ -273,23 +278,50 @@ export class EmpleadosComponent implements OnInit {
 
   setPrintOrientation(value: CredentialOrientation): void {
     this.printOrientation = value;
+    // El PDF listo era de la otra orientación
+    this.readyBadges = null;
     saveCredentialOrientation(value);
   }
 
   printBadges(): void {
+    if (this.isPrintingBadges) {
+      return;
+    }
+    // Ya listo: se guarda en este clic (Chrome bloquea descargas que no salen de un clic)
+    if (this.readyBadges) {
+      saveBlob(this.readyBadges.blob, 'credenciales.pdf');
+      this.readyBadges = null;
+      return;
+    }
     const ids = this.employees.filter((e) => e.status === 'active' && !e.locked_by_plan).map((e) => e.id);
-    const done = this.dialog.processing();
-    this.empleadoService.badges(ids, this.printOrientation).subscribe({
-      next: (blob) => {
-        done();
-        saveBlob(blob, 'credenciales.pdf');
-        this.toast.success(`${ids.length} credenciales listas para imprimir.`, { icon: 'printer' });
-      },
-      error: (e) => {
-        done();
-        this.toast.error(errorMessage(e));
-      },
-    });
+    // Se arma en la cola: el panel sigue usable y el botón pasa a "Descargar" al quedar listo
+    this.isPrintingBadges = true;
+    let notice = 0;
+    this.empleadoService
+      .badges(ids, this.printOrientation)
+      .pipe(
+        switchMap(({ token, count }) => {
+          notice = this.toast.info(`Generando ${count} credenciales… te avisamos cuando estén listas para descargar.`, {
+            title: 'Credenciales en proceso',
+            icon: 'printer',
+            duration: 0,
+          });
+          return this.empleadoService.badgesWhenReady(token).pipe(map((blob) => ({ blob, count })));
+        }),
+      )
+      .subscribe({
+        next: (ready) => {
+          this.isPrintingBadges = false;
+          this.readyBadges = ready;
+          this.toast.dismiss(notice);
+          this.toast.success(`${ready.count} credenciales listas. Pulsa "Descargar credenciales".`, { icon: 'printer' });
+        },
+        error: (e) => {
+          this.isPrintingBadges = false;
+          this.toast.dismiss(notice);
+          this.toast.error(errorMessage(e));
+        },
+      });
   }
 
   /** Fila → credencial: se trae el detalle porque trae foto y QR. */

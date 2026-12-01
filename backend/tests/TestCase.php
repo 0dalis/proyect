@@ -70,6 +70,10 @@ abstract class TestCase extends BaseTestCase
 
         $this->activateCompany($company->refresh());
 
+        // Las pruebas viajan a fechas de 2026: la empresa ya existía desde antes
+        // (pre-nómina y reportes no calculan antes del inicio de la empresa)
+        $company->forceFill(['created_at' => '2025-01-01 00:00:00', 'activated_at' => '2025-01-01 00:00:00'])->saveQuietly();
+
         $company->refresh();
         $company->update(collect($attributes)->except('name')->all());
 

@@ -12,8 +12,16 @@
       <option value="horizontal">Horizontal</option>
       <option value="vertical">Vertical</option>
     </select>
-    <button class="btn" type="button" (click)="printBadges()" [disabled]="!employees.length">
-      <i class="bi bi-person-badge"></i> Imprimir credenciales
+    <button
+      class="btn"
+      [class.btn-primary]="readyBadges"
+      type="button"
+      (click)="printBadges()"
+      [disabled]="!employees.length || isPrintingBadges"
+    >
+      <ng-container *ngIf="isPrintingBadges"><i class="bi bi-hourglass-split"></i> Generando credenciales…</ng-container>
+      <ng-container *ngIf="!isPrintingBadges && readyBadges"><i class="bi bi-download"></i> Descargar credenciales ({{ readyBadges.count }})</ng-container>
+      <ng-container *ngIf="!isPrintingBadges && !readyBadges"><i class="bi bi-person-badge"></i> Imprimir credenciales</ng-container>
     </button>
     <button class="btn" type="button" (click)="isImportModalOpen = true">
       <i class="bi bi-file-earmark-arrow-up"></i> Carga masiva

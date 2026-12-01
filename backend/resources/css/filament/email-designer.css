@@ -1,0 +1,129 @@
+/* Editor de correos con los colores claros del panel del Super Admin (el tema de GrapesJS es oscuro) */
+[data-email-designer] {
+    --gjs-left-width: 300px;
+    --gjs-main-color: #ffffff;
+    --gjs-primary-color: #ffffff;
+    --gjs-secondary-color: #334155;
+    --gjs-tertiary-color: #3b82f6;
+    --gjs-quaternary-color: #2563eb;
+    --gjs-font-color: #334155;
+    --gjs-font-color-active: #0f172a;
+    --gjs-main-dark-color: #e2e8f0;
+    --gjs-secondary-dark-color: #f1f5f9;
+    --gjs-main-light-color: #f8fafc;
+    --gjs-light-border: #e2e8f0;
+    --gjs-arrow-color: #64748b;
+    --gjs-dark-text-shadow: transparent;
+    --gjs-main-font: Inter, system-ui, sans-serif;
+    --gjs-font-size: 0.8rem;
+}
+
+[data-email-designer] .gjs-editor,
+[data-email-designer] .gjs-pn-panel,
+[data-email-designer] .gjs-pn-views-container {
+    background-color: #ffffff;
+}
+
+[data-email-designer] .gjs-cv-canvas {
+    background-color: #f1f5f9;
+}
+
+[data-email-designer] .gjs-pn-panel.gjs-pn-commands,
+[data-email-designer] .gjs-pn-options,
+[data-email-designer] .gjs-pn-views {
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: none;
+}
+
+[data-email-designer] .gjs-pn-views-container {
+    border-left: 1px solid #e2e8f0;
+    box-shadow: none;
+}
+
+[data-email-designer] .gjs-pn-btn {
+    border-radius: 6px;
+    color: #475569;
+}
+
+[data-email-designer] .gjs-pn-btn.gjs-pn-active {
+    background-color: #eff6ff;
+    color: #2563eb;
+    box-shadow: none;
+}
+
+/* Bloques: 3 por fila, con el nombre completo */
+[data-email-designer] .gjs-blocks-c {
+    padding: 4px;
+}
+
+[data-email-designer] .gjs-block {
+    width: calc(33.33% - 8px);
+    min-height: 82px;
+    margin: 4px;
+    padding: 10px 4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: none;
+    color: #334155;
+    font-weight: 500;
+    gap: 6px;
+}
+
+[data-email-designer] .gjs-block:hover {
+    border-color: #3b82f6;
+    color: #2563eb;
+    box-shadow: 0 1px 4px rgba(59, 130, 246, 0.15);
+}
+
+[data-email-designer] .gjs-block-label {
+    white-space: normal;
+    line-height: 1.2;
+    overflow: visible;
+}
+
+[data-email-designer] .gjs-block svg {
+    width: 32px;
+    height: 32px;
+    margin: 0 auto;
+}
+
+[data-email-designer] .gjs-block-category .gjs-title,
+[data-email-designer] .gjs-sm-sector .gjs-sm-sector-title,
+[data-email-designer] .gjs-layer-title {
+    background-color: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    color: #0f172a;
+    font-weight: 600;
+}
+
+/* Campos del panel de estilos */
+[data-email-designer] .gjs-field,
+[data-email-designer] .gjs-clm-tags,
+[data-email-designer] .gjs-sm-property .gjs-field {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #0f172a;
+}
+
+[data-email-designer] .gjs-field input,
+[data-email-designer] .gjs-field select,
+[data-email-designer] .gjs-field textarea {
+    color: #0f172a;
+}
+
+/* Tailwind del panel pone img/svg en block; GrapesJS los espera inline */
+[data-email-designer] .gjs-pn-btn svg,
+[data-email-designer] .gjs-toolbar svg {
+    display: inline-block;
+}
+
+/* Modales del editor (importar, código, imágenes) */
+.gjs-mdl-dialog {
+    background-color: #ffffff;
+    color: #0f172a;
+    border-radius: 12px;
+}
+
+.gjs-mdl-header {
+    border-bottom: 1px solid #e2e8f0;
+}

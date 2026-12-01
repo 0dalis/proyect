@@ -1,6 +1,7 @@
 import { CurrencyPipe, NgFor, NgIf } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { PayrollPeriod, PayrollRow, PayrollTotals } from '../../models';
 import { AuthService } from '../../services/auth.service';
 import { DialogService } from '../../services/dialog.service';
@@ -8,10 +9,11 @@ import { NominaService, PayrollResponse } from '../../services/nomina.service';
 import { ToastService } from '../../services/toast.service';
 import { saveBlob } from '../../utils/download';
 import { errorMessage } from '../../utils/error-message';
-import { Period, periodPresets } from '../../utils/period';
+import { PayrollMode, periodContaining } from '../../utils/payroll-period';
+import { Period } from '../../utils/period';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
-import { PeriodPickerComponent } from '../shippets/period-picker/period-picker.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+import { PayrollPeriodPickerComponent } from './payroll-period-picker.component';
 
 /**
  * Pre-nómina: se calcula al momento para el periodo elegido. Al cerrarlo, el
@@ -21,14 +23,24 @@ import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 @Component({
   selector: 'app-prenomina',
   standalone: true,
-  imports: [NgIf, NgFor, CurrencyPipe, RouterLink, PageHeaderComponent, PeriodPickerComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, CurrencyPipe, RouterLink, PageHeaderComponent, PayrollPeriodPickerComponent, SkeletonComponent],
   templateUrl: './prenomina.component.html',
   styleUrl: './prenomina.component.css',
 })
 export class PrenominaComponent implements OnInit {
   loading = true;
   closing = false;
-  period: Period = periodPresets()[0].period;
+  /** Solo periodos de nómina válidos (ver utils/payroll-period); al abrir, la quincena en curso. */
+  period: Period = periodContaining('fortnight', new Date());
+  mode: PayrollMode = 'fortnight';
+  private payrollRequest?: Subscription;
+  /** Periodo al que pertenecen los datos en pantalla (el elegido puede ir adelante mientras carga). */
+  dataPeriod: Period | null = null;
+
+  /** La empresa empezó dentro del periodo calculado: se cuenta desde ese día. */
+  get startsMidPeriod(): boolean {
+    return !!this.data && !!this.dataPeriod && !this.data.before_start && this.data.from > this.dataPeriod.from;
+  }
   data: PayrollResponse | null = null;
   closedPeriods: PayrollPeriod[] = [];
   /** Pre-nómina cerrada que se está consultando (en lugar del cálculo al momento). */
@@ -61,15 +73,21 @@ export class PrenominaComponent implements OnInit {
     return this.viewing?.totals ?? this.data?.totals ?? null;
   }
 
-  /** El periodo elegido ya terminó y no se cruza con uno cerrado. */
+  /** El periodo elegido ya terminó, no se cruza con uno cerrado y no es un año completo. */
   get canClose(): boolean {
-    return !!this.data && !this.data.closed_periods.length && this.period.to <= this.today();
+    return !!this.data && !this.data.before_start && this.mode !== 'year' && !this.data.closed_periods.length && this.period.to <= this.today();
   }
 
   loadPayroll(): void {
-    this.nominaService.calculate(this.period).subscribe({
+    // Solo cuenta la respuesta del último periodo elegido: si llegara tarde una anterior, pisaría la tabla
+    this.payrollRequest?.unsubscribe();
+    // Mientras calcula, esqueleto: los números del periodo anterior confundirían
+    this.loading = true;
+    const period = this.period;
+    this.payrollRequest = this.nominaService.calculate(period).subscribe({
       next: (data) => {
         this.data = data;
+        this.dataPeriod = period;
         this.loading = false;
       },
       error: (e) => {
@@ -179,6 +197,24 @@ export class PrenominaComponent implements OnInit {
         this.toast.error(errorMessage(e));
       },
     });
+  }
+
+  /** "Aún no ingresaba" (entró después del periodo), "Alta 10 sep 2026" o "Baja 8 nov 2026". */
+  employmentNote(row: PayrollRow): string | null {
+    const { hired_on, terminated_on, employed_days } = row.employee;
+    const from = this.viewing?.starts_on ?? this.data?.from ?? this.period.from;
+    const to = this.viewing?.ends_on ?? this.period.to;
+    if (employed_days === 0 && hired_on && hired_on > to) {
+      return 'Aún no ingresaba';
+    }
+    const notes: string[] = [];
+    if (hired_on && hired_on > from && hired_on <= to) {
+      notes.push(`Alta ${this.dateLabel(hired_on)}`);
+    }
+    if (terminated_on && terminated_on >= from && terminated_on < to) {
+      notes.push(`Baja ${this.dateLabel(terminated_on)}`);
+    }
+    return notes.length ? notes.join(' · ') : null;
   }
 
   /** "2026-09-15" → "15 sep 2026" (sin desfase por zona horaria). */

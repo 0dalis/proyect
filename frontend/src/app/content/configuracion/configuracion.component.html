@@ -82,37 +82,10 @@
         </p>
       </div>
 
-      <div>
-        <h3 class="mb-2 text-base font-semibold">Módulos</h3>
-        <label class="flex items-center gap-2 text-sm"><input type="checkbox" formControlName="payroll_enabled" /> Sueldos (pre-nómina)</label>
-        <label class="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" formControlName="bonuses_enabled" /> Bonos y prestaciones</label>
-      </div>
-
       <!-- Reglas de la empresa para bonos y pre-nómina -->
-      <div *ngIf="settingsForm.value.payroll_enabled || settingsForm.value.bonuses_enabled">
-        <h3 class="mb-2 text-base font-semibold">Retardos y faltas</h3>
-        <label class="flex flex-wrap items-center gap-2 text-sm" for="lates-per-absence">
-          Cada
-          <input
-            id="lates-per-absence"
-            class="field w-20"
-            type="number"
-            min="1"
-            max="20"
-            formControlName="lates_per_absence"
-            placeholder="—"
-          />
-          retardos sin justificar cuentan como 1 falta <strong>solo para bonos</strong>
-        </label>
-        <p class="mt-1 text-sm text-neutral-500">
-          Ejemplo: con 3, quien llega tarde 3 veces pierde el bono de asistencia, pero su sueldo no cambia. Déjalo vacío
-          para no convertir retardos.
-        </p>
-        <p *ngIf="isFieldInvalid('lates_per_absence')" class="mt-1 text-xs text-red-600">
-          {{ getErrorMessage('lates_per_absence') }}
-        </p>
-
-        <label class="mt-3 flex items-center gap-2 text-sm">
+      <div *ngIf="auth.moduleEnabled('payroll') || auth.moduleEnabled('bonuses')">
+        <h3 class="mb-2 text-base font-semibold">Faltas</h3>
+        <label class="flex items-center gap-2 text-sm">
           <input type="checkbox" formControlName="deduct_seventh_day" />
           Descontar el séptimo día proporcional por cada falta sin justificar
         </label>

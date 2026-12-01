@@ -37,6 +37,7 @@ class AttendanceTest extends TestCase
 
         $this->company = $this->createCompany();
         Office::query()->update(['latitude' => self::OFFICE_LAT, 'longitude' => self::OFFICE_LNG, 'geofence_radius' => 30]);
+        Shift::query()->update(['requires_geofence' => true]);
 
         $this->employee = $this->createEmployee($this->company);
         $this->user = $this->createUserFor($this->company, $this->employee);
@@ -133,6 +134,46 @@ class AttendanceTest extends TestCase
         $this->punch(latitude: self::OFFICE_LAT + 0.001)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('attendance');
+    }
+
+    public function test_an_employee_not_yet_organized_cannot_check_in_and_is_told_why(): void
+    {
+        $this->at('09:00');
+        $owner = $this->ownerOf($this->company);
+        $message = 'Este empleado aún no está organizado: le falta oficina o turno. Organízalo en Empleados → Organizar para que pueda checar.';
+
+        // Cargado en masa sin organizar: se explica qué falta en lugar de tronar
+        foreach ([['office_id' => null, 'shift_id' => null], ['office_id' => null], ['shift_id' => null]] as $missing) {
+            $pending = $this->createEmployee($this->company, $missing);
+            $this->as($owner)->postJson('/api/attendance/manual', [
+                'employee_id' => $pending->id, 'recorded_at' => '2026-09-28 08:55', 'reason' => 'Olvidó checar',
+            ])->assertUnprocessable()->assertJsonPath('errors.attendance.0', $message);
+        }
+    }
+
+    public function test_shift_without_geofence_only_checks_the_time(): void
+    {
+        Shift::query()->update(['requires_geofence' => false]);
+
+        // Lejos de la oficina y sin ubicación: se acepta, y los minutos de retardo siguen contando
+        $this->at('09:20');
+        $this->punch(latitude: 20.6597, longitude: -103.3496)->assertCreated()->assertJsonPath('status', 'late');
+        $this->at('18:00');
+        $this->punch(latitude: null, longitude: null)->assertCreated();
+    }
+
+    public function test_geofence_can_only_be_required_when_the_office_has_a_location(): void
+    {
+        $owner = $this->ownerOf($this->company);
+        $shift = Shift::query()->firstOrFail();
+
+        $this->as($owner)->patchJson("/api/shifts/{$shift->id}", ['requires_geofence' => false])->assertOk()
+            ->assertJsonPath('requires_geofence', false);
+
+        Office::query()->update(['latitude' => null, 'longitude' => null]);
+        $this->as($owner)->patchJson("/api/shifts/{$shift->id}", ['requires_geofence' => true])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.requires_geofence.0', 'Primero registra la ubicación de la oficina para validar la geocerca en este turno.');
     }
 
     public function test_punch_without_location_is_rejected(): void

@@ -6,7 +6,7 @@ import { quote, Quote, yearlyTotal } from '../pricing';
 import { RevealDirective } from '../reveal.directive';
 
 /**
- * Precios: calculadora (empleados y oficinas), pago mensual o anual y una
+ * Precios: calculadora (empleados; las oficinas no cuentan), pago mensual o anual y una
  * tarjeta por plan con su costo estimado. El plan más barato que alcanza
  * se marca como recomendado. La última tarjeta es "¿Necesitas más?".
  */
@@ -22,9 +22,7 @@ export class LandingPricingComponent implements OnChanges {
   @Input() plansError = false;
   @Input() whatsappUrl: string | null = null;
   @Input() employees = 20;
-  @Input() offices = 1;
   @Output() employeesChange = new EventEmitter<number>();
-  @Output() officesChange = new EventEmitter<number>();
   /** "Déjanos tus datos" en la tarjeta del plan a la medida. */
   @Output() askCustom = new EventEmitter<void>();
 
@@ -77,13 +75,14 @@ export class LandingPricingComponent implements OnChanges {
     }
   }
 
+  /** Sin plan que alcance, muestra la tarjeta "¿Necesitas más?" (plan a la medida, al final). */
   private goToRecommended(): void {
     const index = this.quotes.findIndex((item) => item.plan.slug === this.recommended);
-    this.activeSlide = index >= 0 ? index : 0;
+    this.activeSlide = index >= 0 ? index : this.quotes.length;
   }
 
   get quotes(): { plan: Plan; quote: Quote }[] {
-    return this.plans.map((plan) => ({ plan, quote: quote(plan, this.employees, this.offices) }));
+    return this.plans.map((plan) => ({ plan, quote: quote(plan, this.employees) }));
   }
 
   /** quotes crea objetos nuevos en cada ciclo: sin trackBy, ngFor recrea las tarjetas y la animación las deja invisibles. */
@@ -100,12 +99,6 @@ export class LandingPricingComponent implements OnChanges {
   setEmployees(event: Event): void {
     this.employees = Math.max(1, Number((event.target as HTMLInputElement).value) || 1);
     this.employeesChange.emit(this.employees);
-    this.goToRecommended();
-  }
-
-  setOffices(event: Event): void {
-    this.offices = Math.max(1, Number((event.target as HTMLInputElement).value) || 1);
-    this.officesChange.emit(this.offices);
     this.goToRecommended();
   }
 }

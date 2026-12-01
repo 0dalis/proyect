@@ -1,6 +1,8 @@
 <?php
 
+use App\Jobs\SendScheduledReport;
 use App\Models\Company;
+use App\Models\ScheduledReport;
 use App\Support\FcmPush;
 use App\Models\User;
 use App\Models\Device;
@@ -10,11 +12,12 @@ use Illuminate\Support\Facades\Schedule;
 
 // Manual (en cada deploy): corre las migraciones de empresa en todas las bases; los pools compartidos se migran una sola vez
 Artisan::command('tenants:migrate', function (TenantManager $tenants) {
-    $companies = Company::query()->whereNotNull('database')->get()->unique('database');
+    // Migra cada base donde hoy viven empresas; no las reasigna (una empresa Plus puede seguir en el pool básico)
+    $databases = Company::query()->whereNotNull('database')->distinct()->pluck('database');
 
-    foreach ($companies as $company) {
-        $this->info("Migrando {$company->database}...");
-        $tenants->provision($company);
+    foreach ($databases as $database) {
+        $this->info("Migrando {$database}...");
+        $tenants->migrateDatabase($database);
         $this->line(trim(Artisan::output()));
     }
 })->purpose('Corre las migraciones de empresa en todas las bases (pools y dedicadas)');
@@ -75,3 +78,26 @@ Schedule::command('companies:move-to-dedicated')
 
 // Diario a medianoche: borra los tokens vencidos de la app móvil (ya no valen por SANCTUM_EXPIRATION)
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// Reportes programados (Plus y Premium): encola los que ya tocan
+Artisan::command('reports:send-scheduled', function () {
+    $due = ScheduledReport::query()->with('company')
+        ->where('is_active', true)->whereNotNull('next_run_at')->where('next_run_at', '<=', now())->get();
+
+    foreach ($due as $report) {
+        $scheduledAt = $report->next_run_at;
+        // Se reclama moviendo next_run_at: si otro proceso ya lo hizo, no se envía doble.
+        // El siguiente se calcula desde ahora: tras una caída no se mandan envíos atrasados en ráfaga.
+        $claimed = ScheduledReport::query()->whereKey($report->id)->where('next_run_at', $scheduledAt)
+            ->update(['next_run_at' => $report->nextRunAfter(now()), 'skip_next_run' => false]);
+
+        if (! $claimed || $report->skip_next_run) {
+            continue;
+        }
+
+        // El periodo termina el día anterior al envío, en la hora local de la empresa
+        SendScheduledReport::dispatch($report->id, $scheduledAt->copy()->setTimezone($report->timezone())->subDay()->toDateString());
+        $this->line("Encolado: {$report->name} (empresa {$report->company_id})");
+    }
+})->purpose('Envía los reportes programados que ya tocan');
+Schedule::command('reports:send-scheduled')->everyFiveMinutes()->withoutOverlapping();

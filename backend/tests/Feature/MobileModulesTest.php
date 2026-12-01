@@ -47,6 +47,7 @@ class MobileModulesTest extends TestCase
 
         $this->company = $this->createCompany();
         Office::query()->update(['latitude' => self::OFFICE_LAT, 'longitude' => self::OFFICE_LNG, 'geofence_radius' => 30]);
+        \App\Models\Shift::query()->update(['requires_geofence' => true]);
         $this->employee = $this->createEmployee($this->company, ['hired_on' => '2024-01-01']);
         $this->user = $this->createUserFor($this->company, $this->employee);
 

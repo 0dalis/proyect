@@ -26,6 +26,8 @@ export interface Shift {
   absence_after_minutes: number;
   early_checkin_minutes: number;
   late_checkout_minutes: number;
+  /** En la app, el empleado debe estar dentro de la geocerca de la oficina. */
+  requires_geofence: boolean;
   is_default: boolean;
   office?: { id: number; name: string };
   /** Empleados con este turno (solo en el listado). */

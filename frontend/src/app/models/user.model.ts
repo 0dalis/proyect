@@ -35,6 +35,8 @@ export interface CurrentUser {
     code: string;
     /** Zona horaria de la empresa; cada oficina puede tener la suya. */
     timezone: string;
+    /** Desde cuándo existe en el sistema (yyyy-mm-dd): pre-nómina y reportes no van antes. */
+    started_on: string;
     status: string;
     status_label: string;
     plan: string;
@@ -45,12 +47,13 @@ export interface CurrentUser {
     trial_ends_at: string | null;
     /** Cobro fallido: a los 3 días pasa a Free. */
     past_due_since: string | null;
-    includes_payroll: boolean;
+    /** Módulos que el panel muestra (plan + switches del dueño). */
+    modules: string[];
+    /** Módulos que trae el plan. */
+    plan_modules: string[];
     employees_can_use_web: boolean;
     payroll_enabled: boolean;
     bonuses_enabled: boolean;
-    /** Cada N retardos sin justificar = 1 falta, solo para bonos (null = no se convierten). */
-    lates_per_absence: number | null;
     /** Descontar el séptimo día proporcional por falta injustificada (art. 69 LFT). */
     deduct_seventh_day: boolean;
     limits: { employees: number; offices: number };

@@ -27,16 +27,20 @@
     "file": "assets/instrument-sans-600-normal-B9e8oLYv.woff",
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
+  "_rolldown-runtime-WkwZ5CU-.js": {
+    "file": "assets/rolldown-runtime-WkwZ5CU-.js",
+    "name": "rolldown-runtime"
+  },
   "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff": {
-    "file": "assets/bootstrap-icons-BeopsB42.woff",
+    "file": "assets/bootstrap-icons-BHUGvtHM.woff",
     "src": "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff"
   },
   "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff2": {
-    "file": "assets/bootstrap-icons-mSm7cUeB.woff2",
+    "file": "assets/bootstrap-icons-DJdhg9lH.woff2",
     "src": "node_modules/bootstrap-icons/font/fonts/bootstrap-icons.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-Q-hRDYY-.css",
+    "file": "assets/app-CM8I9hOq.css",
     "name": "app",
     "names": [
       "app.css"
@@ -45,7 +49,7 @@
     "isEntry": true
   },
   "resources/css/filament/superadmin/theme.css": {
-    "file": "assets/theme-B124OGTK.css",
+    "file": "assets/theme-B7M6b_bP.css",
     "name": "theme",
     "names": [
       "theme.css"
@@ -53,20 +57,35 @@
     "src": "resources/css/filament/superadmin/theme.css",
     "isEntry": true,
     "assets": [
-      "assets/bootstrap-icons-mSm7cUeB.woff2",
-      "assets/bootstrap-icons-BeopsB42.woff"
+      "assets/bootstrap-icons-DJdhg9lH.woff2",
+      "assets/bootstrap-icons-BHUGvtHM.woff"
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-BvRk9kiK.js",
+    "file": "assets/app-Ca3J0Uje.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-WkwZ5CU-.js"
+    ]
   },
   "resources/js/filament/dashboard.js": {
-    "file": "assets/dashboard-XsZVgM7z.js",
+    "file": "assets/dashboard-UV_soIdN.js",
     "name": "dashboard",
     "src": "resources/js/filament/dashboard.js",
     "isEntry": true
+  },
+  "resources/js/filament/email-designer.js": {
+    "file": "assets/email-designer-DB2u6FIh.js",
+    "name": "email-designer",
+    "src": "resources/js/filament/email-designer.js",
+    "isEntry": true,
+    "imports": [
+      "_rolldown-runtime-WkwZ5CU-.js"
+    ],
+    "css": [
+      "assets/email-designer-CCpuWqiy.css"
+    ]
   }
 }

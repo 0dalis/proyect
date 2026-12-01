@@ -2,19 +2,13 @@
   <div class="mx-auto max-w-6xl">
     <h2 class="text-center text-4xl font-semibold tracking-tight sm:text-5xl" appReveal>Precios que crecen contigo</h2>
     <p class="mx-auto mt-4 max-w-2xl text-center text-lg text-neutral-500 dark:text-neutral-400" appReveal>
-      Pagas por tus empleados; el dueño no cuenta. Agrega oficinas o usuarios cuando los necesites.
+      Pagas solo por tus empleados; el dueño no cuenta y cada empleado puede usar la app sin costo extra.
     </p>
 
     <!-- Calculadora -->
-    <div class="mx-auto mt-12 grid max-w-2xl gap-6 rounded-3xl bg-neutral-50 p-6 sm:grid-cols-[2fr_1fr] sm:p-8 dark:bg-neutral-950" appReveal="zoom">
-      <div>
-        <label class="label" for="employees">Empleados: <strong class="text-blue-600 tabular-nums">{{ employees }}</strong></label>
-        <input id="employees" type="range" min="1" max="400" class="mt-2 w-full" [value]="employees" (input)="setEmployees($event)" />
-      </div>
-      <div>
-        <label class="label" for="offices">Oficinas o sucursales</label>
-        <input id="offices" type="number" min="1" class="field" [value]="offices" (input)="setOffices($event)" />
-      </div>
+    <div class="mx-auto mt-12 max-w-2xl rounded-3xl bg-neutral-50 p-6 sm:p-8 dark:bg-neutral-950" appReveal="zoom">
+      <label class="label" for="employees">Empleados: <strong class="text-blue-600 tabular-nums">{{ employees }}</strong></label>
+      <input id="employees" type="range" min="1" max="400" class="mt-2 w-full" [value]="employees" (input)="setEmployees($event)" />
     </div>
 
     <p *ngIf="plansError" class="mx-auto mt-6 max-w-2xl rounded-xl bg-red-50 p-3 text-center text-sm text-red-700 dark:bg-red-950 dark:text-red-400">
@@ -97,29 +91,16 @@
         <p *ngIf="yearly && item.quote.total > 0" class="mt-1 text-xs text-green-600">
           Equivale a {{ yearlyTotal(item.quote.total) / 12 | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} al mes
         </p>
-        <p *ngIf="!item.quote.fits" class="mt-2 text-sm text-amber-600">Excede los límites del plan gratuito.</p>
-        <p *ngIf="item.quote.fits && (item.quote.employeeBlocks || item.quote.extraOffices)" class="mt-2 text-xs text-neutral-500">
-          Incluye
-          <ng-container *ngIf="item.quote.employeeBlocks">{{ item.quote.employeeBlocks }} bloque(s) de empleados</ng-container>
-          <ng-container *ngIf="item.quote.extraOffices"> · {{ item.quote.extraOffices }} oficina(s) extra</ng-container>
-        </p>
+        <p *ngIf="!item.quote.fits" class="mt-2 text-sm text-amber-600">Tu empresa necesita más de lo que incluye este plan.</p>
         <ul class="mt-5 flex-1 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">
           <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span><strong>{{ item.plan.included_employees }}</strong> empleados incluidos</span></li>
-          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span><strong>{{ item.plan.included_offices }}</strong> oficina(s)</span></li>
           <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Cada empleado puede tener usuario en la app</span></li>
           <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Base de datos: {{ item.plan.database_label }}</span></li>
           <li *ngFor="let feature of item.plan.features ?? []" class="flex gap-2">
             <i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>{{ feature }}</span>
           </li>
         </ul>
-        <p class="mt-5 text-xs text-neutral-500">
-          <ng-container *ngIf="+item.plan.employee_block_price > 0; else noExtras">
-            +{{ item.plan.employee_block_size }} empleados: {{ item.plan.employee_block_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
-            · oficina extra: {{ item.plan.extra_office_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
-          </ng-container>
-          <ng-template #noExtras>Sin extras disponibles</ng-template>
-        </p>
-        <a routerLink="/registro" class="btn mt-4 w-full !rounded-full" [class.btn-primary]="item.plan.slug === recommended">
+        <a routerLink="/registro" class="btn mt-5 w-full !rounded-full" [class.btn-primary]="item.plan.slug === recommended">
           {{ item.plan.is_free ? 'Empezar gratis' : 'Probar ' + item.plan.trial_days + ' días gratis' }}
         </a>
       </article>
@@ -143,7 +124,7 @@
         </div>
         <h3 class="mt-4 text-xl">¿Necesitas más?</h3>
         <p class="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
-          Más empleados u oficinas, varias razones sociales o integración con tu nómina. Contáctanos y te damos una
+          Más de 150 empleados, varias razones sociales o integración con tu nómina. Contáctanos y te damos una
           solución a la medida de tu empresa.
         </p>
         <ul class="mt-5 flex-1 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">

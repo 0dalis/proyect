@@ -1,0 +1,273 @@
+<app-page-header
+  heading="Reportes programados"
+  description="Se envían solos por correo, con el periodo hasta el día anterior al envío. Hasta 4 reportes."
+>
+  <a routerLink="/panel/reportes" class="btn"><i class="bi bi-bar-chart-line" aria-hidden="true"></i> Reporte de asistencia</a>
+  <button class="btn btn-primary" type="button" (click)="openModal()" [disabled]="loading || reports.length >= max">
+    + Nuevo reporte
+  </button>
+</app-page-header>
+
+<div *ngIf="loading"><app-skeleton type="table" [rows]="4" [columns]="6"></app-skeleton></div>
+
+<!-- Cargados en masa sin terminar de organizar: no salen en los reportes -->
+<div
+  *ngIf="!loading && options?.pending_setup"
+  class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+>
+  <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+  <span class="flex-1">
+    <strong>{{ options!.pending_setup }} {{ options!.pending_setup === 1 ? 'empleado no saldrá' : 'empleados no saldrán' }}</strong>
+    en los reportes porque les falta oficina, turno o área (por ejemplo, de una carga masiva).
+  </span>
+  <a routerLink="/panel/empleados/organizar" class="btn px-2.5 py-1 text-xs">Organizar empleados</a>
+</div>
+
+<div *ngIf="!loading && !reports.length" class="card text-center">
+  <i class="bi bi-envelope-paper text-4xl text-blue-600" aria-hidden="true"></i>
+  <h2 class="mt-3 text-lg">Aún no programas reportes</h2>
+  <p class="mx-auto mt-1 max-w-md text-sm text-neutral-500">
+    Por ejemplo, la quincena a tu contador los días 13 y 27, o la semana a RH cada lunes a las 6:00.
+  </p>
+  <button class="btn btn-primary mt-4" type="button" (click)="openModal()">+ Programar el primero</button>
+</div>
+
+<div *ngIf="!loading && reports.length" class="card overflow-x-auto !p-0">
+  <table>
+    <thead>
+      <tr>
+        <th class="!pl-5">Reporte</th>
+        <th>Cuándo</th>
+        <th>Empleados</th>
+        <th>Destinatarios</th>
+        <th>Envíos</th>
+        <th class="!pr-5 !text-right">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let r of reports" [class.opacity-60]="!r.is_active">
+        <td class="!pl-5">
+          <div class="font-medium">{{ r.name }}</div>
+          <div class="text-xs text-neutral-500">
+            {{ r.format === 'pdf' ? 'PDF' : 'Excel' }} · {{ r.detail === 'detailed' ? 'Detallado' : 'Resumen' }}
+            <ng-container *ngIf="r.include_payroll"> · Pre-nómina</ng-container>
+            <ng-container *ngIf="r.include_bonuses"> · Bonos</ng-container>
+          </div>
+        </td>
+        <td>
+          <div>{{ r.schedule_label }}</div>
+          <div class="text-xs text-neutral-500">{{ periodLabel(r) }}</div>
+        </td>
+        <td>{{ scopeLabel(r) }}</td>
+        <td class="text-sm">
+          <div *ngFor="let email of r.recipients" class="truncate">{{ email }}</div>
+        </td>
+        <td class="text-sm">
+          <div *ngIf="r.is_active">
+            Próximo: {{ when(r.next_run_at) }}
+            <span *ngIf="r.skip_next_run" class="badge pending ml-1">Se omitirá</span>
+          </div>
+          <div *ngIf="!r.is_active"><span class="badge">Pausado</span></div>
+          <div class="text-xs text-neutral-500">
+            Último: {{ when(r.last_sent_at) }}
+            <span *ngIf="r.last_status === 'sent'" class="text-green-700 dark:text-green-400"><i class="bi bi-check-circle" aria-hidden="true"></i> Enviado</span>
+            <span *ngIf="r.last_status === 'failed'" class="text-red-600 dark:text-red-400" [title]="r.last_error ?? ''">
+              <i class="bi bi-x-circle" aria-hidden="true"></i> Falló
+            </span>
+            <span *ngIf="r.last_status === 'skipped'" class="text-amber-700 dark:text-amber-400" [title]="r.last_error ?? ''">
+              <i class="bi bi-pause-circle" aria-hidden="true"></i> No enviado
+            </span>
+          </div>
+          <div *ngIf="r.last_status !== 'sent' && r.last_error" class="text-xs text-red-600 dark:text-red-400">{{ r.last_error }}</div>
+        </td>
+        <td class="!pr-5">
+          <div class="flex flex-wrap justify-end gap-1.5">
+            <button class="btn px-2.5 py-1 text-xs" type="button" (click)="openSend(r)" title="Enviar ahora a los destinatarios">
+              <i class="bi bi-send" aria-hidden="true"></i> Enviar ahora
+            </button>
+            <button class="btn px-2.5 py-1 text-xs" type="button" (click)="sendTest(r)" title="Enviarme una prueba solo a mí">
+              <i class="bi bi-envelope-check" aria-hidden="true"></i> Prueba
+            </button>
+            <button class="btn px-2.5 py-1 text-xs" type="button" (click)="toggle(r)">
+              <i class="bi" [ngClass]="r.is_active ? 'bi-pause' : 'bi-play'" aria-hidden="true"></i> {{ r.is_active ? 'Pausar' : 'Reanudar' }}
+            </button>
+            <button class="btn px-2.5 py-1 text-xs" type="button" (click)="openModal(r)" aria-label="Editar">
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+            </button>
+            <button class="btn btn-danger px-2.5 py-1 text-xs" type="button" (click)="remove(r)" aria-label="Eliminar">
+              <i class="bi bi-trash" aria-hidden="true"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="px-5 py-3 text-xs text-neutral-500">
+    {{ reports.length }} de {{ max }} reportes. Cada envío y cada cambio de destinatarios queda en la bitácora.
+  </p>
+</div>
+
+<!-- Crear / editar -->
+<app-modal *ngIf="isModalOpen" [heading]="editing ? 'Editar reporte programado' : 'Nuevo reporte programado'" size="lg" (closed)="closeModal()">
+  <form [formGroup]="form" class="flex flex-col gap-5" (ngSubmit)="save()">
+    <div>
+      <label class="label" for="sr-name">Nombre</label>
+      <input id="sr-name" class="field" formControlName="name" maxlength="80" placeholder="Quincena para el contador" />
+    </div>
+
+    <!-- Cuándo -->
+    <fieldset>
+      <legend class="label">¿Cada cuándo?</legend>
+      <div class="flex flex-wrap gap-4 text-sm">
+        <label class="flex items-center gap-2"><input type="radio" formControlName="frequency" value="weekly" /> Semanal</label>
+        <label class="flex items-center gap-2"><input type="radio" formControlName="frequency" value="biweekly" /> Quincenal</label>
+        <label class="flex items-center gap-2"><input type="radio" formControlName="frequency" value="monthly" /> Mensual</label>
+      </div>
+      <div class="mt-3 grid gap-3 sm:grid-cols-3">
+        <div *ngIf="value.frequency === 'weekly'">
+          <label class="label" for="sr-weekday">Día</label>
+          <select id="sr-weekday" class="field" formControlName="weekday">
+            <option *ngFor="let d of weekdays" [ngValue]="d.value">{{ d.label }}</option>
+          </select>
+        </div>
+        <div *ngIf="value.frequency !== 'weekly'">
+          <label class="label" for="sr-day1">{{ value.frequency === 'biweekly' ? 'Primer día' : 'Día del mes' }}</label>
+          <select id="sr-day1" class="field" formControlName="day1">
+            <option *ngFor="let d of monthDays" [ngValue]="d.value">{{ d.label }}</option>
+          </select>
+        </div>
+        <div *ngIf="value.frequency === 'biweekly'">
+          <label class="label" for="sr-day2">Segundo día</label>
+          <select id="sr-day2" class="field" formControlName="day2">
+            <option *ngFor="let d of monthDays" [ngValue]="d.value">{{ d.label }}</option>
+          </select>
+        </div>
+        <div>
+          <label class="label" for="sr-time">Hora</label>
+          <select id="sr-time" class="field" formControlName="send_time">
+            <option *ngFor="let t of times" [ngValue]="t">{{ t }}</option>
+          </select>
+        </div>
+      </div>
+      <p class="mt-2 text-xs text-neutral-500">
+        Cubre {{ value.frequency === 'weekly' ? 'los 7 días anteriores' : value.frequency === 'biweekly' ? 'la quincena en curso (1–15 o 16–fin de mes)' : 'el mes en curso' }}
+        hasta el día anterior al envío. Hora de tu empresa ({{ options?.timezone }}).
+      </p>
+    </fieldset>
+
+    <!-- Empleados -->
+    <fieldset>
+      <legend class="label">Empleados</legend>
+      <div class="flex flex-wrap gap-4 text-sm">
+        <label class="flex items-center gap-2"><input type="radio" formControlName="employees_scope" value="all" /> Todos</label>
+        <label class="flex items-center gap-2"><input type="radio" formControlName="employees_scope" value="areas" /> Por área</label>
+        <label class="flex items-center gap-2"><input type="radio" formControlName="employees_scope" value="employees" /> Empleados específicos</label>
+      </div>
+      <p *ngIf="value.employees_scope === 'all'" class="mt-2 rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+        <i class="bi bi-info-circle" aria-hidden="true"></i>
+        Con <strong>Todos</strong>, los empleados que agregues después entran solos al reporte. Quien entra a mitad del periodo solo cuenta sus días
+        desde su alta (por ejemplo, 5 de 5).
+      </p>
+      <div *ngIf="value.employees_scope === 'areas'" class="mt-2 grid max-h-40 gap-1 overflow-y-auto sm:grid-cols-2">
+        <label *ngFor="let area of options?.areas" class="flex items-center gap-2 text-sm">
+          <input type="checkbox" [checked]="isChecked('area_ids', area.id)" (change)="toggleId('area_ids', area.id, $any($event.target).checked)" />
+          {{ area.name }}
+        </label>
+      </div>
+      <div *ngIf="value.employees_scope === 'employees'" class="mt-2">
+        <input class="field mb-2" placeholder="Buscar por nombre o número" [value]="employeeSearch" (input)="employeeSearch = $any($event.target).value" aria-label="Buscar empleado" />
+        <div class="grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2">
+          <label *ngFor="let e of filteredEmployees" class="flex items-center gap-2 text-sm">
+            <input type="checkbox" [checked]="isChecked('employee_ids', e.id)" (change)="toggleId('employee_ids', e.id, $any($event.target).checked)" />
+            {{ e.name }} <span class="text-xs text-neutral-500">{{ e.code }}</span>
+          </label>
+        </div>
+        <p class="mt-1 text-xs text-neutral-500">{{ value.employee_ids.length }} seleccionados. Los empleados nuevos no se agregan solos.</p>
+      </div>
+    </fieldset>
+
+    <!-- Archivo -->
+    <div class="grid gap-4 sm:grid-cols-2">
+      <fieldset>
+        <legend class="label">Formato</legend>
+        <div class="flex gap-4 text-sm">
+          <label class="flex items-center gap-2"><input type="radio" formControlName="format" value="pdf" /> PDF</label>
+          <label class="flex items-center gap-2"><input type="radio" formControlName="format" value="xlsx" /> Excel</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend class="label">Contenido</legend>
+        <div class="flex gap-4 text-sm">
+          <label class="flex items-center gap-2"><input type="radio" formControlName="detail" value="summary" /> Resumen</label>
+          <label class="flex items-center gap-2"><input type="radio" formControlName="detail" value="detailed" /> Detallado</label>
+        </div>
+        <p class="mt-1 text-xs text-neutral-500">
+          {{ value.detail === 'summary'
+            ? 'Por empleado: días laborables, asistencias, retardos y faltas.'
+            : 'Además: permisos, vacaciones, home office, festivos, horas extra y el día por día.' }}
+        </p>
+      </fieldset>
+    </div>
+
+    <!-- Destinatarios -->
+    <fieldset>
+      <legend class="label">Enviar a (máximo 3 correos)</legend>
+      <div formArrayName="recipients" class="flex flex-col gap-2">
+        <div *ngFor="let control of recipients.controls; let i = index" class="flex gap-2">
+          <input class="field flex-1" type="email" [formControlName]="i" placeholder="contador@despacho.mx" autocomplete="email"
+            [class.invalid]="control.invalid && control.touched" [attr.aria-label]="'Correo ' + (i + 1)" />
+          <button *ngIf="recipients.length > 1" type="button" class="btn px-2.5" (click)="removeRecipient(i)" aria-label="Quitar correo">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+      <button *ngIf="canAddRecipient()" type="button" class="btn btn-ghost mt-2 px-0 text-sm" (click)="addRecipient()">+ Agregar correo</button>
+    </fieldset>
+
+    <!-- Pre-nómina y bonos: solo si aplica -->
+    <div *ngIf="options?.can_payroll || options?.can_bonuses" class="flex flex-col gap-3">
+      <div *ngIf="options?.can_payroll">
+        <label class="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" formControlName="include_payroll" /> Incluir pre-nómina
+        </label>
+        <div *ngIf="value.include_payroll" class="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200" role="alert">
+          <p>
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+            <strong>La pre-nómina es solo informativa.</strong> Es una guía y por ningún motivo sustituye el cálculo de un contador. No la sigas al
+            100%: revísala con tu contador antes de pagar. Incluye sueldos: envíala solo a personas de confianza.
+          </p>
+          <label class="mt-2 flex items-start gap-2 font-medium">
+            <input type="checkbox" class="mt-1" formControlName="payroll_acknowledged" />
+            Entiendo que la pre-nómina es solo una guía y no sustituye a un contador.
+          </label>
+        </div>
+      </div>
+      <label *ngIf="options?.can_bonuses" class="flex items-center gap-2 text-sm font-medium">
+        <input type="checkbox" formControlName="include_bonuses" /> Incluir bonos y prestaciones
+        <span class="text-xs font-normal text-neutral-500">(si el periodo no ha terminado, aparecen como "en curso")</span>
+      </label>
+    </div>
+  </form>
+
+  <div modal-footer>
+    <button class="btn" type="button" (click)="closeModal()">Cancelar</button>
+    <button class="btn btn-primary" type="button" (click)="save()" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar' }}</button>
+  </div>
+</app-modal>
+
+<!-- Enviar ahora -->
+<app-modal *ngIf="sendTarget" [heading]="'Enviar ahora: ' + sendTarget.name" (closed)="sendTarget = null">
+  <p class="text-sm text-neutral-600 dark:text-neutral-300">
+    Se envía a {{ sendTarget.recipients.join(', ') }}. Elige hasta qué día incluye el reporte.
+  </p>
+  <label class="label mt-4" for="sr-cutoff">Fecha de corte</label>
+  <input id="sr-cutoff" type="date" class="field" [formControl]="sendCutoff" [max]="today()" />
+  <p class="mt-1 text-xs text-neutral-500">Por defecto, ayer. El periodo se calcula igual que el envío automático ({{ periodLabel(sendTarget).toLowerCase() }}).</p>
+
+  <div modal-footer>
+    <button class="btn" type="button" (click)="sendTarget = null">Cancelar</button>
+    <button class="btn btn-primary" type="button" (click)="confirmSend()" [disabled]="sending || sendCutoff.invalid">
+      {{ sending ? 'Enviando…' : 'Enviar' }}
+    </button>
+  </div>
+</app-modal>

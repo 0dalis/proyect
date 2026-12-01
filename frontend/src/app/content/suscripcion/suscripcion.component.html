@@ -80,38 +80,29 @@
           <div class="h-full rounded-full transition-all" [class]="barColor(item)" [style.width.%]="percent(item.used, item.limit)"></div>
         </div>
         <div *ngIf="percent(item.used, item.limit) >= 90" class="mt-1 text-xs text-red-600 dark:text-red-400">
-          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Casi en el límite
+          <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+          {{ item.used >= item.limit ? 'Llegaste al límite.' : 'Casi en el límite.' }}
+          <ng-container *ngIf="item.hint">
+            {{ item.hint }}
+            <a *ngIf="item.hint.includes('Contáctanos')" routerLink="/" fragment="contacto" class="font-semibold underline">Ir al formulario de contacto</a>
+          </ng-container>
         </div>
       </div>
     </section>
 
-    <!-- Mensualidad y extras -->
+    <!-- Mensualidad -->
     <section class="card">
-      <div class="text-xs text-neutral-500">Mensualidad estimada</div>
+      <div class="text-xs text-neutral-500">Mensualidad</div>
       <div class="mt-1 text-2xl font-semibold tabular-nums">{{ s.monthly_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</div>
-      <dl class="mt-4 space-y-2 text-sm">
-        <div class="flex">
-          <dt class="text-neutral-500">Plan {{ s.plan.name }}</dt>
-          <dd class="ml-auto tabular-nums">{{ +s.plan.monthly_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</dd>
-        </div>
-        <div class="flex">
-          <dt class="text-neutral-500">{{ s.extras.extra_employee_blocks }} bloque(s) de {{ s.plan.employee_block_size }} empleados</dt>
-          <dd class="ml-auto tabular-nums">
-            {{ s.extras.extra_employee_blocks * +s.plan.employee_block_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
-          </dd>
-        </div>
-        <div class="flex">
-          <dt class="text-neutral-500">{{ s.extras.extra_offices }} oficina(s) extra</dt>
-          <dd class="ml-auto tabular-nums">
-            {{ s.extras.extra_offices * +s.plan.extra_office_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
-          </dd>
-        </div>
-      </dl>
+      <p *ngIf="s.billing_interval === 'year'" class="mt-1 text-sm text-neutral-500">
+        Pagas {{ s.plan.yearly_price | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }} al año (11 meses).
+      </p>
       <div class="mt-4 border-t border-neutral-200 pt-3 text-sm text-neutral-500 dark:border-neutral-800">
         Método de pago: {{ s.payment_method ?? 'sin registrar' }}
       </div>
       <p class="mt-3 text-xs text-neutral-500">
-        Los cobros se hacen con tarjeta a través de Stripe. Para agregar extras (empleados u oficinas), contacta a soporte.
+        Los cobros se hacen con tarjeta a través de Stripe. ¿Necesitas más empleados? Cambia a un plan
+        superior o <a routerLink="/" fragment="contacto" class="underline">contáctanos</a> para un plan a la medida.
       </p>
     </section>
   </div>
@@ -159,7 +150,6 @@
         </div>
         <ul class="mt-2 space-y-1 text-sm text-neutral-700 dark:text-neutral-300">
           <li>{{ plan.included_employees }} empleados</li>
-          <li>{{ plan.included_offices }} oficina(s)</li>
         </ul>
       </div>
     </div>

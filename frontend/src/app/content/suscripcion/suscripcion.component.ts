@@ -1,5 +1,6 @@
 import { CurrencyPipe, DatePipe, NgFor, NgIf } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ChoosePlanResult, PlanOptions, Subscription } from '../../models';
 import { AuthService } from '../../services/auth.service';
 import { BillingService } from '../../services/billing.service';
@@ -15,13 +16,15 @@ interface UsageItem {
   label: string;
   used: number;
   limit: number;
+  /** Qué hacer al llegar al límite (del backend). */
+  hint?: string;
 }
 
 /** Plan actual, uso, mensualidad estimada y cambio de plan (solo el dueño). */
 @Component({
   selector: 'app-suscripcion',
   standalone: true,
-  imports: [NgIf, NgFor, CurrencyPipe, DatePipe, PageHeaderComponent, PlanCheckoutComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, CurrencyPipe, DatePipe, RouterLink, PageHeaderComponent, PlanCheckoutComponent, SkeletonComponent],
   templateUrl: './suscripcion.component.html',
   styleUrl: './suscripcion.component.css',
 })
@@ -52,8 +55,7 @@ export class SuscripcionComponent implements OnInit {
         this.usage = [
           { label: 'Empleados activos', ...sub.usage.employees },
           // La app no tiene límite propio: el tope es el de empleados del plan
-          { label: 'Empleados con app', used: sub.app_users, limit: sub.usage.employees.limit },
-          { label: 'Oficinas', ...sub.usage.offices },
+          { label: 'Empleados con app', used: sub.app_users, limit: sub.usage.employees.limit, hint: sub.usage.employees.hint },
         ];
         this.loading = false;
       },

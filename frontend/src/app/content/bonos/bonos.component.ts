@@ -2,7 +2,6 @@ import { CurrencyPipe, KeyValuePipe, NgClass, NgFor, NgIf } from '@angular/commo
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { BonusCondition, BonusRule, BonusTier, Employee } from '../../models';
 import { DialogService } from '../../services/dialog.service';
 import { EmpleadoService } from '../../services/empleado.service';
@@ -58,7 +57,7 @@ const TEMPLATES: Template[] = [
       name: 'Bono de asistencia',
       period: 'monthly',
       amount: 500,
-      conditions: [{ metric: 'absences_for_bonus', operator: '=', value: 0 }],
+      conditions: [{ metric: 'unjustified_absences', operator: '=', value: 0 }],
     },
   },
   {
@@ -88,7 +87,6 @@ const TEMPLATES: Template[] = [
     CurrencyPipe,
     KeyValuePipe,
     ReactiveFormsModule,
-    RouterLink,
     ModalComponent,
     PageHeaderComponent,
     SkeletonComponent,

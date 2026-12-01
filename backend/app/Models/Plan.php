@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\DatabaseTier;
+use App\Enums\PlanModule;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,17 +21,12 @@ class Plan extends Model{
         'monthly_price',
         'included_employees',
         'included_offices',
-        'employee_block_size',
-        'employee_block_price',
-        'extra_office_price',
         'trial_days',
         'features',
-        'includes_payroll',
+        'modules',
         'stripe_product_id',
         'stripe_price_id',
         'stripe_yearly_price_id',
-        'stripe_employee_block_price_id',
-        'stripe_extra_office_price_id',
         'is_active',
         'is_public',
         'sort_order',
@@ -38,16 +34,18 @@ class Plan extends Model{
     protected $casts = [
         'database_tier' => DatabaseTier::class,
         'monthly_price' => 'decimal:2',
-        'employee_block_price' => 'decimal:2',
-        'extra_office_price' => 'decimal:2',
         'features' => 'array',
-        'includes_payroll' => 'boolean',
+        'modules' => 'array',
         'is_active' => 'boolean',
         'is_public' => 'boolean',
     ];
 
     public function companies(): HasMany{
         return $this->hasMany(Company::class, 'plan_id');
+    }
+
+    public function hasModule(PlanModule|string $module): bool{
+        return in_array($module instanceof PlanModule ? $module->value : $module, $this->modules ?? [], true);
     }
 
     public function isFree(): bool{
@@ -70,8 +68,7 @@ class Plan extends Model{
     public function toPublicArray(): array{
         return [
             ...$this->only([
-                'name', 'slug', 'description', 'monthly_price', 'included_employees', 'included_offices',
-                'employee_block_size', 'employee_block_price', 'extra_office_price', 'features', 'includes_payroll',
+                'name', 'slug', 'description', 'monthly_price', 'included_employees', 'included_offices', 'features', 'modules',
             ]),
             'is_free' => $this->isFree(),
             'yearly_price' => $this->yearlyPrice(),

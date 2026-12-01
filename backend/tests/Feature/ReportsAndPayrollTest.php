@@ -134,14 +134,43 @@ class ReportsAndPayrollTest extends TestCase
         $this->assertEquals(350, $rows[$this->late->id]['bonus_total']); // 10% de la semana: 7 días × 500
     }
 
-    public function test_modules_can_be_turned_off_by_the_owner(): void
+    public function test_modules_disappear_when_the_plan_drops_them(): void
     {
         $owner = $this->ownerOf($this->company);
-        $this->as($owner)->patchJson('/api/company/settings', ['payroll_enabled' => false, 'bonuses_enabled' => false])->assertOk();
+        $this->company->plan->update(['modules' => ['reports']]);
 
-        $this->as($owner->refresh())->getJson('/api/payroll?'.http_build_query($this->period()))
-            ->assertForbidden()->assertJsonPath('code', 'module_disabled');
+        $this->as($owner)->getJson('/api/payroll?'.http_build_query($this->period()))
+            ->assertForbidden()->assertJsonPath('code', 'module_not_in_plan');
         $this->as($owner)->getJson('/api/bonus-rules')->assertForbidden();
+    }
+
+    public function test_payroll_counts_only_days_the_employee_and_the_company_existed(): void
+    {
+        $owner = $this->ownerOf($this->company);
+        $midway = $this->createEmployee($this->company, ['hired_on' => '2026-09-10', 'salary' => 7500, 'salary_period' => 'biweekly']);
+        $later = $this->createEmployee($this->company, ['hired_on' => '2026-10-01', 'salary' => 7500, 'salary_period' => 'biweekly']);
+        // Cargado en masa sin turno ni oficina: no entra, pero se avisa
+        $this->createEmployee($this->company, ['shift_id' => null, 'office_id' => null, 'status' => 'inactive']);
+
+        $response = $this->as($owner)->getJson('/api/payroll?from=2026-09-01&to=2026-09-15')->assertOk()->assertJsonPath('pending_setup', 1);
+        $rows = collect($response->json('rows'))->keyBy('employee.id');
+
+        // Entró el día 10: cobra del 10 al 15 (6 días de $500), no la quincena
+        $this->assertEquals(3000, $rows[$midway->id]['base']);
+        $this->assertSame(6, $rows[$midway->id]['employee']['employed_days']);
+        // Entró después del periodo: aparece en ceros
+        $this->assertEquals(0, $rows[$later->id]['total']);
+        $this->assertSame(0, $rows[$later->id]['employee']['employed_days']);
+
+        // La empresa empezó el 5 de septiembre: la quincena cuenta desde ese día
+        $this->company->forceFill(['created_at' => '2026-09-05 15:00:00', 'activated_at' => '2026-09-06 10:00:00'])->saveQuietly();
+        $this->as($owner->fresh())->getJson('/api/payroll?from=2026-09-01&to=2026-09-15')->assertOk()
+            ->assertJsonPath('from', '2026-09-05')->assertJsonPath('company_started_on', '2026-09-05')->assertJsonPath('before_start', false);
+        // Antes de esa fecha se puede consultar, pero sale vacío y en ceros; cerrarlo no
+        $this->as($owner->fresh())->getJson('/api/payroll?from=2026-08-16&to=2026-08-31')->assertOk()
+            ->assertJsonPath('before_start', true)->assertJsonCount(0, 'rows')->assertJsonPath('totals.total', 0);
+        $this->as($owner->fresh())->postJson('/api/payroll/periods', ['from' => '2026-08-16', 'to' => '2026-08-31'])
+            ->assertUnprocessable()->assertJsonValidationErrors('from');
     }
 
     public function test_managers_cannot_see_payroll(): void

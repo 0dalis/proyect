@@ -2,10 +2,10 @@
   heading="Pre-nómina"
   description="Sueldo del periodo, menos faltas sin justificar, más tiempo extra, festivos trabajados y bonos. No incluye impuestos (ISR, IMSS)."
 >
-  <button type="button" class="btn" (click)="exportCsv()">
+  <button type="button" class="btn" (click)="exportCsv()" [disabled]="!viewing && !!data?.before_start">
     <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Exportar a Excel (CSV)
   </button>
-  <button *ngIf="!viewing" type="button" class="btn btn-primary" (click)="closePeriod()" [disabled]="!canClose || closing">
+  <button *ngIf="!viewing" type="button" class="btn btn-primary" (click)="closePeriod()" [disabled]="!canClose || closing" [title]="mode === 'year' ? 'Un año completo no se cierra: cierra por semana, quincena o mes.' : ''">
     <i class="bi bi-lock" aria-hidden="true"></i> Cerrar periodo
   </button>
 </app-page-header>
@@ -24,10 +24,43 @@
 </div>
 
 <ng-template #calculo>
-  <app-period-picker [period]="period" (periodChange)="changePeriod($event)"></app-period-picker>
+  <app-payroll-period-picker
+    [period]="period"
+    [minDate]="auth.user?.company?.started_on ?? null"
+    (periodChange)="changePeriod($event)"
+    (modeChange)="mode = $event"
+  ></app-payroll-period-picker>
+
+  <!-- Inicio de la empresa: dentro del periodo se calcula desde ese día; antes, no hay datos -->
+  <div
+    *ngIf="!loading && (data?.before_start || startsMidPeriod)"
+    class="mt-4 flex gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200"
+  >
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    <span *ngIf="data?.before_start">
+      Tu empresa empezó el <strong>{{ dateLabel(data!.company_started_on) }}</strong>: antes de esa fecha no hay datos de asistencia ni de
+      pre-nómina.
+    </span>
+    <span *ngIf="!data?.before_start">
+      Tu empresa empezó el <strong>{{ dateLabel(data!.from) }}</strong>: este periodo se calcula desde ese día.
+    </span>
+  </div>
+
+  <!-- Cargados en masa sin terminar de organizar -->
+  <div
+    *ngIf="!loading && data?.pending_setup"
+    class="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+  >
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span class="flex-1">
+      <strong>{{ data!.pending_setup }} {{ data!.pending_setup === 1 ? 'empleado no aparece' : 'empleados no aparecen' }}</strong>
+      porque les falta oficina, turno o área (por ejemplo, de una carga masiva). Organízalos para que entren en la pre-nómina y los reportes.
+    </span>
+    <a routerLink="/panel/empleados/organizar" class="btn px-2.5 py-1 text-xs">Organizar empleados</a>
+  </div>
 
   <div
-    *ngIf="data?.closed_periods?.length"
+    *ngIf="!loading && data?.closed_periods?.length"
     class="mt-4 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
   >
     <i class="bi bi-lock" aria-hidden="true"></i>
@@ -113,10 +146,17 @@
         </tr>
       </thead>
       <tbody>
+        <tr *ngIf="!rows.length">
+          <td colspan="20" class="py-10 text-center text-sm text-neutral-500">
+            <i class="bi bi-calendar-x mb-2 block text-2xl text-neutral-400 dark:text-neutral-600" aria-hidden="true"></i>
+            {{ data?.before_start ? 'Sin datos: tu empresa aún no usaba el sistema en este periodo.' : 'No hay empleados en este periodo.' }}
+          </td>
+        </tr>
         <tr *ngFor="let row of rows">
           <td class="pl-5">
             <div class="font-semibold">{{ row.employee.name }}</div>
             <div class="text-xs text-neutral-500">{{ row.employee.area }}</div>
+            <div *ngIf="employmentNote(row) as note" class="text-xs font-medium text-amber-700 dark:text-amber-400">{{ note }}</div>
           </td>
           <td class="text-right text-xs text-neutral-500 tabular-nums">
             <ng-container *ngIf="row.employee.salary; else sinSueldo">

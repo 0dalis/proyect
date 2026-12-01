@@ -51,7 +51,6 @@ export class LandingComponent implements OnInit {
 
   // Calculadora de precios (también viaja en el formulario de contacto)
   employees = 20;
-  offices = 1;
 
   constructor(
     public auth: AuthService,
@@ -96,14 +95,14 @@ export class LandingComponent implements OnInit {
     if (!this.whatsapp) {
       return null;
     }
-    const text = `Hola, me interesa AsistControl para ${this.employees} empleados y ${this.offices} oficina(s). ¿Me ayudan con un plan a la medida?`;
+    const text = `Hola, me interesa AsistControl para ${this.employees} empleados. ¿Me ayudan con un plan a la medida?`;
     return `https://wa.me/${this.whatsapp}?text=${encodeURIComponent(text)}`;
   }
 
   /** "¿Necesitas más?" → baja al formulario con el mensaje ya escrito. */
   askForCustomPlan(): void {
     this.contact?.prefill(
-      `Necesito un plan a la medida para ${this.employees} empleados y ${this.offices} oficina(s).`,
+      `Necesito un plan a la medida para ${this.employees} empleados.`,
     );
     document.getElementById('contacto-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }

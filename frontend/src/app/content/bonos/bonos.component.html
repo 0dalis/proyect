@@ -43,16 +43,6 @@
   </ng-container>
 </div>
 
-<!-- Ajustes de la empresa que afectan a los bonos (se cambian en Configuración) -->
-<p *ngIf="tab === 'bonus' && catalog" class="mb-4 text-xs text-neutral-500">
-  <ng-container *ngIf="catalog.settings.lates_per_absence; else sinConversion">
-    Cada {{ catalog.settings.lates_per_absence }} retardos sin justificar cuentan como 1 falta
-    <strong>solo para bonos</strong> (métrica "Faltas para bonos").
-  </ng-container>
-  <ng-template #sinConversion>Los retardos no se convierten en faltas.</ng-template>
-  <a routerLink="/panel/configuracion" class="ml-1">Cambiar en Configuración</a>
-</p>
-
 <app-skeleton *ngIf="loading" type="list" [rows]="4"></app-skeleton>
 
 <div *ngIf="!loading" class="grid gap-4 md:grid-cols-2">

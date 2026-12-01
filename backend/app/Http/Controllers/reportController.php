@@ -52,7 +52,8 @@ class reportController extends Controller{
                 ['No.', 'Empleado', 'Área', ...array_values(self::SUMMARY_METRICS)],
                 $rows->map(fn ($row) => [
                     $row['employee']['employee_code'], $row['employee']['name'], $row['employee']['area'],
-                    ...array_values($row['metrics']),
+                    // Por nombre: las métricas traen además el desglose de días justificados
+                    ...array_map(fn ($key) => $row['metrics'][$key], array_keys(self::SUMMARY_METRICS)),
                 ]),
             );
         }

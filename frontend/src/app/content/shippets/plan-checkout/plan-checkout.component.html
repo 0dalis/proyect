@@ -61,11 +61,14 @@
       </ng-container>
     </span>
     <span class="mt-3 block text-sm text-neutral-600 dark:text-neutral-300">
-      <i class="bi bi-people" aria-hidden="true"></i> {{ plan.included_employees }} empleados ·
-      {{ plan.included_offices }} {{ plan.included_offices === 1 ? 'oficina' : 'oficinas' }}
+      <i class="bi bi-people" aria-hidden="true"></i> {{ plan.included_employees }} empleados
     </span>
-    <span class="mt-1 block text-sm" [class.text-neutral-600]="plan.includes_payroll" [class.text-neutral-400]="!plan.includes_payroll">
-      <i class="bi" [class.bi-check2]="plan.includes_payroll" [class.bi-x]="!plan.includes_payroll" aria-hidden="true"></i>
+    <span class="mt-1 block text-sm" [class.text-neutral-600]="plan.modules?.includes('announcements')" [class.text-neutral-400]="!plan.modules?.includes('announcements')">
+      <i class="bi" [class.bi-check2]="plan.modules?.includes('announcements')" [class.bi-x]="!plan.modules?.includes('announcements')" aria-hidden="true"></i>
+      Avisos y notificaciones
+    </span>
+    <span class="mt-1 block text-sm" [class.text-neutral-600]="plan.modules?.includes('payroll')" [class.text-neutral-400]="!plan.modules?.includes('payroll')">
+      <i class="bi" [class.bi-check2]="plan.modules?.includes('payroll')" [class.bi-x]="!plan.modules?.includes('payroll')" aria-hidden="true"></i>
       Pre-nómina y bonos
     </span>
     <span *ngIf="plan.description" class="mt-2 block text-xs text-neutral-500">{{ plan.description }}</span>
@@ -90,14 +93,62 @@
       Hoy no se te cobra nada. Tu prueba de {{ plan.trial_days }} días termina el
       <strong>{{ trialEnds | date: "d 'de' MMMM" }}</strong>. Un día antes, el
       <strong>{{ chargeOn | date: "d 'de' MMMM" }}</strong>, se cobrará
-      <strong>{{ price(plan) | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
+      <ng-container *ngTemplateOutlet="amount; context: { $implicit: plan }"></ng-container>
       ({{ interval === 'year' ? 'anual' : 'mensual' }}). Puedes cancelar cuando quieras.
     </p>
     <p *ngIf="!(firstTime && plan.trial_days)" class="text-sm text-neutral-600 dark:text-neutral-300">
       <i class="bi bi-credit-card" aria-hidden="true"></i>
-      Se cobrará <strong>{{ price(plan) | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</strong>
+      Se cobrará <ng-container *ngTemplateOutlet="amount; context: { $implicit: plan }"></ng-container>
       ({{ interval === 'year' ? 'anual' : 'mensual' }}) al confirmar. Puedes cancelar cuando quieras.
     </p>
+
+    <!-- Precio con el cupón: el original tachado -->
+    <ng-template #amount let-plan>
+      <ng-container *ngIf="couponAppliesTo(plan)">
+        <s class="text-neutral-400">{{ price(plan) | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}</s>
+      </ng-container>
+      <strong>{{ discountedPrice(plan) | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}</strong>
+    </ng-template>
+
+    <!-- ¿Tienes un cupón? -->
+    <div class="mt-3">
+      <button *ngIf="!couponOpen && !coupon" type="button" class="btn btn-ghost px-0 py-1 text-sm" (click)="couponOpen = true">
+        <i class="bi bi-ticket-perforated" aria-hidden="true"></i> ¿Tienes un cupón?
+      </button>
+
+      <form *ngIf="couponOpen && !coupon" class="flex max-w-sm gap-2" (submit)="$event.preventDefault(); applyCoupon()">
+        <label for="coupon-code" class="sr-only">Código del cupón</label>
+        <input
+          id="coupon-code"
+          class="field flex-1 uppercase"
+          placeholder="Código del cupón"
+          autocomplete="off"
+          maxlength="40"
+          [value]="couponCode"
+          (input)="couponCode = $any($event.target).value; couponError = null"
+        />
+        <button class="btn btn-primary px-4" type="submit" [disabled]="!couponCode.trim() || checkingCoupon">
+          {{ checkingCoupon ? 'Revisando…' : 'Aplicar' }}
+        </button>
+      </form>
+      <p *ngIf="couponError" class="mt-1 text-sm text-red-600 dark:text-red-400" role="alert">{{ couponError }}</p>
+
+      <div *ngIf="coupon" class="flex flex-wrap items-center gap-2 text-sm">
+        <span
+          class="badge"
+          [ngClass]="couponAppliesTo(plan)
+            ? 'border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400'
+            : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-400'"
+        >
+          <i class="bi bi-ticket-perforated" aria-hidden="true"></i> {{ coupon.code }}
+        </span>
+        <span *ngIf="couponAppliesTo(plan)" class="text-neutral-600 dark:text-neutral-300">{{ coupon.description }}</span>
+        <span *ngIf="!couponAppliesTo(plan)" class="text-amber-700 dark:text-amber-400">Este cupón no aplica al plan {{ plan.name }}.</span>
+        <button type="button" class="btn btn-ghost px-1.5 py-0.5 text-xs" (click)="removeCoupon()" aria-label="Quitar cupón">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
 
     <div class="mt-4">
       <div

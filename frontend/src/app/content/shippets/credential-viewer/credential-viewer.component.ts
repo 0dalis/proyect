@@ -1,10 +1,10 @@
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
-import { from, Observable, of, switchMap } from 'rxjs';
+import { from, switchMap } from 'rxjs';
 import { CredentialCompany, CredentialEmployee, CredentialOrientation } from '../../../models';
 import { DialogService } from '../../../services/dialog.service';
 import { EmpleadoService } from '../../../services/empleado.service';
 import { ToastService } from '../../../services/toast.service';
-import { openBlob, saveBlob } from '../../../utils/download';
+import { saveBlob } from '../../../utils/download';
 import { errorMessage } from '../../../utils/error-message';
 import { CredentialCardComponent } from '../credential-card/credential-card.component';
 import { ModalComponent } from '../modal/modal.component';
@@ -28,6 +28,19 @@ export function saveCredentialOrientation(value: CredentialOrientation): void {
   }
 }
 
+function rotate180(source: HTMLCanvasElement): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas 2D no disponible');
+  }
+  ctx.rotate(Math.PI);
+  ctx.drawImage(source, -source.width, -source.height);
+  return canvas;
+}
+
 /**
  * Uso:
  *   <app-credential-viewer *ngIf="credencial" [employee]="credencial.employee" [company]="credencial.company"
@@ -35,8 +48,7 @@ export function saveCredentialOrientation(value: CredentialOrientation): void {
  *
  * Inputs: employee: CredentialEmployee (obligatorio), company: CredentialCompany (obligatorio).
  * Outputs: closed: void.
- * Modal con frente y reverso en la orientación elegida. "Descargar" e "Imprimir"
- * capturan las dos caras con html2canvas y el servidor arma el PDF
+ * Modal con frente y reverso en la orientación elegida. "Descargar" captura las dos caras con html2canvas y el servidor arma el PDF
  * (POST employees/{public_id}/badge.pdf); sin captura usa GET del mismo PDF.
  */
 @Component({
@@ -69,19 +81,9 @@ export class CredentialViewerComponent {
   }
 
   download(): void {
-    this.render('download');
-  }
-
-  print(): void {
-    this.render('print');
-  }
-
-  private render(mode: 'download' | 'print'): void {
     if (this.busy) {
       return;
     }
-    // Se abre antes de esperar al servidor para que el navegador no la bloquee
-    const tab = mode === 'print' ? window.open('', '_blank') : null;
     const filename = `credencial-${this.employee.employee_code}.pdf`;
     const key = this.employee.public_id;
     this.busy = true;
@@ -90,35 +92,23 @@ export class CredentialViewerComponent {
 
     from(this.capture())
       .pipe(
-        switchMap((captures): Observable<Blob | null> =>
+        switchMap((captures) =>
           captures
             ? this.empleadoService.renderBadge(key, captures, this.orientation)
             : // Sin canvas (o navegador no compatible): el PDF del servidor
-              this.empleadoService.badge(key, this.orientation).pipe(
-                switchMap((blob) => {
-                  tab?.close();
-                  saveBlob(blob, filename);
-                  return of(null);
-                }),
-              ),
+              this.empleadoService.badge(key, this.orientation),
         ),
       )
       .subscribe({
         next: (blob) => {
-          if (blob) {
-            mode === 'print' ? openBlob(blob, tab, filename) : saveBlob(blob, filename);
-          }
+          saveBlob(blob, filename);
           done();
           this.busy = false;
-          this.toast.success('Lista para imprimir.', {
-            title: mode === 'print' ? 'Credencial enviada a impresión' : 'Credencial descargada',
-            icon: 'person-badge',
-          });
+          this.toast.success('Lista para imprimir.', { title: 'Credencial descargada', icon: 'person-badge' });
         },
         error: (e) => {
           done();
           this.busy = false;
-          tab?.close();
           this.toast.error(errorMessage(e));
         },
       });
@@ -126,21 +116,31 @@ export class CredentialViewerComponent {
 
   /** Foto de las dos caras tal como se ven, para pegarlas en el PDF. */
   private async capture(): Promise<{ front: string; back: string } | null> {
-    const front = this.frontCard?.nativeElement;
-    const back = this.backCard?.nativeElement;
+    // Solo la tarjeta, sin el marco del preview
+    const front = this.frontCard?.nativeElement.querySelector<HTMLElement>('.cred');
+    const back = this.backCard?.nativeElement.querySelector<HTMLElement>('.cred');
     if (!front || !back) {
       return null;
     }
+    // html2canvas mide la línea base del texto con un <img> de 1×1 en el body; el preflight
+    // de Tailwind (img { display:block }) rompe esa medida y el texto sale corrido y cortado
+    const fix = document.createElement('style');
+    fix.textContent = 'body > div > img[src^="data:image/gif"] { display: inline; }';
+    document.head.appendChild(fix);
     try {
-      // Se carga solo al imprimir, no en el bundle inicial
+      // Se carga solo al descargar, no en el bundle inicial
       const { default: html2canvas } = await import('html2canvas');
       const options = { backgroundColor: '#ffffff', scale: 3, logging: false };
+      const backCanvas = await html2canvas(back, options);
       return {
         front: (await html2canvas(front, options)).toDataURL('image/png'),
-        back: (await html2canvas(back, options)).toDataURL('image/png'),
+        // En horizontal el reverso va de cabeza: al doblar por la línea central se lee derecho
+        back: (this.orientation === 'horizontal' ? rotate180(backCanvas) : backCanvas).toDataURL('image/png'),
       };
     } catch {
       return null;
+    } finally {
+      fix.remove();
     }
   }
 }

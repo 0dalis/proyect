@@ -2,9 +2,8 @@ import { Plan } from '../models';
 
 export interface Quote {
   total: number;
+  /** La empresa cabe en los empleados del plan (si no, sube de plan). */
   fits: boolean;
-  employeeBlocks: number;
-  extraOffices: number;
 }
 
 /** Meses que se cobran al pagar un año: uno es de regalo. */
@@ -15,28 +14,12 @@ export function yearlyTotal(monthly: number): number {
 }
 
 /**
- * Precio mensual estimado de un plan para cierto tamaño de empresa.
- * Mismo cálculo que los límites del backend: plan + bloques + extras.
- * Los usuarios de la app no se cobran aparte: cada empleado puede tener uno.
+ * Precio mensual de un plan para cierto número de empleados: el del plan, si cabe.
+ * Se cobra solo por empleados: las oficinas (geocerca) y los usuarios de la app no cuentan.
  */
-export function quote(plan: Plan, employees: number, offices: number): Quote {
-  const employeeBlocks = Math.max(
-    0,
-    Math.ceil((employees - plan.included_employees) / plan.employee_block_size),
-  );
-  const extraOffices = Math.max(0, offices - plan.included_offices);
-  const isFree = Number(plan.monthly_price) === 0;
-
-  const total =
-    Number(plan.monthly_price) +
-    employeeBlocks * Number(plan.employee_block_price) +
-    extraOffices * Number(plan.extra_office_price);
-
+export function quote(plan: Plan, employees: number): Quote {
   return {
-    total,
-    // El plan gratuito no admite extras
-    fits: !isFree || (employeeBlocks === 0 && extraOffices === 0),
-    employeeBlocks,
-    extraOffices,
+    total: Number(plan.monthly_price),
+    fits: employees <= plan.included_employees,
   };
 }

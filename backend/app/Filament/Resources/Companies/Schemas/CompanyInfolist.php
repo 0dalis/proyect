@@ -52,16 +52,16 @@ class CompanyInfolist
                     ->columns(3)
                     ->schema([
                         IconEntry::make('employees_can_use_web')->label('Empleados en web')->boolean(),
-                        IconEntry::make('payroll_enabled')->label('Sueldos')->boolean(),
-                        IconEntry::make('bonuses_enabled')->label('Bonos')->boolean(),
                         TextEntry::make('stripe_id')->label('Cliente Stripe')->placeholder('Sin cliente'),
                         TextEntry::make('pm_last_four')->label('Tarjeta')->placeholder('-')->prefix('•••• '),
                     ]),
             ]);
     }
 
-    private static function usage(Company $company, callable $count, int $limit): string
+    private static function usage(Company $company, callable $count, ?int $limit): string
     {
+        $limit ??= 'ilimitadas';
+
         if (! $company->database) {
             return "0 / {$limit}";
         }

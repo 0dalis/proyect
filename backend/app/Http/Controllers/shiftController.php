@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Employee;
+use App\Models\Office;
 use App\Models\Shift;
 use App\Traits\functions;
 use Illuminate\Http\Request;
@@ -70,6 +71,7 @@ class shiftController extends Controller{
             // Ventana para checar: entrada desde N min antes del inicio, salida hasta N min después del fin
             'early_checkin_minutes' => ['sometimes', 'integer', 'min:0', 'max:240'],
             'late_checkout_minutes' => ['sometimes', 'integer', 'min:30', 'max:480'],
+            'requires_geofence' => ['sometimes', 'boolean'],
         ], [
             'tolerance_minutes.min' => 'La tolerancia debe ser de al menos 1 minuto.',
             'tolerance_minutes.max' => 'La tolerancia puede ser de hasta 59 minutos.',
@@ -80,6 +82,20 @@ class shiftController extends Controller{
             'late_checkout_minutes.min' => 'La salida debe poder checarse al menos 30 minutos después.',
             'late_checkout_minutes.max' => 'La salida se puede checar hasta 8 horas después.',
         ]);
+
+        // Geocerca sin ubicación dejaría a todo el turno sin poder checar por app.
+        // Se revisa al marcarla o al mover el turno de oficina, no en cualquier edición.
+        $requires = array_key_exists('requires_geofence', $data)
+            ? $data['requires_geofence']
+            : ($shift?->requires_geofence && isset($data['office_id']));
+        if ($requires) {
+            $office = Office::query()->find($data['office_id'] ?? $shift?->office_id);
+            if (! $office?->hasLocation()) {
+                throw ValidationException::withMessages([
+                    'requires_geofence' => 'Primero registra la ubicación de la oficina para validar la geocerca en este turno.',
+                ]);
+            }
+        }
 
         if (isset($data['weekdays'])) {
             $data['weekdays'] = collect($data['weekdays'])->map(fn ($day) => (int) $day)->sort()->values()->all();

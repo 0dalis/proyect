@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\auth\mailBienvenida;
 use App\Models\User;
 use App\Rules\Recaptcha;
 use App\Traits\functions;
@@ -43,6 +44,7 @@ class emailVerificationController extends Controller{
 
         if ($user->is_owner) {
             $this->prepareOwner($user->company);
+            $this->mailQuietly($user->email, new mailBienvenida((object) ['user' => $user, 'company' => $user->company]));
         }
 
         return $this->respond('verified', $user);

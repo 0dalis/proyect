@@ -5,7 +5,7 @@
       <h2 class="mt-5 text-4xl font-semibold tracking-tight">Hablemos de tu empresa</h2>
       <p class="mt-4 text-lg leading-relaxed text-neutral-500 dark:text-neutral-400">
         Déjanos tus datos y un asesor te contacta en menos de 24 horas hábiles. Te ayudamos a elegir plan, a configurar
-        tus oficinas o a armar una solución a la medida.
+        la geocerca o a armar una solución a la medida.
       </p>
       <ul class="mt-8 space-y-3">
         <li *ngIf="whatsappUrl">
@@ -60,7 +60,7 @@
           </div>
           <!-- Trampa para bots: oculta para las personas -->
           <input class="absolute -left-[9999px] h-px w-px opacity-0" formControlName="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
-          <p class="text-xs text-neutral-500">Enviaremos también tu cálculo: {{ employees }} empleados y {{ offices }} oficina(s).</p>
+          <p class="text-xs text-neutral-500">Enviaremos también tu cálculo: {{ employees }} empleados.</p>
           <p *ngIf="contactError" class="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-400" role="alert">{{ contactError }}</p>
           <button type="submit" class="btn btn-primary w-full !rounded-full !py-2.5" [disabled]="sending">
             {{ sending ? 'Enviando...' : 'Enviar mensaje' }}

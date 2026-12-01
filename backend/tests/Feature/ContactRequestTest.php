@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\ContactRequests\Pages\ListContactRequests;
+use App\Mail\notificacion\mailNuevoContacto;
 use App\Models\ContactRequest;
 use App\Models\SuperAdmin;
 use Filament\Actions\Testing\TestAction;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -17,6 +19,8 @@ class ContactRequestTest extends TestCase
 {
     public function test_visitor_leaves_their_details_from_the_landing(): void
     {
+        Mail::fake();
+
         $this->postJson('/api/contact', [
             'name' => 'Ana Torres',
             'phone' => '55 1234 5678',
@@ -32,6 +36,10 @@ class ContactRequestTest extends TestCase
             'employees' => 650,
             'status' => ContactRequest::NEW,
         ], 'central');
+
+        // Aviso a soporte; al responder le llega al visitante
+        Mail::assertSent(mailNuevoContacto::class, fn ($mail) => $mail->hasTo(config('legal.support_email'))
+            && $mail->hasReplyTo('ana@logistica.mx'));
     }
 
     public function test_name_and_a_valid_phone_are_required(): void

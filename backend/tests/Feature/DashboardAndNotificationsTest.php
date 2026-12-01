@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\RequestStatus;
 use App\Enums\Role;
+use App\Mail\notificacion\mailNotificacionPanel;
 use App\Models\Area;
 use App\Models\AttendanceRecord;
 use App\Models\Company;
@@ -15,6 +16,7 @@ use App\Models\Shift;
 use App\Models\User;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
@@ -132,6 +134,7 @@ class DashboardAndNotificationsTest extends TestCase
 
     public function test_requests_notify_reviewers_and_decisions_notify_the_requester(): void
     {
+        Mail::fake();
         app(TenantManager::class)->connect($this->company);
         $sales = Area::query()->create(['name' => 'Ventas']);
         $warehouse = Area::query()->create(['name' => 'Almacén']);
@@ -159,6 +162,13 @@ class DashboardAndNotificationsTest extends TestCase
         $this->as($otherManager)->getJson('/api/panel-notifications/unread')->assertJsonPath('unread', 0);
         $this->as($seller)->getJson('/api/panel-notifications/unread')->assertJsonPath('unread', 0);
 
+        // La misma notificación llega por correo a cada revisor
+        foreach ([$this->owner, $admin, $manager] as $reviewer) {
+            Mail::assertSent(mailNotificacionPanel::class, fn ($mail) => $mail->hasTo($reviewer->email)
+                && $mail->object->title === 'Luis Vega pidió permiso con goce');
+        }
+        Mail::assertNotSent(mailNotificacionPanel::class, fn ($mail) => $mail->hasTo($otherManager->email));
+
         $this->as($admin)->postJson("/api/requests/{$id}/review", ['decision' => 'rejected', 'notes' => 'Hay inventario ese día'])->assertOk();
 
         $this->as($seller)->getJson('/api/panel-notifications')
@@ -166,6 +176,9 @@ class DashboardAndNotificationsTest extends TestCase
             ->assertJsonPath('data.0.type', 'request_rejected')
             ->assertJsonPath('data.0.title', 'Rechazaron tu permiso con goce');
         $this->assertStringContainsString('Hay inventario ese día', $this->as($seller)->getJson('/api/panel-notifications')->json('data.0.body'));
+        Mail::assertSent(mailNotificacionPanel::class, fn ($mail) => $mail->hasTo($seller->email)
+            && $mail->object->title === 'Rechazaron tu permiso con goce'
+            && str_contains($mail->object->body, 'Hay inventario ese día'));
 
         // Ya revisada: deja de estar pendiente en la campana de los demás
         $this->as($this->owner)->getJson('/api/panel-notifications/unread')->assertJsonPath('unread', 0);

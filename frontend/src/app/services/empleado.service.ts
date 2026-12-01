@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { forkJoin, map, Observable } from 'rxjs';
+import { first, forkJoin, map, Observable, switchMap, throwError, timeout, timer } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   ActivityPage,
@@ -168,9 +168,23 @@ export class EmpleadoService {
     return this.http.post(`${this.api}/employees/${key}/badge.pdf`, { ...captures, orientation }, { responseType: 'blob' });
   }
 
-  /** Credenciales de varios empleados en un solo PDF. */
-  badges(ids: number[], orientation: CredentialOrientation = 'horizontal'): Observable<Blob> {
-    return this.http.post(`${this.api}/badges.pdf`, { employee_ids: ids, orientation }, { responseType: 'blob' });
+  /** Credenciales de varios empleados: el servidor las arma en la cola y responde de inmediato. */
+  badges(ids: number[], orientation: CredentialOrientation = 'horizontal'): Observable<{ token: string; count: number }> {
+    return this.http.post<{ token: string; count: number }>(`${this.api}/badges.pdf`, { employee_ids: ids, orientation });
+  }
+
+  /** Pregunta cada 2 s si ya está el PDF de `badges()` y lo descarga; se rinde a los 10 min. */
+  badgesWhenReady(token: string): Observable<Blob> {
+    return timer(1500, 2000).pipe(
+      switchMap(() => this.http.get<{ status: 'pending' | 'ready' | 'failed' }>(`${this.api}/badges/${token}`)),
+      first((state) => state.status !== 'pending'),
+      timeout({ first: 10 * 60_000, with: () => throwError(() => new Error('Las credenciales siguen en proceso. Intenta de nuevo en unos minutos.')) }),
+      switchMap((state) =>
+        state.status === 'ready'
+          ? this.http.get(`${this.api}/badges/${token}/download`, { responseType: 'blob' })
+          : throwError(() => new Error('No se pudieron generar las credenciales. Intenta de nuevo.')),
+      ),
+    );
   }
 
   catalogos(): Observable<Catalogos> {

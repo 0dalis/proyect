@@ -61,6 +61,8 @@ class CurrentUserResource extends JsonResource
                 'brand_color' => $company->brand_color,
                 'code' => $company->code,
                 'timezone' => $company->timezone,
+                // Pre-nómina y reportes no van antes de esta fecha
+                'started_on' => $company->startedOn()->toDateString(),
                 'status' => $company->status->value,
                 'status_label' => $company->status->label(),
                 'plan' => $company->plan->name,
@@ -69,12 +71,14 @@ class CurrentUserResource extends JsonResource
                 'onboarding' => $company->status === CompanyStatus::Onboarding,
                 'trial_ends_at' => $company->trial_ends_at,
                 'past_due_since' => $company->past_due_since,
-                'includes_payroll' => (bool) $company->plan->includes_payroll,
+                // Módulos que el panel muestra (plan + switches del dueño)
+                'modules' => $company->availableModules(),
+                // Módulos que trae el plan, aunque el dueño los tenga apagados
+                'plan_modules' => $company->plan->modules ?? [],
                 'employees_can_use_web' => $company->employees_can_use_web,
                 'payroll_enabled' => $company->moduleAvailable('payroll'),
                 'bonuses_enabled' => $company->moduleAvailable('bonuses'),
                 // Ajustes de bonos y pre-nómina (pantalla Configuración)
-                'lates_per_absence' => $company->lates_per_absence,
                 'deduct_seventh_day' => (bool) $company->deduct_seventh_day,
                 'limits' => [
                     'employees' => $company->employeeLimit(),

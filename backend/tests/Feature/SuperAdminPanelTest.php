@@ -49,7 +49,7 @@ class SuperAdminPanelTest extends TestCase
     public function test_dashboard_uses_the_previous_system_layout(): void
     {
         $paying = $this->createCompany('plus', ['name' => 'Transportes del Norte']);
-        $paying->update(['status' => 'active', 'extra_offices' => 1]);
+        $paying->update(['status' => 'active']);
         $this->createEmployee($paying);
         $this->createCompany('premium'); // en prueba: no cuenta como ingreso
         $pastDue = $this->createCompany('basico');
@@ -83,14 +83,14 @@ class SuperAdminPanelTest extends TestCase
     public function test_revenue_and_subscription_buckets(): void
     {
         $paying = $this->createCompany('plus');
-        $paying->update(['status' => 'active', 'extra_offices' => 1]);
+        $paying->update(['status' => 'active']);
         $this->createCompany('premium');
         $pastDue = $this->createCompany('plus');
         $pastDue->update(['status' => 'past_due']);
 
-        // Plus 1299 + oficina extra 149, más el Plus con pago vencido (1299)
-        $this->assertSame(2747.0, $this->platformMetricsMonthlyRevenue());
-        $this->assertSame(1299.0, $this->platformMetricsRevenueAtRisk());
+        // Plus 699 más el Plus con pago vencido (699); ya no hay extras
+        $this->assertSame(1398.0, $this->platformMetricsMonthlyRevenue());
+        $this->assertSame(699.0, $this->platformMetricsRevenueAtRisk());
         $this->assertSame(
             ['active' => 1, 'trial' => 1, 'ending' => 0, 'past_due' => 1, 'no_plan' => 0],
             $this->platformMetricsSubscriptionBuckets(),

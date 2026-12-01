@@ -43,4 +43,6 @@ Route::middleware('can:kiosks.manage')->group(function(){
     Route::get('employees/{employee}/badge.pdf', [employeeController::class,'badge'])          ->name('web.empleados.credencial.pdf');
     Route::post('employees/{employee}/badge.pdf', [employeeController::class,'badgeCapture'])  ->name('web.empleados.credencial.capturar');
     Route::post('badges.pdf', [employeeController::class,'badges'])                            ->name('web.empleados.credenciales.pdf');
+    Route::get('badges/{token}', [employeeController::class,'badgesStatus'])->whereUuid('token')        ->name('web.empleados.credenciales.estado');
+    Route::get('badges/{token}/download', [employeeController::class,'badgesDownload'])->whereUuid('token') ->name('web.empleados.credenciales.descargar');
 });

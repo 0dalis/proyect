@@ -6,32 +6,26 @@ use App\Enums\EmployeeStatus;
 use App\Enums\EmploymentType;
 use App\Enums\Permission;
 use App\Enums\WorkMode;
-use App\Models\Company;
+use App\Jobs\GenerateBadgeSheets;
 use App\Models\Employee;
 use App\Models\RemoteWorkPeriod;
 use App\Models\User;
+use App\Support\BadgeSheets;
 use App\Tenancy\TenantManager;
 use App\Traits\functions;
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Barryvdh\DomPDF\PDF as DomPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class employeeController extends Controller{
     use functions;
-
-    /** Credencial CR80 (85.6 x 54 mm) medida en puntos. */
-    private const BADGE_SIZES = [
-        'horizontal' => [242.65, 153.07],
-        'vertical' => [153.07, 242.65],
-    ];
 
     public function index(Request $request): JsonResponse{
         $employees = $this->visibilityEmployees($request->user())
@@ -80,7 +74,7 @@ class employeeController extends Controller{
             'badge_issued_at' => $employee->badge_issued_at,
             'badge_expires_on' => $employee->badge_expires_on,
             // QR del frente de la credencial, para previsualizarla en pantalla.
-            'badge_qr' => $employee->badge_token ? $this->badgeQr($employee->badge_token) : null,
+            'badge_qr' => $employee->badge_token ? BadgeSheets::qr($employee->badge_token) : null,
             'user' => $this->userSummary($user),
         ]);
     }
@@ -95,7 +89,7 @@ class employeeController extends Controller{
 
         if (Employee::query()->where('status', EmployeeStatus::Active)->count() >= $company->employeeLimit()) {
             throw ValidationException::withMessages([
-                'employee' => "Tu plan permite {$company->employeeLimit()} empleados activos. Agrega un bloque de empleados para continuar.",
+                'employee' => $company->limitReachedMessage('employees'),
             ]);
         }
 
@@ -205,7 +199,7 @@ class employeeController extends Controller{
 
         $this->logActivity('downloaded', $employee, "Descargó la credencial de {$employee->fullName()}");
 
-        return $this->badgePdf([$employee->load('area', 'office')], app(TenantManager::class)->currentOrFail(), $this->badgeOrientation($request->query('orientation')))
+        return app(BadgeSheets::class)->pdf([$employee->load('area', 'office')], app(TenantManager::class)->currentOrFail(), $request->query('orientation'))
             ->download("credencial-{$employee->employee_code}.pdf");
     }
 
@@ -222,30 +216,67 @@ class employeeController extends Controller{
 
         $this->logActivity('downloaded', $employee, "Descargó la credencial de {$employee->fullName()}");
 
-        [$width, $height] = self::BADGE_SIZES[$this->badgeOrientation($data['orientation'] ?? null)];
-
+        // Hoja Carta: frente y reverso unidos en una pieza para recortar y doblar
         return Pdf::loadView('pdf.badge-capture', [
-            'front' => $data['front'],
-            'back' => $data['back'],
-            'width' => $width,
-            'height' => $height,
-        ])->setPaper([0, 0, $width, $height])
+            'sheets' => [['employee' => $employee, 'front' => $data['front'], 'back' => $data['back']]],
+            'orientation' => BadgeSheets::orientation($data['orientation'] ?? null),
+            'company' => app(TenantManager::class)->currentOrFail(),
+        ])->setPaper('letter')
             ->download("credencial-{$employee->employee_code}.pdf");
     }
 
-    public function badges(Request $request): Response{
-        $request->validate([
+    /** Impresión masiva: se arma en la cola; el panel consulta badgesStatus y descarga con badgesDownload. */
+    public function badges(Request $request): JsonResponse{
+        $data = $request->validate([
             'employee_ids' => ['required', 'array', 'max:200'],
+            'employee_ids.*' => ['integer'],
             'orientation' => ['nullable', 'string'],
         ]);
 
-        $employees = Employee::query()->with('area', 'office')->whereIn('id', $request->input('employee_ids'))->get()
-            ->each(fn (Employee $employee) => $employee->badgeIsValid() || $employee->issueBadge());
+        $ids = Employee::query()->whereIn('id', $data['employee_ids'])->pluck('id')->all();
+        $company = app(TenantManager::class)->currentOrFail();
+        $token = (string) Str::uuid();
 
-        $this->logActivity('downloaded', description: "Descargó {$employees->count()} credenciales para imprimir");
+        Cache::put(GenerateBadgeSheets::cacheKey($token), [
+            'status' => 'pending',
+            'company_id' => $company->id,
+            'user_id' => $request->user()->id,
+        ], now()->addHour());
+        GenerateBadgeSheets::dispatch($company->id, $token, $ids, BadgeSheets::orientation($data['orientation'] ?? null));
 
-        return $this->badgePdf($employees->all(), app(TenantManager::class)->currentOrFail(), $this->badgeOrientation($request->input('orientation')))
-            ->download('credenciales.pdf');
+        $this->logActivity('downloaded', description: 'Descargó '.count($ids).' credenciales para imprimir');
+
+        return response()->json(['token' => $token, 'count' => count($ids)], 202);
+    }
+
+    public function badgesStatus(Request $request, string $token): JsonResponse{
+        $state = $this->badgesState($request, $token);
+
+        return response()->json(['status' => $state['status']]);
+    }
+
+    public function badgesDownload(Request $request, string $token): BinaryFileResponse{
+        abort_unless($this->badgesState($request, $token)['status'] === 'ready', 404);
+        $path = GenerateBadgeSheets::path($token);
+        abort_unless(Storage::disk('local')->exists($path), 404);
+
+        // Se descarga una vez y se borra; los que nadie descarga los limpia el siguiente GenerateBadgeSheets
+        Cache::forget(GenerateBadgeSheets::cacheKey($token));
+
+        return response()->download(Storage::disk('local')->path($path), 'credenciales.pdf')->deleteFileAfterSend();
+    }
+
+    /** Solo quien lo pidió, en su empresa. */
+    private function badgesState(Request $request, string $token): array{
+        $state = Cache::get(GenerateBadgeSheets::cacheKey($token));
+        abort_unless(
+            $state
+                && $state['company_id'] === app(TenantManager::class)->currentOrFail()->id
+                && $state['user_id'] === $request->user()->id,
+            404,
+        );
+
+        return $state;
     }
 
     public function storeRemotePeriod(Request $request, Employee $employee): JsonResponse{
@@ -336,50 +367,6 @@ class employeeController extends Controller{
             'last_login_at' => $user->last_login_at,
         ] : null;
     }
-
-    /**
-     * El QR solo contiene el token de la credencial; el kiosko ya sabe de qué
-     * empresa es, y regenerar el token invalida la credencial perdida.
-     */
-    private function badgeQr(string $content, int $size = 300): string{
-        $writer = new Writer(new ImageRenderer(new RendererStyle($size, 1), new SvgImageBackEnd));
-
-        return 'data:image/svg+xml;base64,'.base64_encode($writer->writeString($content));
-    }
-
-    /** Cualquier orientación desconocida va horizontal. */
-    private function badgeOrientation(?string $value): string{
-        return array_key_exists($value ?? '', self::BADGE_SIZES) ? (string) $value : 'horizontal';
-    }
-
-    /**
-     * PDF impreso: una cara por página (frente y reverso de cada empleado).
-     *
-     * @param  list<Employee>  $employees
-     */
-    private function badgePdf(array $employees, Company $company, string $orientation): DomPdf{
-        $orientation = $this->badgeOrientation($orientation);
-        // Ruta absoluta de una imagen privada si ya existe en disco
-        $image = function (?string $path): ?string {
-            $absolute = $this->imageAbsolutePath($path);
-
-            return $absolute && file_exists($absolute) ? $absolute : null;
-        };
-        $logo = $image($company->logo_path);
-
-        $badges = array_map(fn (Employee $employee) => [
-            'employee' => $employee,
-            'qr' => $this->badgeQr($employee->badge_token ?? ''),
-            'photo' => $image($employee->photo_path),
-            'logo' => $logo,
-        ], $employees);
-
-        [$width, $height] = self::BADGE_SIZES[$orientation];
-
-        return Pdf::loadView('pdf.badges', compact('badges', 'company', 'orientation'))
-            ->setPaper([0, 0, $width, $height]);
-    }
-
     private function validated(Request $request, ?Employee $employee = null): array{
         $required = $employee ? 'sometimes' : 'required';
 

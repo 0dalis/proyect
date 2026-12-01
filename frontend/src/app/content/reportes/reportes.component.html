@@ -2,6 +2,9 @@
   heading="Reporte de asistencia"
   description="Resumen por empleado. Una falta es un día laborable sin entrada, salvo vacaciones o permisos aprobados."
 >
+  <a *ngIf="canSchedule" routerLink="/panel/reportes/programados" class="btn">
+    <i class="bi bi-envelope-paper" aria-hidden="true"></i> Reportes programados
+  </a>
   <button type="button" class="btn" (click)="exportCsv()">
     <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> Exportar a Excel (CSV)
   </button>

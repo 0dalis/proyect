@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { BillingInterval, ChoosePlanResult, PlanOptions } from '../models';
+import { BillingInterval, ChoosePlanResult, CouponInfo, PlanOptions } from '../models';
 
 /**
  * onboarding = modal de bienvenida (primera vez del dueño).
@@ -50,13 +50,21 @@ export class BillingService {
     plan: string,
     interval: BillingInterval,
     paymentMethod: string | null,
+    coupon: string | null = null,
   ): Observable<ChoosePlanResult> {
     const path = context === 'onboarding' ? 'onboarding/subscribe' : 'company/billing/subscribe';
     return this.http.post<ChoosePlanResult>(`${this.api}/${path}`, {
       plan,
       interval,
       payment_method: paymentMethod,
+      coupon,
     });
+  }
+
+  /** Valida un cupón y dice su descuento (422 con el motivo si no se puede usar). */
+  checkCoupon(context: PlanContext, code: string): Observable<CouponInfo> {
+    const path = context === 'onboarding' ? 'onboarding/coupon' : 'company/billing/coupon';
+    return this.http.post<CouponInfo>(`${this.api}/${path}`, { code });
   }
 
   /** "Eliminar perfil de empresa de AsistControl" (solo el dueño). */

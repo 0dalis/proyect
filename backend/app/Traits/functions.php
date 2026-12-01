@@ -15,12 +15,14 @@ use App\Enums\Role;
 use App\Jobs\RegisterDeferredPunch;
 use App\Mail\auth\mailAccesoApp;
 use App\Mail\eliminacion\mailDatosEliminados;
+use App\Mail\notificacion\mailNotificacionPanel;
 use App\Models\ActivityLog;
 use App\Models\Announcement;
 use App\Models\Area;
 use App\Models\AttendanceRecord;
 use App\Models\BonusRule;
 use App\Models\Company;
+use App\Models\Coupon;
 use App\Models\CompanyDeletion;
 use App\Models\Device;
 use App\Models\Employee;
@@ -44,6 +46,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -61,6 +64,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\ValidationException;
+use Laravel\Cashier\Cashier;
 use Laravel\Sanctum\PersonalAccessToken;
 use RuntimeException;
 use Spatie\Permission\Models\Permission as PermissionModel;
@@ -87,9 +91,6 @@ trait functions{
         'unjustified_lates' => 'Retardos sin justificar',
         'absences' => 'Faltas',
         'unjustified_absences' => 'Faltas sin justificar',
-        // Faltas sin justificar + retardos convertidos (empresa: lates_per_absence).
-        // Solo para bonos: los descuentos usan unjustified_absences.
-        'absences_for_bonus' => 'Faltas para bonos (incluye retardos convertidos)',
         'early_leaves' => 'Salidas anticipadas',
         'minutes_late' => 'Minutos de retardo',
         'excused_days' => 'Días de vacaciones o permiso',
@@ -131,7 +132,7 @@ trait functions{
 
         // Carga masiva: hasta que lo organicen (oficina y turno) no puede checar
         if (! $office || ! $shift) {
-            $fail('Este empleado aún no tiene oficina y turno asignados. Pide a RH que lo organice.');
+            $fail('Este empleado aún no está organizado: le falta oficina o turno. Organízalo en Empleados → Organizar para que pueda checar.');
         }
         $now = ($at ?? now())->copy()->setTimezone($office->timezone);
 
@@ -309,7 +310,8 @@ trait functions{
             return ['distance' => $distance, 'skipped' => false];
         }
 
-        if ($employee->worksRemotelyOn($now)) {
+        // Turno sin geocerca (o home office): solo se valida la hora contra el turno
+        if (! $employee->shift?->requires_geofence || $employee->worksRemotelyOn($now)) {
             return ['distance' => $distance, 'skipped' => true];
         }
 
@@ -576,12 +578,14 @@ trait functions{
         };
 
         foreach ($this->notifyReviewersOf($request) as $user) {
-            $this->notifySend($user, PanelNotification::REQUEST_SUBMITTED, "{$name} pidió ".$typeLabel, [
+            $attributes = [
                 'body' => $this->notifyPeriod($request).' · '.Str::limit($request->reason, 140),
                 'link' => '/panel/solicitudes',
                 'subject_type' => 'request',
                 'subject_id' => $request->id,
-            ]);
+            ];
+            $this->notifySend($user, PanelNotification::REQUEST_SUBMITTED, "{$name} pidió ".$typeLabel, $attributes);
+            $this->notifyMail($user, "{$name} pidió ".$typeLabel, $attributes, 'Revisar solicitud');
         }
     }
 
@@ -598,12 +602,15 @@ trait functions{
         $body = $this->notifyPeriod($request).' · Revisó '.$reviewer->name
             .($request->review_notes ? ". Motivo: {$request->review_notes}" : '.');
 
-        $this->notifySend($user, $approved ? PanelNotification::REQUEST_APPROVED : PanelNotification::REQUEST_REJECTED, $title, [
+        $attributes = [
             'body' => $body,
             'link' => '/panel/solicitudes',
             'subject_type' => 'request',
             'subject_id' => $request->id,
-        ]);
+        ];
+        $this->notifySend($user, $approved ? PanelNotification::REQUEST_APPROVED : PanelNotification::REQUEST_REJECTED, $title, $attributes);
+        // Queda constancia en su correo (sobre todo si la rechazaron)
+        $this->notifyMail($user, $title, $attributes, 'Ver mis solicitudes');
 
         // Los revisores ya no tienen nada pendiente con esta solicitud
         $pending = PanelNotification::query()
@@ -716,6 +723,35 @@ trait functions{
         }
     }
 
+    /** Copia por correo de una notificación de la campana. */
+    protected function notifyMail(User $user, string $title, array $attributes, string $button): void{
+        $this->mailQuietly($user->email, new mailNotificacionPanel((object) [
+            'user' => $user,
+            'title' => Str::limit($title, 147),
+            'body' => (string) ($attributes['body'] ?? ''),
+            'url' => rtrim(config('app.frontend_url'), '/').($attributes['link'] ?? '/panel'),
+            'button' => $button,
+        ]));
+    }
+
+    /**
+     * Envía un correo al terminar la respuesta; si el SMTP falla solo queda en
+     * el log, para que el correo no tumbe la acción que ya se guardó.
+     */
+    public function mailQuietly(mixed $to, Mailable $mail): void{
+        if (blank($to)) {
+            return;
+        }
+
+        dispatch(function () use ($to, $mail) {
+            try {
+                Mail::to($to)->send($mail);
+            } catch (\Throwable $th) {
+                Log::warning('No se pudo enviar un correo', ['mail' => $mail::class, 'error' => $th->getMessage()]);
+            }
+        })->afterResponse();
+    }
+
     protected function notifyPeriod(EmployeeRequest $request): string{
         $format = fn (Carbon $date) => $date->locale('es')->translatedFormat('j \d\e F');
 
@@ -782,8 +818,6 @@ trait functions{
             ->groupBy('employee_id');
 
         $result = [];
-        // Cada N retardos sin justificar = 1 falta, solo para bonos (null = no se convierten)
-        $latesPerAbsence = (int) (app(TenantManager::class)->current()?->lates_per_absence ?? 0);
 
         foreach ($employees as $employee) {
             // "Hoy" de la oficina del empleado, no del servidor (UTC)
@@ -796,6 +830,8 @@ trait functions{
             $excusedDays = $this->summaryExcusedDays($excused[$employee->id] ?? collect());
 
             $metrics = array_fill_keys(array_keys(self::SUMMARY_METRICS), 0);
+            // Desglose de excused_days por tipo, para los reportes (no son métricas de bonos)
+            $metrics += ['vacation_days' => 0, 'paid_leave_days' => 0, 'justified_days' => 0];
 
             if ($start->lte($end)) {
                 foreach (CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->startOfDay()) as $day) {
@@ -829,9 +865,12 @@ trait functions{
                             $metrics['scheduled_days']--;
                         } elseif (isset($excusedDays[$date])) {
                             $metrics['excused_days']++;
-                            if ($excusedDays[$date] === RequestType::LeaveUnpaid->value) {
-                                $metrics['unpaid_leave_days']++;
-                            }
+                            match ($excusedDays[$date]) {
+                                RequestType::LeaveUnpaid->value => $metrics['unpaid_leave_days']++,
+                                RequestType::Vacation->value => $metrics['vacation_days']++,
+                                RequestType::Leave->value => $metrics['paid_leave_days']++,
+                                default => $metrics['justified_days']++,
+                            };
                         } else {
                             $metrics['absences']++;
                             $metrics['unjustified_absences']++;
@@ -863,8 +902,6 @@ trait functions{
 
             $metrics['early_leaves'] = (int) ($earlyLeaves[$employee->id] ?? 0);
             $metrics['overtime_minutes'] = (int) ($checkOuts[$employee->id]->overtime ?? 0);
-            $metrics['absences_for_bonus'] = $metrics['unjustified_absences']
-                + ($latesPerAbsence > 0 ? intdiv($metrics['unjustified_lates'], $latesPerAbsence) : 0);
 
             $result[$employee->id] = $metrics;
         }
@@ -1531,7 +1568,7 @@ trait functions{
 
     public function planSeatsMessage(Company $company): string{
         return "Este empleado está fuera del límite de tu plan ({$company->employeeLimit()} empleados). "
-            .'Mejora tu plan para volver a usarlo.';
+            .$company->upgradeHint('employees');
     }
 
     /** exists en la BD de la empresa, limitado a la empresa activa (las bases pueden ser compartidas). */
@@ -1658,7 +1695,7 @@ trait functions{
                 $overtimeByWeek[$record->employee_id][$week] = ($overtimeByWeek[$record->employee_id][$week] ?? 0) + $record->overtime_minutes;
             });
 
-        return $employees->map(function (Employee $employee) use ($metrics, $periodDays, $rulesWithWindows, $allRules, $metricsForWindow, $deductSeventhDay, $includeSalary, $overtimeByWeek, $doubleOvertimePerWeek, $daysPerSalaryPeriod) {
+        return $employees->map(function (Employee $employee) use ($from, $to, $metrics, $periodDays, $rulesWithWindows, $allRules, $metricsForWindow, $deductSeventhDay, $includeSalary, $overtimeByWeek, $doubleOvertimePerWeek, $daysPerSalaryPeriod) {
             $employeeMetrics = $metrics[$employee->id];
 
             $dailyRate = 0.0;
@@ -1675,9 +1712,13 @@ trait functions{
                 $hourlyRate = $hours > 0 ? $dailyRate / $hours : 0.0;
             }
 
-            // Días del periodo por sueldo diario, menos las faltas sin justificar.
+            // Días del periodo en que ya trabajaba aquí (alta a media quincena o baja), por sueldo
+            // diario, menos las faltas sin justificar. Quien entró después del periodo queda en 0.
             // Nunca montos fijos por falta o retardo: serían multas (LFT art. 107).
-            $base = round($dailyRate * $periodDays, 2);
+            $employedFrom = $employee->hired_on && $employee->hired_on->gt($from) ? $employee->hired_on->copy()->startOfDay() : $from->copy()->startOfDay();
+            $employedTo = $employee->terminated_on && $employee->terminated_on->lt($to) ? $employee->terminated_on->copy()->startOfDay() : $to->copy()->startOfDay();
+            $employedDays = $employedFrom->lte($employedTo) ? (int) $employedFrom->diffInDays($employedTo) + 1 : 0;
+            $base = round($dailyRate * min($employedDays, $periodDays), 2);
             $seventhDay = $deductSeventhDay ? round($dailyRate / 6 * $employeeMetrics['unjustified_absences'], 2) : 0.0;
             // Permiso sin goce: se descuenta el día, sin séptimo día (no es falta)
             $deductions = round($dailyRate * ($employeeMetrics['unjustified_absences'] + $employeeMetrics['unpaid_leave_days']) + $seventhDay, 2);
@@ -1737,6 +1778,10 @@ trait functions{
                     'area' => $employee->area?->name,
                     'salary' => $includeSalary ? (float) $employee->salary : null,
                     'salary_period' => $employee->salary_period,
+                    // Para marcar "Alta el 20 nov." / "Aún no ingresaba" / "Baja el 8 nov."
+                    'hired_on' => $employee->hired_on?->toDateString(),
+                    'terminated_on' => $employee->terminated_on?->toDateString(),
+                    'employed_days' => $employedDays,
                 ],
                 'metrics' => $employeeMetrics,
                 'base' => $base,
@@ -2175,7 +2220,7 @@ trait functions{
      *
      * @param  'month'|'year'  $interval
      */
-    public function billingSubscribe(Company $company, Plan $plan, string $interval, ?string $paymentMethod, ?Carbon $chargeOn): void{
+    public function billingSubscribe(Company $company, Plan $plan, string $interval, ?string $paymentMethod, ?Carbon $chargeOn, ?Coupon $coupon = null): void{
         if ($this->billingIsDemo()) {
             return;
         }
@@ -2186,6 +2231,11 @@ trait functions{
             throw ValidationException::withMessages([
                 'plan' => 'Este plan aún no tiene precio en Stripe. Avísanos a soporte.',
             ]);
+        }
+
+        // Creado sin Stripe configurado (modo demo): no existe allá
+        if ($coupon && ! $coupon->stripe_promotion_code_id) {
+            throw ValidationException::withMessages(['coupon' => 'Este cupón no se puede usar por ahora. Avísanos a soporte.']);
         }
 
         $company->createOrGetStripeCustomer(['name' => $company->name]);
@@ -2199,6 +2249,9 @@ trait functions{
         // Ya paga otro plan: se cambia el precio y se cobra la diferencia
         $current = $company->subscription('default');
         if ($current && $current->valid()) {
+            if ($coupon) {
+                $current->applyPromotionCode($coupon->stripe_promotion_code_id);
+            }
             $current->swapAndInvoice($price);
 
             return;
@@ -2210,7 +2263,63 @@ trait functions{
             $subscription->trialUntil($chargeOn);
         }
 
+        if ($coupon) {
+            $subscription->withPromotionCode($coupon->stripe_promotion_code_id);
+        }
+
         $subscription->create($paymentMethod ?? $company->defaultPaymentMethod()?->id);
+    }
+
+    /**
+     * Crea el cupón y su código de promoción en Stripe (los planes restringidos
+     * se limitan por producto). Sin Stripe configurado solo queda local.
+     */
+    public function billingCreateCoupon(Coupon $coupon): void{
+        if ($this->billingIsDemo()) {
+            return;
+        }
+
+        $stripe = Cashier::stripe();
+        $products = empty($coupon->plan_ids) ? [] : Plan::query()->whereIn('id', $coupon->plan_ids)
+            ->pluck('stripe_product_id')->filter()->values()->all();
+
+        if (! empty($coupon->plan_ids) && count($products) !== count($coupon->plan_ids)) {
+            throw ValidationException::withMessages([
+                'plan_ids' => 'Algún plan elegido aún no existe en Stripe. Ejecuta plans:sync-stripe primero.',
+            ]);
+        }
+
+        $stripeCoupon = $stripe->coupons->create(array_filter([
+            'name' => Str::limit($coupon->name, 40, ''),
+            'percent_off' => $coupon->discount_type === Coupon::PERCENT ? (float) $coupon->value : null,
+            'amount_off' => $coupon->discount_type === Coupon::AMOUNT ? (int) round((float) $coupon->value * 100) : null,
+            'currency' => $coupon->discount_type === Coupon::AMOUNT ? config('cashier.currency', 'mxn') : null,
+            'duration' => $coupon->duration,
+            'duration_in_months' => $coupon->duration === Coupon::REPEATING ? $coupon->duration_in_months : null,
+            'applies_to' => $products ? ['products' => $products] : null,
+            'metadata' => ['coupon_id' => (string) $coupon->id],
+        ], fn ($value) => $value !== null));
+
+        $promotion = $stripe->promotionCodes->create(array_filter([
+            'promotion' => ['type' => 'coupon', 'coupon' => $stripeCoupon->id],
+            'code' => $coupon->code,
+            'max_redemptions' => $coupon->max_redemptions,
+            'expires_at' => $coupon->expires_at?->getTimestamp(),
+        ], fn ($value) => $value !== null));
+
+        $coupon->forceFill([
+            'stripe_coupon_id' => $stripeCoupon->id,
+            'stripe_promotion_code_id' => $promotion->id,
+        ])->save();
+    }
+
+    /** Activa o pausa el código en Stripe (lo demás de un cupón no se puede cambiar allá). */
+    public function billingSyncCouponActive(Coupon $coupon): void{
+        if ($this->billingIsDemo() || ! $coupon->stripe_promotion_code_id) {
+            return;
+        }
+
+        Cashier::stripe()->promotionCodes->update($coupon->stripe_promotion_code_id, ['active' => $coupon->is_active]);
     }
 
     /** Cancela la suscripción de inmediato (baja o degradación a Free). */

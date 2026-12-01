@@ -115,7 +115,11 @@ export class TurnosComponent implements OnInit {
         DEFAULT_LATE_CHECKOUT,
         [Validators.required, Validators.min(30), Validators.max(480)],
       ],
+      requires_geofence: [false],
     });
+
+    // Sin ubicación en la oficina no se puede pedir geocerca (el backend también lo rechaza)
+    this.shiftForm.get('office_id')!.valueChanges.subscribe(() => this.syncGeofenceControl());
 
     // Ligados: la falta siempre queda al menos 1 min después de la tolerancia
     // (el backend lo exige). Al acercar uno al otro, el otro se mueve con él.
@@ -189,7 +193,9 @@ export class TurnosComponent implements OnInit {
       weekdays: [...(shift?.weekdays ?? [1, 2, 3, 4, 5])],
       early_checkin_minutes: shift?.early_checkin_minutes ?? DEFAULT_EARLY_CHECKIN,
       late_checkout_minutes: shift?.late_checkout_minutes ?? DEFAULT_LATE_CHECKOUT,
+      requires_geofence: shift?.requires_geofence ?? false,
     });
+    this.syncGeofenceControl();
 
     // Turnos guardados antes de los deslizadores pueden tener 0 o más de 60: se ajustan y se avisa
     const tolerance = shift?.tolerance_minutes ?? DEFAULT_TOLERANCE;
@@ -317,12 +323,28 @@ export class TurnosComponent implements OnInit {
     });
   }
 
+  get officeHasLocation(): boolean {
+    const office = this.offices.find((o) => o.id === this.shiftForm.value.office_id);
+    return office?.latitude != null && office?.longitude != null;
+  }
+
+  private syncGeofenceControl(): void {
+    const control = this.shiftForm.get('requires_geofence')!;
+    if (this.officeHasLocation) {
+      control.enable({ emitEvent: false });
+    } else {
+      control.setValue(false, { emitEvent: false });
+      control.disable({ emitEvent: false });
+    }
+  }
+
   saveShift(): void {
     if (this.shiftForm.invalid) {
       this.shiftForm.markAllAsTouched();
       return;
     }
-    const { special, ...rest } = this.shiftForm.value;
+    // getRawValue: incluye requires_geofence aunque esté desactivado (oficina sin ubicación = false)
+    const { special, ...rest } = this.shiftForm.getRawValue();
     const payload = {
       ...rest,
       id: this.editingId ?? undefined,

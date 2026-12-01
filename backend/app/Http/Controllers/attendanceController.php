@@ -10,6 +10,7 @@ use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\PayrollPeriod;
+use App\Tenancy\TenantManager;
 use App\Traits\functions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,8 +54,10 @@ class attendanceController extends Controller{
         abort_unless($this->visibilityCanSeeEmployee($request->user(), $data['employee_id']), 404);
 
         $employee = Employee::query()->with('office')->findOrFail($data['employee_id']);
-        // La hora que escribe RH es la de la oficina del empleado
-        $at = Carbon::parse($data['recorded_at'], $employee->office->timezone);
+        // La hora que escribe RH es la de la oficina del empleado. Sin oficina (carga masiva sin
+        // organizar) se usa la de la empresa, y registerAttendance responde que falta organizarlo.
+        $timezone = $employee->office?->timezone ?? app(TenantManager::class)->currentOrFail()->timezone;
+        $at = Carbon::parse($data['recorded_at'], $timezone);
         PayrollPeriod::ensureOpen($at->toDateString(), field: 'recorded_at');
 
         $record = $this->registerAttendance($employee, AttendanceChannel::Manual, [], $at);

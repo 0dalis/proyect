@@ -9,7 +9,7 @@ Route::post('events/{event}/respond', [eventController::class,'respond'])->middl
 // Imagen del evento: la ve cualquiera de la empresa (invitados y RH)
 Route::get('events/{event}/image', [eventController::class,'image'])                              ->name('web.eventos.imagen');
 
-Route::middleware('can:announcements.send')->group(function(){
+Route::middleware(['can:announcements.send', 'module:events'])->group(function(){
     Route::get('events', [eventController::class,'index'])                                        ->name('web.eventos.index');
     Route::post('events', [eventController::class,'store'])->middleware('throttle:20,1')          ->name('web.eventos.store');
     Route::get('events/{event}', [eventController::class,'show'])                                 ->name('web.eventos.show');

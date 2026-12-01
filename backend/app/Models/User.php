@@ -48,6 +48,7 @@ class User extends Authenticatable implements MustVerifyEmail{
         'blocked_at' => 'datetime',
         'last_login_at' => 'datetime',
         'ad_free_until' => 'datetime',
+        'marketing_unsubscribed_at' => 'datetime',
     ];
 
     /**

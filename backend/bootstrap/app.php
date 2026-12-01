@@ -34,7 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('api', SecurityHeaders::class);
 
         // Stripe firma sus webhooks (STRIPE_WEBHOOK_SECRET); no traen token CSRF
-        $middleware->validateCsrfTokens(except: ['stripe/*']);
+        // La baja de un clic la manda Gmail/Outlook; la protege la firma del enlace
+        $middleware->validateCsrfTokens(except: ['stripe/*', 'correo/baja/*']);
 
         $middleware->alias([
             'tenant' => InitializeTenancy::class,

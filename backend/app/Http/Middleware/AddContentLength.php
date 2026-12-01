@@ -17,8 +17,9 @@ class AddContentLength
         $response = $next($request);
         $content = $response->getContent();
 
-        // Streams y archivos devuelven false: esos no se tocan
-        if (app()->isLocal() && is_string($content) && ! $response->headers->has('Content-Length')) {
+        // Streams y archivos devuelven false: esos no se tocan. Solo API: en las páginas
+        // de Filament, Livewire inyecta su script después y este header cortaría el HTML
+        if (app()->isLocal() && $request->is('api/*') && is_string($content) && ! $response->headers->has('Content-Length')) {
             $response->headers->set('Content-Length', (string) strlen($content));
         }
 

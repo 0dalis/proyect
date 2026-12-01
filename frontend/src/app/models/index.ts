@@ -14,3 +14,4 @@ export * from './plan.model';
 export * from './rating.model';
 export * from './request.model';
 export * from './user.model';
+export * from './scheduled-report.model';

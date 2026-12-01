@@ -9,7 +9,7 @@ Route::post('notifications/{announcement}/read', [announcementController::class,
 Route::get('news', [announcementController::class,'news'])                                       ->name('web.avisos.noticias');
 
 // Enviar y ver enviados
-Route::middleware('can:announcements.send')->group(function(){
+Route::middleware(['can:announcements.send', 'module:announcements'])->group(function(){
     Route::get('announcements', [announcementController::class,'index'])                                   ->name('web.avisos.index');
     Route::post('announcements', [announcementController::class,'store'])->middleware('throttle:20,1')     ->name('web.avisos.store');
 });

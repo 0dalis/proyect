@@ -38,10 +38,7 @@ export class ConfiguracionComponent implements OnInit {
     this.settingsForm = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(120)]],
       employees_can_use_web: [false],
-      payroll_enabled: [false],
-      bonuses_enabled: [false],
       // Vacío = los retardos no se convierten en faltas
-      lates_per_absence: [null as number | null, [Validators.min(1), Validators.max(20)]],
       deduct_seventh_day: [false],
       brand_color: [DEFAULT_BRAND as string | null],
     });
@@ -57,9 +54,6 @@ export class ConfiguracionComponent implements OnInit {
     this.settingsForm.reset({
       name: company.name,
       employees_can_use_web: company.employees_can_use_web,
-      payroll_enabled: company.payroll_enabled,
-      bonuses_enabled: company.bonuses_enabled,
-      lates_per_absence: company.lates_per_absence ?? null,
       deduct_seventh_day: company.deduct_seventh_day ?? false,
       brand_color: company.brand_color ?? DEFAULT_BRAND,
     });
@@ -109,23 +103,6 @@ export class ConfiguracionComponent implements OnInit {
     const settings: CompanySettings = this.settingsForm.value;
     // El índigo de AsistControl se guarda como null: si cambia el default, la app lo sigue
     settings.brand_color = settings.brand_color?.toUpperCase() === DEFAULT_BRAND ? null : settings.brand_color;
-    const company = this.auth.user?.company;
-    // Apagar un módulo oculta sus pantallas a todos: se confirma
-    const turningOff = [
-      company?.payroll_enabled && !settings.payroll_enabled ? 'Sueldos (pre-nómina)' : null,
-      company?.bonuses_enabled && !settings.bonuses_enabled ? 'Bonos' : null,
-    ].filter(Boolean);
-    if (turningOff.length) {
-      const confirmed = await this.dialog.confirm({
-        title: `¿Desactivar ${turningOff.join(' y ')}?`,
-        text: 'Nadie podrá entrar a esas pantallas hasta que lo vuelvas a activar. Los datos no se borran.',
-        confirmText: 'Desactivar',
-        variant: 'warning',
-      });
-      if (!confirmed) {
-        return;
-      }
-    }
     const done = this.dialog.processing();
     this.empresaService.updateSettings(settings).subscribe({
       next: () => {

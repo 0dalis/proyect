@@ -6,12 +6,11 @@ export interface Plan {
   description: string | null;
   monthly_price: string;
   included_employees: number;
-  included_offices: number;
-  employee_block_size: number;
-  employee_block_price: string;
-  extra_office_price: string;
+  /** null = ilimitadas (solo sirven para la geocerca). */
+  included_offices: number | null;
   features: string[] | null;
-  includes_payroll: boolean;
+  /** Módulos del plan (payroll, bonuses, kiosks…). */
+  modules: string[] | null;
   is_free: boolean;
   /** 11 mensualidades: un mes de regalo al pagar el año. */
   yearly_price: number;
@@ -22,6 +21,19 @@ export interface Plan {
 }
 
 export type BillingInterval = 'month' | 'year';
+
+/** Cupón de descuento validado ("¿Tienes un cupón?"). */
+export interface CouponInfo {
+  code: string;
+  /** "30% de descuento durante 3 meses" */
+  description: string;
+  discount_type: 'percent' | 'amount';
+  value: number;
+  duration: 'once' | 'repeating' | 'forever';
+  duration_in_months: number | null;
+  /** Slugs de los planes donde aplica; null = todos los de pago. */
+  plans: string[] | null;
+}
 
 /** Lo que necesita el modal de bienvenida o la pantalla de cambio de plan. */
 export interface PlanOptions {
@@ -52,10 +64,7 @@ export interface Subscription {
     monthly_price: string;
     yearly_price: number;
     is_free: boolean;
-    includes_payroll: boolean;
-    employee_block_size: number;
-    employee_block_price: string;
-    extra_office_price: string;
+    modules: string[] | null;
   };
   billing_interval: BillingInterval | null;
   past_due_since: string | null;
@@ -63,8 +72,8 @@ export interface Subscription {
   status: string;
   status_label: string;
   trial_ends_at: string | null;
-  extras: { extra_employee_blocks: number; extra_offices: number };
-  usage: Record<'employees' | 'offices', { used: number; limit: number; locked?: number }>;
+  /** hint: qué hacer al llegar al límite (subir de plan o pedir un plan a la medida). */
+  usage: Record<'employees' | 'offices', { used: number; limit: number; locked?: number; hint: string }>;
   /** Empleados con app activa; su tope es el límite de empleados del plan. */
   app_users: number;
   monthly_price: number;
@@ -74,6 +83,6 @@ export interface Subscription {
     slug: string;
     monthly_price: string;
     included_employees: number;
-    included_offices: number;
+    included_offices: number | null;
   }[];
 }

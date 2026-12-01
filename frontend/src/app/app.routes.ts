@@ -151,7 +151,7 @@ export const routes: Routes = [
         path: 'bitacora',
         title: 'Bitácora',
         canActivate: [accessGuard],
-        data: { access: { permission: 'audit.view' } },
+        data: { access: { permission: 'audit.view', module: 'audit' } },
         loadComponent: () =>
           import('./content/bitacora/bitacora.component').then((m) => m.BitacoraComponent),
       },
@@ -165,15 +165,23 @@ export const routes: Routes = [
         path: 'reportes',
         title: 'Reportes',
         canActivate: [accessGuard],
-        data: { access: { permission: 'reports.view' } },
+        data: { access: { permission: 'reports.view', module: 'reports' } },
         loadComponent: () =>
           import('./content/reportes/reportes.component').then((m) => m.ReportesComponent),
+      },
+      {
+        path: 'reportes/programados',
+        title: 'Reportes programados',
+        canActivate: [accessGuard],
+        data: { access: { permission: 'reports.view', module: 'scheduled_reports', roles: ['owner', 'admin'] } },
+        loadComponent: () =>
+          import('./content/reportes-programados/reportes-programados.component').then((m) => m.ReportesProgramadosComponent),
       },
       {
         path: 'avisos',
         title: 'Enviar avisos',
         canActivate: [accessGuard],
-        data: { access: { permission: 'announcements.send' } },
+        data: { access: { permission: 'announcements.send', module: 'announcements' } },
         loadComponent: () =>
           import('./content/avisos/avisos.component').then((m) => m.AvisosComponent),
       },
@@ -181,7 +189,7 @@ export const routes: Routes = [
         path: 'eventos',
         title: 'Eventos',
         canActivate: [accessGuard],
-        data: { access: { permission: 'announcements.send' } },
+        data: { access: { permission: 'announcements.send', module: 'events' } },
         loadComponent: () =>
           import('./content/eventos/eventos.component').then((m) => m.EventosComponent),
       },
@@ -247,7 +255,7 @@ export const routes: Routes = [
         path: 'kioskos',
         title: 'Kioskos',
         canActivate: [accessGuard],
-        data: { access: { permission: 'kiosks.manage' } },
+        data: { access: { permission: 'kiosks.manage', module: 'kiosks' } },
         loadComponent: () =>
           import('./content/kioskos/kioskos.component').then((m) => m.KioskosComponent),
       },

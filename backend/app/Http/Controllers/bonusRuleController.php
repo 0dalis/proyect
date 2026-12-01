@@ -21,7 +21,7 @@ class bonusRuleController extends Controller{
 
     /** Métricas que solo pueden subir dentro de una ventana: si ya pasaron el límite, el bono se perdió. */
     private const GROWING_METRICS = [
-        'lates', 'unjustified_lates', 'absences', 'unjustified_absences', 'absences_for_bonus',
+        'lates', 'unjustified_lates', 'absences', 'unjustified_absences',
         'early_leaves', 'minutes_late',
     ];
 
@@ -37,7 +37,6 @@ class bonusRuleController extends Controller{
             // Para el aviso de tope IMSS de los vales de despensa (40 % de la UMA diaria por día)
             'food_vouchers_monthly_cap' => round(config('payroll.uma_daily') * config('payroll.food_vouchers_uma_share') * 30.4, 2),
             'settings' => [
-                'lates_per_absence' => $company->lates_per_absence,
                 'deduct_seventh_day' => $company->deduct_seventh_day,
             ],
         ]);

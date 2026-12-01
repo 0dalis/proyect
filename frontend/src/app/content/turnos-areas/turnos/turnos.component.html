@@ -83,6 +83,11 @@
       </span>
     </div>
 
+    <div class="text-xs" [class.text-blue-700]="shift.requires_geofence" [class.text-neutral-500]="!shift.requires_geofence">
+      <i class="bi" [class.bi-geo-alt-fill]="shift.requires_geofence" [class.bi-geo]="!shift.requires_geofence" aria-hidden="true"></i>
+      {{ shift.requires_geofence ? 'Con geocerca' : 'Sin geocerca: checa desde cualquier lugar' }}
+    </div>
+
     <div class="mt-auto flex gap-2 pt-1">
       <button class="btn px-2.5 py-1 text-xs" type="button" (click)="openShiftModal(shift)">
         <i class="bi bi-pencil" aria-hidden="true"></i> Editar
@@ -141,6 +146,24 @@
           </p>
         </div>
       </div>
+
+      <!-- Geocerca opcional por turno: sin marcar, en la app solo se valida la hora -->
+      <label class="mt-4 flex items-start gap-2 text-sm" [class.opacity-60]="!officeHasLocation">
+        <input type="checkbox" class="mt-1" formControlName="requires_geofence" aria-describedby="shift-geofence-hint" />
+        <span>
+          <span class="font-medium text-neutral-800 dark:text-neutral-200">Validar geocerca</span>
+          <span id="shift-geofence-hint" class="block text-xs text-neutral-500">
+            <ng-container *ngIf="officeHasLocation; else noLocation">
+              Al checar desde la app, el empleado debe estar dentro de la geocerca de la oficina. Sin marcar, solo se
+              valida la hora del turno y puede checar desde cualquier lugar.
+            </ng-container>
+            <ng-template #noLocation>
+              Esta oficina no tiene ubicación registrada: el turno solo valida la hora. Registra la ubicación en
+              Oficinas para poder activarla.
+            </ng-template>
+          </span>
+        </span>
+      </label>
     </section>
 
     <!-- Horario -->

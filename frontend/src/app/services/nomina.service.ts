@@ -12,6 +12,13 @@ export interface PayrollResponse {
   bonuses_enabled: boolean;
   /** Periodos cerrados que se cruzan con el rango consultado. */
   closed_periods: Pick<PayrollPeriod, 'id' | 'name' | 'starts_on' | 'ends_on'>[];
+  /** Inicio real del cálculo: si la empresa empezó dentro del periodo, ese día. */
+  from: string;
+  company_started_on: string;
+  /** El periodo termina antes de que existiera la empresa: todo en ceros. */
+  before_start: boolean;
+  /** Empleados sin oficina, turno o área (carga masiva): no entran hasta organizarlos. */
+  pending_setup: number;
 }
 
 export interface BonusRuleCatalog {
@@ -22,7 +29,7 @@ export interface BonusRuleCatalog {
   benefit_types: Record<string, string>;
   /** Tope mensual aproximado de vales que no integra al IMSS (40 % de la UMA diaria × 30.4). */
   food_vouchers_monthly_cap: number;
-  settings: { lates_per_absence: number | null; deduct_seventh_day: boolean };
+  settings: { deduct_seventh_day: boolean };
 }
 
 /** Pre-nómina y reglas de bonos. */

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\CompanyStatus;
 use App\Models\Company;
 use App\Models\User;
+use App\Mail\auth\mailBienvenida;
 use App\Mail\auth\mailVerificarCorreo;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -94,6 +95,7 @@ class EmailVerificationTest extends TestCase
         $this->postJson($this->link($owner), ['recaptcha_token' => 'humano'])->assertOk()->assertJsonPath('status', 'verified');
         $this->assertNotNull($owner->refresh()->email_verified_at);
         $this->assertSame(CompanyStatus::Onboarding, $owner->company->status);
+        Mail::assertSent(mailBienvenida::class, fn ($mail) => $mail->hasTo($owner->email));
     }
 
     public function test_already_verified_account_is_sent_to_the_login(): void

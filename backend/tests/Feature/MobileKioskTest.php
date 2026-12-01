@@ -33,6 +33,7 @@ class MobileKioskTest extends TestCase
 
         $this->company = $this->createCompany();
         Office::query()->update(['latitude' => 19.4361, 'longitude' => -99.1546, 'geofence_radius' => 30]);
+        \App\Models\Shift::query()->update(['requires_geofence' => true]);
         $this->worker = $this->createEmployee($this->company, ['pin' => '135790', 'employee_number' => '00042']);
         $this->admin = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Admin]);
 

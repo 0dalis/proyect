@@ -124,6 +124,13 @@ class KioskTest extends TestCase
     public function test_news_board_shows_only_kiosk_announcements(): void
     {
         $owner = $this->ownerOf($this->company);
+
+        // Básico tiene kiosko pero no puede enviar avisos: eso es de Plus y Premium
+        $this->as($owner)->postJson('/api/announcements', ['title' => 'Posada', 'body' => 'x', 'audience_type' => 'all'])
+            ->assertForbidden()->assertJsonPath('code', 'module_not_in_plan');
+        $this->company->update(['plan_id' => \App\Models\Plan::query()->where('slug', 'plus')->value('id')]);
+        $owner = $owner->fresh();
+
         $this->as($owner)->postJson('/api/announcements', ['title' => 'Posada el viernes', 'body' => 'Todos invitados', 'audience_type' => 'all', 'show_on_kiosk' => true])->assertCreated();
         $this->as($owner)->postJson('/api/announcements', ['title' => 'Solo gerentes', 'body' => 'Junta', 'audience_type' => 'roles', 'audience_ids' => ['manager']])->assertCreated();
 

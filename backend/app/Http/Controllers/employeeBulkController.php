@@ -51,7 +51,7 @@ class employeeBulkController extends Controller{
             throw ValidationException::withMessages([
                 'rows' => "Tu plan permite {$company->employeeLimit()} empleados activos y ya tienes {$active} activos"
                     .($pending ? " y {$pending} por organizar" : '')
-                    .": puedes importar {$room}. Mejora tu plan o agrega bloques de empleados.",
+                    .": puedes importar {$room}. ".$company->upgradeHint('employees'),
             ]);
         }
 
@@ -139,7 +139,7 @@ class employeeBulkController extends Controller{
             $room = max(0, $company->employeeLimit() - $active);
             throw ValidationException::withMessages([
                 'employees' => "Tu plan permite {$company->employeeLimit()} empleados activos: puedes organizar {$room} ahora. "
-                    .'Mejora tu plan o agrega bloques de empleados.',
+                    .$company->upgradeHint('employees'),
             ]);
         }
 

@@ -1,5 +1,6 @@
 import { NgFor, NgIf } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Area, Metrics, ReportRow } from '../../models';
 import { AuthService } from '../../services/auth.service';
@@ -13,6 +14,7 @@ import { Period, periodPresets } from '../../utils/period';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { PeriodPickerComponent } from '../shippets/period-picker/period-picker.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+import { canAccess } from '../../guard/access.guard';
 
 interface Column {
   key: keyof Metrics;
@@ -24,7 +26,7 @@ interface Column {
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [NgIf, NgFor, ReactiveFormsModule, PageHeaderComponent, PeriodPickerComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, ReactiveFormsModule, RouterLink, PageHeaderComponent, PeriodPickerComponent, SkeletonComponent],
   templateUrl: './reportes.component.html',
   styleUrl: './reportes.component.css',
 })
@@ -34,6 +36,11 @@ export class ReportesComponent implements OnInit {
   rows: ReportRow[] = [];
   areas: Area[] = [];
   areaControl = new FormControl<number | null>(null);
+
+  /** Botón a Reportes programados: mismas reglas que su ruta. */
+  get canSchedule(): boolean {
+    return canAccess(this.auth, { permission: 'reports.view', module: 'scheduled_reports', roles: ['owner', 'admin'] });
+  }
 
   columns: Column[] = [
     { key: 'scheduled_days', label: 'Laborables' },

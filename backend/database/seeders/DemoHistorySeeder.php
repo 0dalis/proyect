@@ -62,8 +62,6 @@ class DemoHistorySeeder extends Seeder
                 'status' => CompanyStatus::from($status),
                 'created_at' => $registeredAt,
                 'trial_ends_at' => $status === 'trial' ? now()->addDays(mt_rand(2, 12)) : $company->trial_ends_at,
-                'extra_employee_blocks' => $planSlug === 'free' ? 0 : mt_rand(0, 2),
-                'extra_offices' => in_array($planSlug, ['plus', 'premium'], true) ? mt_rand(0, 2) : 0,
             ])->save();
         }
 

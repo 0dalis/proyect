@@ -15,5 +15,13 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "bootstrap-icons": "^1.13.2",
+        "chart.js": "^4.6.2",
+        "grapesjs": "^0.23.9",
+        "grapesjs-preset-newsletter": "^1.0.2",
+        "laravel-echo": "^2.6.3",
+        "pusher-js": "^8.6.0"
     }
 }

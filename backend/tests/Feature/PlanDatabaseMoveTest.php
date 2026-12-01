@@ -144,6 +144,20 @@ class PlanDatabaseMoveTest extends TestCase
         $this->assertSame(self::POOL, $basico->refresh()->database);
     }
 
+    public function test_tenants_migrate_never_moves_a_company_away_from_its_data(): void
+    {
+        // Subió de Básico a Plus: su plan dice pool Plus, pero sus datos siguen en el básico
+        $company = $this->createCompany('basico');
+        $employee = $this->createEmployee($company);
+        $company->update(['plan_id' => Plan::query()->where('slug', 'plus')->value('id')]);
+
+        $this->artisan('tenants:migrate')->assertSuccessful();
+
+        $this->assertSame(self::POOL, $company->refresh()->database);
+        app(TenantManager::class)->connect($company);
+        $this->assertTrue(Employee::query()->whereKey($employee->id)->exists());
+    }
+
     public function test_a_failed_copy_leaves_the_company_in_the_pool(): void
     {
         $company = $this->createCompany('basico');

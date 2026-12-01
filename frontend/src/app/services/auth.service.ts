@@ -94,9 +94,9 @@ export class AuthService {
     return role !== null && roles.includes(role);
   }
 
-  moduleEnabled(module: 'payroll' | 'bonuses'): boolean {
-    const company = this.user?.company;
-    return module === 'payroll' ? !!company?.payroll_enabled : !!company?.bonuses_enabled;
+  /** El plan de la empresa incluye el módulo (lo decide el Super Admin). */
+  moduleEnabled(module: string): boolean {
+    return this.user?.company?.modules?.includes(module) ?? false;
   }
 
   /**

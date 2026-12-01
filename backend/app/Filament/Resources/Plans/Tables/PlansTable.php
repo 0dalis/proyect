@@ -19,7 +19,7 @@ class PlansTable
                 TextColumn::make('database_tier')->label('Base de datos')->badge(),
                 TextColumn::make('monthly_price')->label('Mensual')->money('MXN'),
                 TextColumn::make('included_employees')->label('Empleados'),
-                TextColumn::make('included_offices')->label('Oficinas'),
+                TextColumn::make('included_offices')->label('Oficinas')->placeholder('Ilimitadas'),
                 TextColumn::make('trial_days')->label('Prueba')->placeholder('Global')->suffix(' días'),
                 TextColumn::make('companies_count')->label('Empresas')->counts('companies'),
                 IconColumn::make('is_active')->label('Activo')->boolean(),

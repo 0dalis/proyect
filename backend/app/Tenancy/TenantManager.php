@@ -216,6 +216,18 @@ class TenantManager
         return 'tenant-moving:'.($company instanceof Company ? $company->id : $company);
     }
 
+    /**
+     * Corre las migraciones de empresa en una base existente, sin reasignar a
+     * nadie (lo usa tenants:migrate). provision() no sirve ahí: apunta la
+     * empresa a la base de su plan sin copiar datos.
+     */
+    public function migrateDatabase(string $database): void
+    {
+        $previous = $this->current;
+        $this->createAndMigrate($database);
+        $previous ? $this->connect($previous) : $this->forget();
+    }
+
     private function createAndMigrate(string $database): void
     {
         DB::connection('central')->statement(

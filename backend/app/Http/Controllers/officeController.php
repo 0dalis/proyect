@@ -18,9 +18,9 @@ class officeController extends Controller{
     public function store(Request $request){
         $company = app(TenantManager::class)->currentOrFail();
 
-        if (Office::query()->count() >= $company->officeLimit()) {
+        if ($company->officeLimitReached(Office::query()->count())) {
             throw ValidationException::withMessages([
-                'office' => 'Llegaste al límite de oficinas de tu plan. Agrega oficinas extra desde Suscripción.',
+                'office' => $company->limitReachedMessage('offices'),
             ]);
         }
 

@@ -8,6 +8,10 @@ export interface PayrollRow {
     area: string | null;
     salary: number | null;
     salary_period: string | null;
+    /** Para "Alta el 10 sep." / "Aún no ingresaba" / "Baja el 8 nov." (no vienen en periodos cerrados antiguos). */
+    hired_on?: string | null;
+    terminated_on?: string | null;
+    employed_days?: number;
   };
   metrics: Metrics;
   base: number;
