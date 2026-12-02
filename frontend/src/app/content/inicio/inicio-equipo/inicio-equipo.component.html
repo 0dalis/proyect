@@ -1,304 +1,178 @@
-<!-- Tarjetas del día -->
+<!-- KPIs del día, compactos -->
 <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-  <div class="card">
-    <div class="mb-3 flex items-start justify-between gap-2">
-      <span
-        class="grid size-9 place-items-center rounded-lg bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400"
-        aria-hidden="true"
-      >
-        <i class="bi bi-check2 text-lg"></i>
-      </span>
-      <span class="badge on_time rounded-full">Presente</span>
-    </div>
-    <div class="text-2xl font-semibold">
-      {{ data.team.registered
-      }}<span class="text-base font-medium text-neutral-400"> / {{ data.team.scheduled }}</span>
-    </div>
-    <div class="text-sm font-semibold">Asistencia hoy</div>
-    <div class="text-xs text-neutral-500">
-      {{
-        attendancePercent !== null
-          ? attendancePercent + '% de quienes debieron entrar'
-          : 'Hoy nadie tiene turno'
-      }}
-    </div>
-    <div *ngIf="data.team.scheduled" class="text-xs text-neutral-500">
-      Base: {{ data.team.scheduled }} programados hoy
+  <div class="card flex items-center gap-3 !py-3.5">
+    <span class="kpi-icon bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400" aria-hidden="true">
+      <i class="bi bi-person-check"></i>
+    </span>
+    <div class="min-w-0">
+      <div class="text-xl leading-tight font-semibold tabular-nums">
+        {{ data.team.registered }}<span class="text-sm font-medium text-neutral-400"> / {{ data.team.scheduled }}</span>
+      </div>
+      <div class="truncate text-xs text-neutral-500">
+        Asistencia hoy<ng-container *ngIf="attendancePercent !== null"> · {{ attendancePercent }}%</ng-container>
+      </div>
     </div>
   </div>
-  <div class="card">
-    <div class="mb-3 flex items-start justify-between gap-2">
-      <span
-        class="grid size-9 place-items-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400"
-        aria-hidden="true"
-      >
-        <i class="bi bi-building text-lg"></i>
-      </span>
-      <span
-        class="badge rounded-full border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400"
-        >En oficina</span
-      >
+  <div class="card flex items-center gap-3 !py-3.5">
+    <span class="kpi-icon bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400" aria-hidden="true">
+      <i class="bi bi-building"></i>
+    </span>
+    <div class="min-w-0">
+      <div class="text-xl leading-tight font-semibold tabular-nums">{{ data.team.in_office_now }}</div>
+      <div class="flex items-center gap-1 truncate text-xs text-neutral-500">
+        En la oficina ahora
+        <app-help-tip text="Checaron entrada y todavía no checan salida."></app-help-tip>
+      </div>
     </div>
-    <div class="text-2xl font-semibold">{{ data.team.in_office_now }}</div>
-    <div class="text-sm font-semibold">En la oficina ahora</div>
-    <div class="text-xs text-neutral-500">Checaron entrada y aún no salen</div>
   </div>
-  <div class="card">
-    <div class="mb-3 flex items-start justify-between gap-2">
-      <span
-        class="grid size-9 place-items-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400"
-        aria-hidden="true"
-      >
-        <i class="bi bi-exclamation-triangle text-lg"></i>
-      </span>
-      <span class="badge late rounded-full">Retardo</span>
+  <div class="card flex items-center gap-3 !py-3.5">
+    <span class="kpi-icon bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400" aria-hidden="true">
+      <i class="bi bi-hourglass-split"></i>
+    </span>
+    <div class="min-w-0">
+      <div class="text-xl leading-tight font-semibold tabular-nums">{{ data.team.counts.late + data.team.counts.overdue }}</div>
+      <div class="truncate text-xs text-neutral-500">
+        Retardos hoy<ng-container *ngIf="data.team.counts.overdue"> · {{ data.team.counts.overdue }} sin entrada</ng-container
+        ><ng-container *ngIf="data.team.counts.missing"> · {{ data.team.counts.missing }} faltas</ng-container>
+      </div>
     </div>
-    <div class="text-2xl font-semibold">{{ data.team.counts.late }}</div>
-    <div class="text-sm font-semibold">Retardos hoy</div>
-    <div class="text-xs text-neutral-500">{{ data.team.counts.missing }} sin registro</div>
   </div>
   <a
     routerLink="/panel/solicitudes"
-    class="card block !text-inherit no-underline transition hover:bg-neutral-50 dark:hover:bg-neutral-800"
+    class="card flex items-center gap-3 !py-3.5 !text-inherit no-underline transition hover:bg-neutral-50 dark:hover:bg-neutral-800"
   >
-    <div class="mb-3 flex items-start justify-between gap-2">
-      <span
-        class="grid size-9 place-items-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-        aria-hidden="true"
-      >
-        <i class="bi bi-file-earmark-text text-lg"></i>
-      </span>
-      <span class="badge pending rounded-full">En revisión</span>
-    </div>
-    <div class="text-2xl font-semibold text-neutral-900 dark:text-neutral-100">
-      {{ data.pending_requests }}
-    </div>
-    <div class="text-sm font-semibold">Solicitudes pendientes</div>
-    <div class="text-xs text-neutral-500">
-      <ng-container *ngFor="let type of pendingByType; let last = last">
-        {{ type.total }} {{ type.label | lowercase }}{{ last ? '' : ' · ' }}
-      </ng-container>
-      <ng-container *ngIf="!pendingByType.length">Nada por revisar</ng-container>
-    </div>
-    <div *ngIf="data.pending_devices" class="text-xs text-amber-700 dark:text-amber-400">
-      {{ data.pending_devices }} celular(es) por autorizar
+    <span class="kpi-icon bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300" aria-hidden="true">
+      <i class="bi bi-inbox"></i>
+    </span>
+    <div class="min-w-0">
+      <div class="text-xl leading-tight font-semibold text-neutral-900 tabular-nums dark:text-neutral-100">
+        {{ data.pending_requests }}
+      </div>
+      <div class="truncate text-xs text-neutral-500">
+        Solicitudes por revisar
+      </div>
     </div>
   </a>
 </div>
 
-<!-- Así va el día -->
-<section class="card">
-  <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-    <div>
-      <h3 class="text-base">Así va el día</h3>
-      <span class="text-sm text-neutral-500">
-        <strong class="text-neutral-900 dark:text-neutral-100"
-          >{{ data.team.registered }} de {{ data.team.scheduled }}</strong
-        >
-        registraron asistencia<ng-container *ngIf="todaySummary">
-          · {{ todaySummary }}</ng-container
-        >
-      </span>
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <select
-        *ngIf="shifts.length > 1"
-        [(ngModel)]="shift"
-        (ngModelChange)="refresh()"
-        aria-label="Ver por turno"
-        class="w-auto"
-      >
-        <option value="">Todos</option>
+<div class="grid gap-5 lg:grid-cols-12">
+  <!-- Así va el día: dona por estado y quién es quién -->
+  <section class="card lg:col-span-8">
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-1">
+          <h3 class="text-base">Así va el día</h3>
+          <app-help-tip
+            text="Retardo, sin entrada: ya pasó su tolerancia y todavía no checa. Falta: pasó el límite para falta de su turno sin checar."
+          ></app-help-tip>
+        </div>
+        <p class="text-sm text-neutral-500">
+          <strong class="text-neutral-900 dark:text-neutral-100">{{ data.team.registered }} de {{ data.team.scheduled }}</strong>
+          registraron asistencia
+        </p>
+      </div>
+      <select *ngIf="shifts.length > 1" [(ngModel)]="shift" (ngModelChange)="refresh()" aria-label="Ver por turno" class="w-auto">
+        <option value="">Todos los turnos</option>
         <option *ngFor="let name of shifts" [value]="name">{{ name }}</option>
       </select>
-      <div
-        class="inline-flex overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-700"
-        role="group"
-        aria-label="Tipo de gráfica"
-      >
-        <button
-          type="button"
-          class="px-3 py-1.5 text-sm"
-          [ngClass]="{ 'bg-neutral-100 font-semibold dark:bg-neutral-800': chartType === 'bar' }"
-          [attr.aria-pressed]="chartType === 'bar'"
-          (click)="chartType = 'bar'"
-        >
-          <i class="bi bi-bar-chart-steps" aria-hidden="true"></i> Barra
-        </button>
-        <button
-          type="button"
-          class="border-l border-neutral-200 px-3 py-1.5 text-sm dark:border-neutral-700"
-          [ngClass]="{ 'bg-neutral-100 font-semibold dark:bg-neutral-800': chartType === 'pie' }"
-          [attr.aria-pressed]="chartType === 'pie'"
-          (click)="chartType = 'pie'"
-        >
-          <i class="bi bi-pie-chart" aria-hidden="true"></i> Pastel
-        </button>
-      </div>
     </div>
-  </div>
 
-  <div
-    class="grid gap-5"
-    [ngClass]="{
-      'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start': chartType === 'pie',
-    }"
-  >
-    <div>
-      <ng-container *ngIf="chartType === 'bar'">
-        <div
-          class="stacked h-3.5 bg-neutral-200 dark:bg-neutral-800"
-          role="img"
-          [attr.aria-label]="'Estado de ' + people.length + ' empleados hoy'"
-        >
-          <span
-            *ngFor="let segment of todaySegments"
-            [style.width.%]="segment.width"
-            [style.background]="segment.color"
-            [title]="segment.label + ': ' + segment.value"
-          ></span>
-        </div>
-        <div
-          class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600 dark:text-neutral-400"
-        >
-          <span *ngFor="let segment of todaySegments" class="inline-flex items-center gap-1.5">
-            <span class="size-2.5 rounded-sm" [style.background]="segment.color"></span>
-            {{ segment.label }}
-            <strong class="text-neutral-900 tabular-nums dark:text-neutral-100"
-              >{{ segment.value }} · {{ segment.percent }}%</strong
+    <div class="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)]">
+      <!-- Dona + leyenda (clic en un estado para filtrar la lista) -->
+      <div>
+        <div class="relative mx-auto size-40">
+          <svg viewBox="0 0 100 100" class="size-full -rotate-90" role="img" [attr.aria-label]="donutLabel">
+            <circle cx="50" cy="50" r="40" pathLength="100" fill="none" stroke-width="13" class="stroke-neutral-100 dark:stroke-neutral-800" />
+            <circle
+              *ngFor="let arc of arcs"
+              cx="50"
+              cy="50"
+              r="40"
+              pathLength="100"
+              fill="none"
+              stroke-width="13"
+              class="cursor-pointer transition-opacity"
+              [style.opacity]="stateFilter && stateFilter !== arc.state ? 0.25 : 1"
+              [attr.stroke]="arc.color"
+              [attr.stroke-dasharray]="arc.length + ' 100'"
+              [attr.stroke-dashoffset]="-arc.offset"
+              (click)="toggleState(arc.state)"
             >
-          </span>
-        </div>
-      </ng-container>
-      <app-pie-chart
-        *ngIf="chartType === 'pie'"
-        [slices]="todaySlices"
-        unit=" empleados"
-        description="Estado de los empleados hoy"
-      ></app-pie-chart>
-    </div>
-
-    <!-- Ficha de cada empleado -->
-    <div>
-      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h4 class="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-          Empleados ({{ people.length }})
-        </h4>
-        <label class="flex items-center gap-2">
-          <i class="bi bi-search text-neutral-400" aria-hidden="true"></i>
-          <input
-            type="search"
-            [(ngModel)]="search"
-            placeholder="Buscar por nombre"
-            aria-label="Buscar por nombre"
-            class="w-48"
-          />
-        </label>
-      </div>
-
-      <!-- ponytail: sin paginar; paginar si una empresa pasa de ~300 empleados -->
-      <ul *ngIf="people.length; else noResults" class="grid max-h-[28rem] gap-2 overflow-y-auto">
-        <li
-          *ngFor="let person of people"
-          class="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-100 px-3 py-2 dark:border-neutral-800"
-        >
-          <div class="min-w-0 flex-1">
-            <div class="truncate text-sm font-semibold">{{ person.name }}</div>
-            <div class="truncate text-xs text-neutral-500">
-              <ng-container *ngIf="person.area">{{ person.area }} · </ng-container
-              >{{ person.shift }} · {{ person.office }}
-            </div>
+              <title>{{ arc.label }}: {{ arc.value }}</title>
+            </circle>
+          </svg>
+          <div class="pointer-events-none absolute inset-0 grid place-content-center text-center">
+            <span class="text-2xl leading-none font-semibold tabular-nums">{{ registeredInScope }}/{{ scopedCount }}</span>
+            <span class="mt-1 text-xs text-neutral-500">ya entraron</span>
           </div>
-          <span class="text-xs text-neutral-500 tabular-nums">
-            <ng-container *ngIf="person.check_in; else noCheckIn">
-              Entrada {{ person.check_in
-              }}<ng-container *ngIf="person.minutes_late">
-                · {{ person.minutes_late }} min tarde</ng-container
-              >
-            </ng-container>
-            <ng-template #noCheckIn>
-              <ng-container *ngIf="person.until; else startsAt"
-                >Hasta {{ person.until | date: 'd MMM' }}</ng-container
-              >
-              <ng-template #startsAt
-                ><ng-container *ngIf="person.starts_at"
-                  >Entra {{ person.starts_at }}</ng-container
-                ></ng-template
-              >
-            </ng-template>
-          </span>
-          <span class="badge inline-flex items-center gap-1.5 rounded-full">
-            <i
-              [class]="'bi bi-' + stateMeta[person.state].icon"
-              [style.color]="stateMeta[person.state].color"
-              aria-hidden="true"
-            ></i>
-            {{ data.team.labels[person.state] }}
-          </span>
-          <a
-            [routerLink]="['/panel/empleados', person.public_id]"
-            class="inline-flex items-center gap-1 text-sm"
-          >
-            <i class="bi bi-eye" aria-hidden="true"></i> Ver ficha
-          </a>
-        </li>
-      </ul>
-      <ng-template #noResults>
-        <div
-          class="rounded-lg border border-dashed border-neutral-200 p-6 text-center dark:border-neutral-700"
-        >
-          <p class="font-semibold">Sin resultados</p>
-          <p class="text-sm text-neutral-500">No hay empleados con esos filtros.</p>
-          <button *ngIf="search || shift" type="button" class="btn mt-3" (click)="clearFilters()">
-            Limpiar filtros
-          </button>
         </div>
-      </ng-template>
-    </div>
-  </div>
-</section>
 
-<!-- Por oficina y por turno (solo si hay más de uno) -->
-<div *ngIf="blocks.length" class="grid gap-5 lg:grid-cols-2">
-  <section *ngFor="let block of blocks" class="card">
-    <h3 class="mb-3 text-base">{{ block.title }}</h3>
-    <div class="grid gap-3">
-      <div *ngFor="let group of block.groups">
-        <div class="mb-1 flex items-baseline gap-2 text-sm">
-          <span class="flex-1 truncate font-semibold">{{ group.name }}</span>
-          <span class="text-neutral-500 tabular-nums">
-            {{ group.registered }} de {{ group.scheduled }} · {{ group.total }}
-            {{ group.total === 1 ? 'empleado' : 'empleados' }}
-          </span>
-        </div>
-        <div
-          class="stacked bg-neutral-200 dark:bg-neutral-800"
-          role="img"
-          [attr.aria-label]="
-            group.name +
-            ': ' +
-            group.registered +
-            ' de ' +
-            group.scheduled +
-            ' registraron asistencia'
-          "
-        >
-          <span
-            *ngFor="let segment of group.segments"
-            [style.width.%]="segment.width"
-            [style.background]="segment.color"
-            [title]="segment.label + ': ' + segment.value"
-          ></span>
-        </div>
+        <ul class="mt-4">
+          <li *ngFor="let segment of todaySegments">
+            <button
+              type="button"
+              class="flex w-full cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-left text-sm hover:bg-neutral-50 dark:hover:bg-neutral-800"
+              [ngClass]="{ 'bg-neutral-100 dark:bg-neutral-800': stateFilter === segment.state }"
+              [attr.aria-pressed]="stateFilter === segment.state"
+              (click)="toggleState(segment.state)"
+            >
+              <span class="size-2.5 shrink-0 rounded-full" [style.background]="segment.color" aria-hidden="true"></span>
+              <span class="min-w-0 flex-1 truncate">{{ segment.label }}</span>
+              <strong class="tabular-nums">{{ segment.value }}</strong>
+            </button>
+          </li>
+        </ul>
       </div>
-    </div>
-    <div class="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-600 dark:text-neutral-400">
-      <ng-container *ngFor="let state of stateOrder">
-        <span *ngIf="data.team.counts[state]" class="inline-flex items-center gap-1">
-          <span class="size-2.5 rounded-sm" [style.background]="stateMeta[state].color"></span>
-          {{ data.team.labels[state] }}
-        </span>
-      </ng-container>
+
+      <!-- Quién es quién -->
+      <div class="min-w-0">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h4 class="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+            {{ stateFilter ? data.team.labels[stateFilter] : 'Empleados' }} ({{ people.length }})
+            <button *ngIf="stateFilter" type="button" class="ml-1 cursor-pointer font-normal normal-case text-blue-600" (click)="toggleState(stateFilter)">
+              ver todos
+            </button>
+          </h4>
+          <label class="relative">
+            <i class="bi bi-search pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-xs text-neutral-400" aria-hidden="true"></i>
+            <input type="search" [(ngModel)]="search" (ngModelChange)="filterPeople()" placeholder="Buscar" aria-label="Buscar por nombre" class="w-40 !py-1.5 !pl-7 text-sm" />
+          </label>
+        </div>
+
+        <!-- ponytail: sin paginar; paginar si una empresa pasa de ~300 empleados -->
+        <ul *ngIf="people.length; else noResults" class="grid max-h-[19rem] overflow-y-auto">
+          <li *ngFor="let person of people" class="flex items-center gap-3 border-b border-neutral-100 px-1 py-2 last:border-0 dark:border-neutral-800">
+            <span class="grid size-7 shrink-0 place-items-center rounded-full text-xs" [style.background]="'color-mix(in srgb, ' + stateMeta[person.state].color + ' 15%, transparent)'" [style.color]="stateMeta[person.state].color" aria-hidden="true">
+              <i [class]="'bi bi-' + stateMeta[person.state].icon"></i>
+            </span>
+            <div class="min-w-0 flex-1">
+              <a [routerLink]="['/panel/empleados', person.public_id]" class="block truncate text-sm font-semibold !text-neutral-900 hover:underline dark:!text-neutral-100">{{ person.name }}</a>
+              <div class="truncate text-xs text-neutral-500">
+                {{ data.team.labels[person.state] }}
+                <ng-container *ngIf="person.check_in; else noCheckIn">
+                  · entró {{ person.check_in }}<ng-container *ngIf="person.minutes_late"> ({{ person.minutes_late }} min tarde)</ng-container>
+                </ng-container>
+                <ng-template #noCheckIn>
+                  <ng-container *ngIf="person.until; else startsAt"> · hasta {{ person.until | date: 'd MMM' }}</ng-container>
+                  <ng-template #startsAt><ng-container *ngIf="person.starts_at"> · entra {{ person.starts_at }}</ng-container></ng-template>
+                </ng-template>
+              </div>
+            </div>
+            <span class="hidden shrink-0 text-xs text-neutral-400 sm:inline">{{ person.shift }}</span>
+          </li>
+        </ul>
+        <ng-template #noResults>
+          <div class="rounded-lg border border-dashed border-neutral-200 p-5 text-center dark:border-neutral-700">
+            <p class="text-sm text-neutral-500">No hay empleados con esos filtros.</p>
+            <button *ngIf="search || shift || stateFilter" type="button" class="btn mt-2" (click)="clearFilters()">Limpiar filtros</button>
+          </div>
+        </ng-template>
+      </div>
     </div>
   </section>
+
+  <!-- Columna lateral (solicitudes y checadas) -->
+  <div class="flex flex-col lg:col-span-4">
+    <ng-content></ng-content>
+  </div>
 </div>

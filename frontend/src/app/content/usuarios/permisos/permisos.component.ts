@@ -5,18 +5,26 @@ import { DialogService } from '../../../services/dialog.service';
 import { RoleRow, UsuarioService } from '../../../services/usuario.service';
 import { ToastService } from '../../../services/toast.service';
 import { errorMessage } from '../../../utils/error-message';
+import { HelpTipComponent } from '../../shippets/help-tip/help-tip.component';
 
 /** Matriz roles × permisos. Solo el dueño la modifica; los `locked` no aplican a ese rol. */
 @Component({
   selector: 'app-permisos',
   standalone: true,
-  imports: [NgIf, NgFor],
+  imports: [NgIf, NgFor, HelpTipComponent],
   templateUrl: './permisos.component.html',
   styleUrl: './permisos.component.css',
 })
 export class PermisosComponent implements OnInit {
   roles: RoleRow[] = [];
   catalog: { name: string; label: string }[] = [];
+  descriptions: Record<string, string> = {
+    owner: 'Todo. Es el único que cambia estos permisos.',
+    admin: 'Gestiona a toda la empresa.',
+    manager: 'Solo la gente de sus áreas.',
+  };
+
+  trackByName = (_: number, item: { name: string }) => item.name;
 
   constructor(
     public auth: AuthService,
@@ -33,7 +41,10 @@ export class PermisosComponent implements OnInit {
     this.usuarioService.roleMatrix().subscribe({
       next: (data) => {
         // El rol empleado no tiene permisos de panel que configurar
-        this.roles = data.roles.filter((role) => role.name !== 'employee');
+        this.roles = data.roles
+          .filter((role) => role.name !== 'employee')
+          // El dueño primero: es la referencia de "todo"
+          .sort((a, b) => Number(b.name === 'owner') - Number(a.name === 'owner'));
         this.catalog = data.catalog;
       },
       error: (e) => this.toast.error(errorMessage(e)),

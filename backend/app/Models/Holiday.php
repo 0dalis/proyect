@@ -19,7 +19,7 @@ class Holiday extends Model{
         'is_official',
     ];
     protected $casts = [
-        'date' => 'date',
+        'date' => 'date:Y-m-d',
         'is_official' => 'boolean',
     ];
 

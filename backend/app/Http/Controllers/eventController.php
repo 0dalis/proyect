@@ -23,7 +23,7 @@ class eventController extends Controller{
 
     // ---------- Panel ----------
 
-    public function index(): JsonResponse{
+    public function index(Request $request): JsonResponse{
         $events = Event::query()
             ->withCount([
                 'invitees',
@@ -31,7 +31,7 @@ class eventController extends Controller{
                 'invitees as not_going_count' => fn ($q) => $q->where('event_employee.response', Event::NOT_GOING),
             ])
             ->latest('starts_at')
-            ->paginate(25);
+            ->paginate(min(100, max(1, $request->integer('per_page', 25))));
 
         $events->getCollection()->each(fn (Event $event) => $event->setAttribute('image_url', $this->eventImageUrl($event)));
 

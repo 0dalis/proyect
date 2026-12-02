@@ -31,6 +31,7 @@ class userAccessController extends Controller{
                 'app_access' => $user->app_access,
                 'web_access' => $user->web_access,
                 'blocked_at' => $user->blocked_at,
+                'app_status' => User::appStatusOf($user),
                 'last_login_at' => $user->last_login_at,
             ]);
 

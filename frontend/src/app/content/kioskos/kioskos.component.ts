@@ -1,13 +1,14 @@
-import { DatePipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Kiosk, Office } from '../../models';
+import { Kiosk, KioskTheme, Office } from '../../models';
 import { DialogService } from '../../services/dialog.service';
 import { KioskoService } from '../../services/kiosko.service';
 import { OrganizacionService } from '../../services/organizacion.service';
 import { ToastService } from '../../services/toast.service';
 import { errorMessage } from '../../utils/error-message';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
 import { ModalComponent } from '../shippets/modal/modal.component';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
@@ -16,7 +17,7 @@ import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 @Component({
   selector: 'app-kioskos',
   standalone: true,
-  imports: [NgIf, NgFor, DatePipe, ReactiveFormsModule, ModalComponent, PageHeaderComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, NgClass, DatePipe, ReactiveFormsModule, HelpTipComponent, ModalComponent, PageHeaderComponent, SkeletonComponent],
   templateUrl: './kioskos.component.html',
   styleUrl: './kioskos.component.css',
 })
@@ -28,6 +29,11 @@ export class KioskosComponent implements OnInit {
   /** Código de activación: solo se muestra una vez, justo después de crearlo o regenerarlo. */
   newToken: string | null = null;
   copied = false;
+  themes: { value: KioskTheme; label: string; icon: string }[] = [
+    { value: 'light', label: 'Claro', icon: 'sun' },
+    { value: 'dark', label: 'Oscuro', icon: 'moon-stars' },
+    { value: 'system', label: 'Como la tablet', icon: 'circle-half' },
+  ];
 
   isKioskModalOpen = false;
   kioskForm: FormGroup;
@@ -146,6 +152,47 @@ export class KioskosComponent implements OnInit {
       next: () => {
         done();
         this.toast.success(kiosk.name, { title: kiosk.is_active ? 'Kiosko desactivado' : 'Kiosko activado' });
+        this.loadKiosks();
+      },
+      error: (e) => {
+        done();
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  setTheme(kiosk: Kiosk, theme: KioskTheme): void {
+    const previous = kiosk.theme;
+    if (previous === theme) return;
+    kiosk.theme = theme; // se ve al momento; si falla se regresa
+    this.kioskoService.setTheme(kiosk.id, theme).subscribe({
+      next: () =>
+        this.toast.success('La tablet lo aplica en menos de 5 minutos.', {
+          title: `Tema de "${kiosk.name}": ${this.themes.find((t) => t.value === theme)?.label}`,
+          duration: 2500,
+        }),
+      error: (e) => {
+        kiosk.theme = previous;
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  async removeKiosk(kiosk: Kiosk): Promise<void> {
+    const confirmed = await this.dialog.confirm({
+      title: `¿Eliminar "${kiosk.name}"?`,
+      text: 'La tablet dejará de funcionar y volverá a pedir un código de activación. Las checadas que se hicieron en él se conservan. No se puede deshacer.',
+      confirmText: 'Eliminar kiosko',
+      variant: 'danger',
+    });
+    if (!confirmed) {
+      return;
+    }
+    const done = this.dialog.processing();
+    this.kioskoService.remove(kiosk.id).subscribe({
+      next: () => {
+        done();
+        this.toast.success(kiosk.name, { title: 'Kiosko eliminado' });
         this.loadKiosks();
       },
       error: (e) => {

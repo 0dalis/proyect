@@ -24,8 +24,9 @@ class kioskTerminalController extends Controller{
         $kiosk = $request->attributes->get('kiosk');
 
         return response()->json([
-            'kiosk' => $kiosk->only(['id', 'name']),
-            'office' => $kiosk->office->only(['id', 'name', 'timezone']),
+            'kiosk' => $kiosk->only(['id', 'name', 'theme']),
+            // Coordenadas de la oficina (no de personas): el kiosko muestra su clima
+            'office' => $kiosk->office->only(['id', 'name', 'timezone', 'latitude', 'longitude']),
             'company' => app(TenantManager::class)->currentOrFail()->only(['id', 'name']),
         ]);
     }
@@ -60,7 +61,7 @@ class kioskTerminalController extends Controller{
             }
         }
 
-        return $this->registerOrDefer(
+        $response = $this->registerOrDefer(
             $employee,
             $data['method'] === 'qr' ? AttendanceChannel::KioskQr : AttendanceChannel::KioskPin,
             [
@@ -68,6 +69,30 @@ class kioskTerminalController extends Controller{
                 'photo_path' => $photoPath,
             ],
         );
+
+        // Su foto en la pantalla de resultado, para que se vea quién checó
+        $body = $response->getData(true);
+        if (isset($body['employee'])) {
+            $body['employee']['photo'] = $this->photoDataUri($employee->photo_path);
+            $response->setData($body);
+        }
+
+        return $response;
+    }
+
+    /**
+     * Foto del empleado como data URI: el kiosko se autentica con un header y un <img> no puede mandarlo.
+     * Solo si pesa poco (la respuesta de la checada debe ser rápida); si no, la pantalla muestra iniciales.
+     */
+    private function photoDataUri(?string $path): ?string{
+        $disk = Storage::disk('local');
+        if (! $this->imageIsSafe($path) || ! $disk->exists($path) || $disk->size($path) > 400 * 1024) {
+            return null;
+        }
+
+        $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][strtolower(pathinfo($path, PATHINFO_EXTENSION))] ?? null;
+
+        return $mime ? 'data:'.$mime.';base64,'.base64_encode($disk->get($path)) : null;
     }
 
     /**

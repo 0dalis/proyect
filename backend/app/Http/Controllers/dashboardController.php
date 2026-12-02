@@ -10,7 +10,6 @@ use App\Enums\RequestStatus;
 use App\Enums\RequestType;
 use App\Enums\Role;
 use App\Models\AttendanceRecord;
-use App\Models\Device;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
 use App\Models\Holiday;
@@ -32,7 +31,9 @@ class dashboardController extends Controller{
     private const TEAM_STATES = [
         'on_time' => 'A tiempo',
         'late' => 'Con retardo',
-        'missing' => 'Sin registro',
+        // Ya pasó su tolerancia pero no su límite para falta: todavía llega con retardo
+        'overdue' => 'Retardo, sin entrada',
+        'missing' => 'Falta',
         'vacation' => 'Vacaciones',
         'leave' => 'Permiso',
         'upcoming' => 'Aún no es su hora',
@@ -94,29 +95,6 @@ class dashboardController extends Controller{
         $active = $this->visibilityEmployees($user)->where('status', EmployeeStatus::Active)
             ->with(['shift', 'office', 'area'])->get();
 
-        // Entradas por día y estado de los últimos 14 días
-        $from = $today->copy()->subDays($days - 1);
-        $byDay = AttendanceRecord::query()
-            ->whereIn('employee_id', $visible)
-            ->where('type', AttendanceType::CheckIn)
-            ->whereDate('work_date', '>=', $from->toDateString())
-            ->selectRaw('DATE(work_date) as day, status, count(*) as total')
-            ->groupBy('day', 'status')
-            ->toBase()
-            ->get()
-            ->groupBy('day');
-        $series = collect(range(0, $days - 1))->map(function (int $offset) use ($from, $byDay) {
-            $day = $from->copy()->addDays($offset)->toDateString();
-            $counts = ($byDay[$day] ?? collect())->pluck('total', 'status');
-
-            return [
-                'day' => $day,
-                'on_time' => (int) ($counts['on_time'] ?? 0),
-                'late' => (int) ($counts['late'] ?? 0),
-                'absent' => (int) ($counts['absent'] ?? 0),
-            ];
-        });
-
         // Cómo va el día de cada empleado activo, en la hora local de su oficina
         // No les tocaba trabajar hoy: no cuentan en "X de Y registraron asistencia"
         $notScheduled = ['rest', 'holiday', 'no_shift'];
@@ -176,6 +154,7 @@ class dashboardController extends Controller{
                     $request?->type === RequestType::Vacation => 'vacation',
                     $request !== null => 'leave',
                     $now->lt($startsAt->copy()->addMinutes($shift->tolerance_minutes ?? 0)) => 'upcoming',
+                    $now->lt($startsAt->copy()->addMinutes($shift->absence_after_minutes ?? 60)) => 'overdue',
                     default => 'missing',
                 };
 
@@ -220,6 +199,30 @@ class dashboardController extends Controller{
         };
 
         $counts = $count($rows);
+
+        // Últimos 14 días según el horario de cada uno (como el calendario): un día laborable
+        // sin entrada es falta aunque nadie haya cerrado el día. Hoy: los que ya debieron entrar.
+        $from = $today->copy()->subDays($days - 1);
+        $perDay = [];
+        if ($active->isNotEmpty()) {
+            $this->summaryForEmployees($active, $from, $today->copy(), $perDay);
+        }
+        $series = collect(range(0, $days - 1))->map(function (int $offset) use ($from, $perDay, $today, $counts) {
+            $day = $from->copy()->addDays($offset)->toDateString();
+            $tally = $perDay[$day] ?? [];
+            // Hoy, lo mismo que "Así va el día" (sin registro = ya pasó su hora y no checó)
+            if ($day === $today->toDateString()) {
+                $tally = ['on_time' => $counts['on_time'], 'late' => $counts['late'] + $counts['overdue'], 'absent' => $counts['missing'], 'excused' => $counts['vacation'] + $counts['leave']];
+            }
+
+            return [
+                'day' => $day,
+                'on_time' => $tally['on_time'] ?? 0,
+                'late' => $tally['late'] ?? 0,
+                'absent' => $tally['absent'] ?? 0,
+                'excused' => $tally['excused'] ?? 0,
+            ];
+        });
 
         $team = [
             'total' => $rows->count(),
@@ -317,9 +320,6 @@ class dashboardController extends Controller{
             'pending_by_type' => EmployeeRequest::query()->whereIn('employee_id', $visible)
                 ->where('status', RequestStatus::Pending)
                 ->selectRaw('type, count(*) as total')->groupBy('type')->pluck('total', 'type'),
-            'pending_devices' => $user->can('users.manage')
-                ? Device::query()->whereNull('approved_at')->whereNull('revoked_at')->count()
-                : 0,
         ]);
     }
 }

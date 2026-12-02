@@ -1,7 +1,11 @@
 <section class="card">
   <div class="mb-2 flex items-center gap-2">
     <span class="grid size-8 place-items-center rounded-lg bg-neutral-100 dark:bg-neutral-800"><i class="bi bi-phone"></i></span>
-    <h3 class="flex-1 text-base">Acceso a la app</h3>
+    <h3 class="text-base">Acceso a la app</h3>
+    <app-help-tip
+      text="Con la app checa desde su celular y consulta su asistencia. Sin app, checa en el kiosko con su número de empleado y PIN o con su credencial."
+    ></app-help-tip>
+    <span class="flex-1"></span>
     <input
       *ngIf="canEdit"
       type="checkbox"
@@ -55,9 +59,10 @@
         <div class="flex gap-2">
           <dt class="text-neutral-500">Estado</dt>
           <dd class="ml-auto">
-            <span *ngIf="user.blocked_at" class="badge rejected">Bloqueado</span>
-            <span *ngIf="!user.blocked_at && user.must_change_password" class="badge pending">Pendiente de primer acceso</span>
-            <span *ngIf="!user.blocked_at && !user.must_change_password" class="badge active">Activo</span>
+            <!-- Misma regla que la lista de empleados y Usuarios (User::appStatusOf) -->
+            <span *ngIf="user.app_status === 'blocked'" class="badge rejected">Bloqueado</span>
+            <span *ngIf="user.app_status === 'pending'" class="badge pending" [title]="appStatus.pending.hint">Aún no entra</span>
+            <span *ngIf="user.app_status === 'active'" class="badge active">Activo</span>
           </dd>
         </div>
       </dl>

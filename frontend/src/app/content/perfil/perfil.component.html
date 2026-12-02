@@ -50,13 +50,12 @@
 
     <nav class="card grid gap-1 !p-2" aria-label="Secciones de Mi perfil">
       <button
-        *ngFor="let item of sections"
+        *ngFor="let item of sections; trackBy: trackById"
         type="button"
         class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition"
         [ngClass]="{
           'bg-blue-50 dark:bg-blue-950': section === item.id,
-          'text-blue-700 dark:text-blue-400': section === item.id && item.id !== 'empresa',
-          'text-red-600': item.id === 'empresa',
+          'font-semibold text-blue-700 dark:text-blue-400': section === item.id,
           'hover:bg-neutral-100 dark:hover:bg-neutral-800': section !== item.id
         }"
         [attr.aria-current]="section === item.id ? 'page' : null"
@@ -77,6 +76,5 @@
     ></app-perfil-seguridad>
     <app-perfil-jornada *ngSwitchCase="'jornada'" [summary]="summary"></app-perfil-jornada>
     <app-perfil-apariencia *ngSwitchCase="'apariencia'"></app-perfil-apariencia>
-    <app-perfil-empresa *ngSwitchCase="'empresa'"></app-perfil-empresa>
   </div>
 </div>

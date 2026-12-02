@@ -14,10 +14,11 @@ import { PageHeaderComponent } from '../shippets/page-header/page-header.compone
 /** Índigo de la app móvil cuando la empresa no elige color. */
 const DEFAULT_BRAND = '#4F46E5';
 
+import { EliminarEmpresaComponent } from './eliminar-empresa/eliminar-empresa.component';
 @Component({
   selector: 'app-configuracion',
   standalone: true,
-  imports: [NgIf, ReactiveFormsModule, PageHeaderComponent, ImageUploadComponent],
+  imports: [NgIf, ReactiveFormsModule, PageHeaderComponent, ImageUploadComponent, EliminarEmpresaComponent],
   templateUrl: './configuracion.component.html',
   styleUrl: './configuracion.component.css',
 })

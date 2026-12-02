@@ -1,4 +1,4 @@
-import { DatePipe, NgFor, NgIf, NgSwitch, NgSwitchCase } from '@angular/common';
+import { DatePipe, NgFor, NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -12,21 +12,56 @@ import { ToastService } from '../../services/toast.service';
 import { errorMessage } from '../../utils/error-message';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
+import { ModalComponent } from '../shippets/modal/modal.component';
+import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
 
+import { SearchOption, SearchSelectComponent } from '../shippets/search-select/search-select.component';
 @Component({
   selector: 'app-avisos',
   standalone: true,
-  imports: [NgIf, NgFor, NgSwitch, NgSwitchCase, DatePipe, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, DatePipe, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent, SearchSelectComponent, HelpTipComponent, ModalComponent, PaginatorComponent],
   templateUrl: './avisos.component.html',
   styleUrl: './avisos.component.css',
 })
 export class AvisosComponent implements OnInit {
   loading = true;
   sending = false;
+  isFormOpen = false;
   announcements: Announcement[] = [];
+  sentThisMonth = 0;
+  /** % de lectura de todos los avisos ya enviados; null si no hay destinatarios. */
+  readRate: number | null = null;
+  scheduledCount = 0;
+  page = 1;
+  perPage = PAGE_SIZES[0];
+
+  get pagedAnnouncements(): Announcement[] {
+    return this.announcements.slice((this.page - 1) * this.perPage, this.page * this.perPage);
+  }
+
+  get lastPage(): number {
+    return Math.max(1, Math.ceil(this.announcements.length / this.perPage));
+  }
   areas: Area[] = [];
   offices: Office[] = [];
   employees: Employee[] = [];
+
+  /** Opciones del select con búsqueda según a quién va dirigido. */
+  get audienceOptions(): SearchOption[] {
+    switch (this.audience) {
+      case 'areas':
+        return this.areas.map((a) => ({ value: a.id, label: a.name }));
+      case 'offices':
+        return this.offices.map((o) => ({ value: o.id, label: o.name }));
+      case 'roles':
+        return this.roles.map((r) => ({ value: r.value, label: r.label }));
+      case 'employees':
+        return this.employees.map((e) => ({ value: e.id, label: `${e.first_name} ${e.last_name}`, hint: e.employee_code }));
+      default:
+        return [];
+    }
+  }
 
   roles = [
     { value: 'admin', label: 'Administradores' },
@@ -67,7 +102,9 @@ export class AvisosComponent implements OnInit {
     this.avisoService.sent().subscribe({
       next: (page) => {
         this.announcements = page.data;
+        this.page = 1;
         this.loading = false;
+        this.computeStats();
       },
       error: (e) => {
         this.loading = false;
@@ -103,6 +140,7 @@ export class AvisosComponent implements OnInit {
             icon: 'megaphone-fill',
           });
           this.avisoForm = this.emptyForm();
+          this.isFormOpen = false;
           this.loadAnnouncements();
         },
         error: (e) => {
@@ -112,6 +150,58 @@ export class AvisosComponent implements OnInit {
           this.showServerErrors(e);
         },
       });
+  }
+
+  openForm(): void {
+    this.isFormOpen = true;
+  }
+
+  /** Cerrar conserva lo escrito, por si se cerró sin querer. */
+  closeForm(): void {
+    this.isFormOpen = false;
+  }
+
+  isScheduled(item: Announcement): boolean {
+    return !!item.publish_at && new Date(item.publish_at) > new Date();
+  }
+
+  readPercent(item: Announcement): number {
+    return item.recipients_count ? Math.round(((item.read_count ?? 0) / item.recipients_count) * 100) : 0;
+  }
+
+  /** "Toda la empresa", "Ventas y Almacén", "3 personas"… */
+  audienceText(item: Announcement): string {
+    const ids = item.audience_ids ?? [];
+    const named = (list: { id: number; name: string }[], one: string, many: string) => {
+      const names = ids.map((id) => list.find((x) => x.id === Number(id))?.name).filter(Boolean) as string[];
+      if (names.length === ids.length && ids.length <= 2) return names.join(' y ');
+      return `${ids.length} ${ids.length === 1 ? one : many}`;
+    };
+    switch (item.audience_type) {
+      case 'areas':
+        return named(this.areas, 'área', 'áreas');
+      case 'offices':
+        return named(this.offices, 'oficina', 'oficinas');
+      case 'roles':
+        return ids.map((id) => this.roles.find((r) => r.value === id)?.label ?? id).join(', ');
+      case 'employees':
+        return `${ids.length} ${ids.length === 1 ? 'persona' : 'personas'}`;
+      default:
+        return 'Toda la empresa';
+    }
+  }
+
+  private computeStats(): void {
+    const now = new Date();
+    const sent = this.announcements.filter((a) => !this.isScheduled(a));
+    this.scheduledCount = this.announcements.length - sent.length;
+    this.sentThisMonth = sent.filter((a) => {
+      const d = new Date(a.publish_at ?? a.created_at);
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    }).length;
+    const recipients = sent.reduce((sum, a) => sum + (a.recipients_count ?? 0), 0);
+    const read = sent.reduce((sum, a) => sum + (a.read_count ?? 0), 0);
+    this.readRate = recipients ? Math.round((read / recipients) * 100) : null;
   }
 
   isFieldInvalid(field: string): boolean {

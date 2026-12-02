@@ -1,6 +1,69 @@
-<app-page-header heading="Usuarios y roles" description="Quién entra al panel o a la app, y qué puede hacer cada rol."></app-page-header>
+<app-page-header heading="Usuarios y roles" description="Quién entra al panel o a la app, desde qué celular checa y qué puede hacer cada rol."></app-page-header>
 
-<app-lista-usuarios></app-lista-usuarios>
-<app-dispositivos class="mt-5 block"></app-dispositivos>
+<!-- Resumen: salen de las mismas listas de abajo (sin consultas extra) -->
+<div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <button type="button" class="card flex items-center gap-3 !p-4 text-left" (click)="tab = 'usuarios'">
+    <span class="kpi-icon bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400"><i class="bi bi-display" aria-hidden="true"></i></span>
+    <span class="min-w-0">
+      <strong class="block text-xl leading-tight">{{ stats.web }}</strong>
+      <span class="text-xs text-neutral-500">Con acceso al panel web</span>
+    </span>
+  </button>
+  <button type="button" class="card flex items-center gap-3 !p-4 text-left" (click)="tab = 'usuarios'">
+    <span class="kpi-icon bg-green-50 text-green-600 dark:bg-green-950 dark:text-green-400"><i class="bi bi-phone" aria-hidden="true"></i></span>
+    <span class="min-w-0">
+      <strong class="block text-xl leading-tight">{{ stats.app }}</strong>
+      <span class="text-xs text-neutral-500">Con acceso a la app</span>
+      <span *ngIf="stats.never" class="block text-xs text-amber-600 dark:text-amber-400">{{ stats.never }} aún no entran</span>
+    </span>
+  </button>
+  <button type="button" class="card flex items-center gap-3 !p-4 text-left" (click)="tab = 'celulares'">
+    <span class="kpi-icon bg-violet-50 text-violet-600 dark:bg-violet-950 dark:text-violet-400"><i class="bi bi-phone-vibrate" aria-hidden="true"></i></span>
+    <span class="min-w-0">
+      <strong class="block text-xl leading-tight">{{ stats.sessions }}</strong>
+      <span class="text-xs text-neutral-500">Celulares con sesión</span>
+      <span *ngIf="stats.blockedDevices" class="block text-xs text-red-600 dark:text-red-400">{{ stats.blockedDevices }} bloqueados</span>
+    </span>
+  </button>
+  <button type="button" class="card flex items-center gap-3 !p-4 text-left" (click)="tab = 'usuarios'">
+    <span class="kpi-icon bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"><i class="bi bi-qr-code-scan" aria-hidden="true"></i></span>
+    <span class="min-w-0">
+      <strong class="block text-xl leading-tight">{{ stats.kioskOnly }}</strong>
+      <span class="text-xs text-neutral-500">Solo checan en kiosko</span>
+    </span>
+  </button>
+</div>
+
+<!-- Pestañas: [hidden] y no *ngIf, para que las tres carguen y el resumen tenga sus números -->
+<div class="mb-4 inline-flex gap-1 rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800" role="tablist" aria-label="Secciones de usuarios">
+  <ng-container *ngFor="let t of tabs; trackBy: trackByValue">
+    <button
+      *ngIf="t.value !== 'permisos' || canSeePermissions"
+      type="button"
+      role="tab"
+      class="btn gap-1.5 px-3 py-1.5 text-sm"
+      [class.btn-ghost]="tab !== t.value"
+      [class.shadow-sm]="tab === t.value"
+      [class.font-semibold]="tab === t.value"
+      [attr.aria-selected]="tab === t.value"
+      (click)="tab = t.value"
+    >
+      <i [class]="'bi bi-' + t.icon" aria-hidden="true"></i> {{ t.label }}
+      <span
+        *ngIf="t.value === 'usuarios'"
+        class="rounded-full bg-neutral-200 px-1.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300"
+        >{{ stats.users }}</span
+      >
+      <span
+        *ngIf="t.value === 'celulares'"
+        class="rounded-full bg-neutral-200 px-1.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300"
+        >{{ stats.sessions }}</span
+      >
+    </button>
+  </ng-container>
+</div>
+
+<app-lista-usuarios [hidden]="tab !== 'usuarios'" (loaded)="onUsers($event)"></app-lista-usuarios>
+<app-dispositivos [hidden]="tab !== 'celulares'" (loaded)="onDevices($event)"></app-dispositivos>
 <!-- La matriz solo la ve quien puede asignar roles -->
-<app-permisos *ngIf="auth.can('roles.assign')" class="mt-5 block"></app-permisos>
+<app-permisos *ngIf="canSeePermissions" [hidden]="tab !== 'permisos'"></app-permisos>

@@ -9,8 +9,10 @@
 
 <div *ngIf="loading" class="grid gap-5">
   <app-skeleton type="cards"></app-skeleton>
-  <app-skeleton type="chart"></app-skeleton>
-  <app-skeleton type="list" [rows]="3"></app-skeleton>
+  <div class="grid gap-5 lg:grid-cols-12">
+    <app-skeleton class="lg:col-span-8" type="chart"></app-skeleton>
+    <app-skeleton class="lg:col-span-4" type="list" [rows]="4"></app-skeleton>
+  </div>
 </div>
 
 <div *ngIf="!loading" class="grid gap-5">
@@ -19,9 +21,11 @@
 
   <!-- Equipo: owner, admin y gerentes ven a quien les corresponde -->
   <ng-container *ngIf="data && seesTeam">
-    <app-inicio-equipo [data]="data"></app-inicio-equipo>
+    <app-inicio-equipo [data]="data">
+      <app-inicio-recientes class="flex-1" [records]="records" [requests]="requests" [seesTeam]="true"></app-inicio-recientes>
+    </app-inicio-equipo>
     <app-inicio-mes [data]="data"></app-inicio-mes>
   </ng-container>
 
-  <app-inicio-recientes [records]="records" [requests]="requests" [seesTeam]="seesTeam"></app-inicio-recientes>
+  <app-inicio-recientes *ngIf="!seesTeam" [records]="records" [requests]="requests"></app-inicio-recientes>
 </div>

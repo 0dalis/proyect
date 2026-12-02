@@ -54,6 +54,8 @@ export class StarRatingComponent {
     return this.hovered || this.value;
   }
 
+  trackByIndex = (index: number) => index;
+
   get states(): StarState[] {
     return starStates(this.shown);
   }

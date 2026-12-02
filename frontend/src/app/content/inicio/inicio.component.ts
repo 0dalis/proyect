@@ -1,7 +1,7 @@
 import { DatePipe, NgIf } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { forkJoin, map } from 'rxjs';
+import { map } from 'rxjs';
 import { AttendanceRecord, DashboardData, EmployeeRequest, MySummary } from '../../models';
 import { AsistenciaService } from '../../services/asistencia.service';
 import { AuthService } from '../../services/auth.service';
@@ -70,16 +70,9 @@ export class InicioComponent implements OnInit {
 
   loadDashboard(): void {
     const day = this.today.toLocaleDateString('en-CA');
-    forkJoin({
-      dashboard: this.dashboardService.get(),
-      records: this.asistenciaService.list({ per_page: 8, from: day, to: day }).pipe(map((page) => page.data)),
-      requests: this.solicitudService.list({ status: this.seesTeam ? 'pending' : '', per_page: 8 }),
-    }).subscribe({
-      next: ({ dashboard, records, requests }) => {
+    this.dashboardService.get().subscribe({
+      next: (dashboard) => {
         this.data = dashboard;
-        this.records = records;
-        // El equipo ve solo las que puede revisar; el empleado, las suyas
-        this.requests = this.seesTeam ? requests.data.filter((r) => r.can_review) : requests.data;
         if (this.auth.user?.employee) {
           this.loadMine();
         } else {
@@ -90,6 +83,15 @@ export class InicioComponent implements OnInit {
         this.loading = false;
         this.toast.error(errorMessage(e));
       },
+    });
+    // Checadas y solicitudes llegan aparte (después del tablero): no lo retrasan
+    this.asistenciaService
+      .list({ per_page: 8, from: day, to: day })
+      .pipe(map((page) => page.data))
+      .subscribe({ next: (records) => (this.records = records) });
+    this.solicitudService.list({ status: this.seesTeam ? 'pending' : '', per_page: 8 }).subscribe({
+      // El equipo ve solo las que puede revisar; el empleado, las suyas
+      next: (requests) => (this.requests = this.seesTeam ? requests.data.filter((r) => r.can_review) : requests.data),
     });
   }
 

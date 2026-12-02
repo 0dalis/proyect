@@ -33,17 +33,17 @@
     <div class="flex flex-col items-start gap-2 sm:items-end sm:text-right">
       <span *ngIf="loading" class="w-skeleton" aria-label="Cargando clima"></span>
       <ng-container *ngIf="!loading && weather as w">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-3">
           <i class="bi text-2xl {{ icon }}" aria-hidden="true"></i>
-          <strong *ngIf="hasTemp(w)" class="text-4xl leading-none font-extrabold">{{ w.temperature }}°</strong>
+          <strong *ngIf="hasTemp(w)" class="text-3xl leading-none font-bold">{{ w.temperature }}°</strong>
+          <div class="text-sm leading-tight">
+            <div class="font-semibold text-white/95">{{ w.label }}</div>
+            <div class="text-white/85">en {{ w.place }}</div>
+          </div>
         </div>
-        <div class="text-sm leading-tight">
-          <div class="font-semibold text-white/95">{{ w.label }}</div>
-          <div class="text-white/85">en {{ w.place }}</div>
-          <button *ngIf="notice" type="button" class="w-retry" (click)="retry()" title="Usar mi ubicación">
-            usar mi ubicación
-          </button>
-        </div>
+        <button *ngIf="notice" type="button" class="w-retry" (click)="retry()" title="Usar mi ubicación">
+          usar mi ubicación
+        </button>
       </ng-container>
       <button *ngIf="!loading && !weather" type="button" class="w-retry" (click)="retry()">
         <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Reintentar clima

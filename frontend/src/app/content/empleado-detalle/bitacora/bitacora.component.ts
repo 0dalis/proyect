@@ -1,8 +1,8 @@
-import { NgIf } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
 import { ActivityLogEntry } from '../../../models';
 import { EmpleadoService } from '../../../services/empleado.service';
 import { ActivityTimelineComponent } from '../../shippets/activity-timeline/activity-timeline.component';
+import { PAGE_SIZES, PaginatorComponent } from '../../shippets/paginator/paginator.component';
 
 /**
  * Historial del empleado: cambios a su expediente, justificaciones, descargas
@@ -12,18 +12,18 @@ import { ActivityTimelineComponent } from '../../shippets/activity-timeline/acti
 @Component({
   selector: 'app-detalle-bitacora',
   standalone: true,
-  imports: [NgIf, ActivityTimelineComponent],
+  imports: [ActivityTimelineComponent, PaginatorComponent],
   templateUrl: './bitacora.component.html',
 })
 export class DetalleBitacoraComponent implements OnInit {
   @Input() key = '';
 
-  open = false;
-
   entries: ActivityLogEntry[] = [];
   actions: Record<string, string> = {};
   page = 1;
   lastPage = 1;
+  total = 0;
+  perPage = PAGE_SIZES[0];
 
   constructor(private empleadoService: EmpleadoService) {}
 
@@ -32,12 +32,13 @@ export class DetalleBitacoraComponent implements OnInit {
   }
 
   loadActivity(page = 1): void {
-    this.empleadoService.activity(this.key, page).subscribe({
+    this.empleadoService.activity(this.key, page, this.perPage).subscribe({
       next: (result) => {
-        this.entries = page === 1 ? result.data : [...this.entries, ...result.data];
+        this.entries = result.data;
         this.actions = result.actions;
         this.page = result.current_page;
         this.lastPage = result.last_page;
+        this.total = result.total;
       },
       // El historial no es crítico para usar la pantalla
       error: () => {},

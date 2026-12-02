@@ -47,6 +47,7 @@ export class DetalleCalendarioComponent implements OnInit {
     { tone: 'absent', label: 'Falta' },
     { tone: 'excused', label: 'Permiso' },
     { tone: 'justified', label: 'Justificada' },
+    { tone: 'manual', label: 'Manual (RH)' },
     { tone: 'holiday', label: 'Festivo' },
     { tone: 'rest', label: 'No laborable' },
     { tone: 'pending', label: 'Por venir' },
@@ -71,7 +72,9 @@ export class DetalleCalendarioComponent implements OnInit {
   }
 
   get label(): string {
-    return this.anchor.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+    // "diciembre de 2026" → "Diciembre de 2026"
+    const text = this.anchor.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+    return text.charAt(0).toUpperCase() + text.slice(1);
   }
 
   get canGoPrev(): boolean {
@@ -134,7 +137,24 @@ export class DetalleCalendarioComponent implements OnInit {
     return Number(day.date.slice(8, 10));
   }
 
+  /** Alguna checada del día la capturó RH a mano (no la hizo el empleado). */
+  isManual(day: EmployeeDay): boolean {
+    return day.records?.some((r) => r.channel === 'manual') ?? false;
+  }
+
   tone(day: EmployeeDay): string {
+    // Con checada manual no se pinta como un día normal "a tiempo"/"retardo"
+    if ((day.status === 'on_time' || day.status === 'late') && this.isManual(day)) {
+      return 'manual';
+    }
+    // Hoy sin entrada y ya pasó su hora: amarillo como retardo
+    if (day.status === 'pending' && day.overdue) {
+      return 'late';
+    }
+    // Una falta cubierta con justificación va en morado, no en verde como vacaciones/permiso
+    if (day.status === 'excused' && day.excused_type === 'justification') {
+      return 'justified';
+    }
     switch (day.status) {
       case 'on_time':
         return 'on-time';
@@ -152,6 +172,12 @@ export class DetalleCalendarioComponent implements OnInit {
   }
 
   icon(day: EmployeeDay): string | null {
+    if (this.tone(day) === 'manual') {
+      return 'bi-pencil';
+    }
+    if (day.status === 'pending' && day.overdue) {
+      return 'bi-hourglass-split';
+    }
     if (day.status === 'absent') {
       return day.justified ? 'bi-bell' : 'bi-x-lg';
     }
@@ -174,6 +200,8 @@ export class DetalleCalendarioComponent implements OnInit {
       parts.push(REQUEST_TYPE_LABELS[day.excused_type] ?? 'Permiso');
     } else if (day.status === 'absent' && day.justified) {
       parts.push('Falta justificada');
+    } else if (day.status === 'pending' && day.overdue) {
+      parts.push('Sin entrada: ya pasó su hora');
     } else if (day.status === 'holiday' && day.holiday) {
       parts.push(`Festivo: ${day.holiday}`);
     } else {
@@ -182,6 +210,7 @@ export class DetalleCalendarioComponent implements OnInit {
     if (day.check_in) parts.push(`Entrada ${day.check_in}`);
     if (day.check_out) parts.push(`Salida ${day.check_out}`);
     if (day.minutes_late) parts.push(`${day.minutes_late} min tarde`);
+    if (this.isManual(day)) parts.push('Registro manual de RH');
     return parts.join(' · ');
   }
 

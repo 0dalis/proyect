@@ -14,6 +14,7 @@ import { Period, periodPresets } from '../../utils/period';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { PeriodPickerComponent } from '../shippets/period-picker/period-picker.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
 import { canAccess } from '../../guard/access.guard';
 
 interface Column {
@@ -26,7 +27,7 @@ interface Column {
 @Component({
   selector: 'app-reportes',
   standalone: true,
-  imports: [NgIf, NgFor, ReactiveFormsModule, RouterLink, PageHeaderComponent, PeriodPickerComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, ReactiveFormsModule, RouterLink, PageHeaderComponent, PeriodPickerComponent, SkeletonComponent, PaginatorComponent],
   templateUrl: './reportes.component.html',
   styleUrl: './reportes.component.css',
 })
@@ -34,6 +35,17 @@ export class ReportesComponent implements OnInit {
   loading = true;
   period: Period = periodPresets()[0].period;
   rows: ReportRow[] = [];
+  /** El reporte llega completo; se pagina aquí (la descarga siempre lleva todo). */
+  page = 1;
+  perPage = PAGE_SIZES[0];
+
+  get pagedRows(): ReportRow[] {
+    return this.rows.slice((this.page - 1) * this.perPage, this.page * this.perPage);
+  }
+
+  get lastPage(): number {
+    return Math.max(1, Math.ceil(this.rows.length / this.perPage));
+  }
   areas: Area[] = [];
   areaControl = new FormControl<number | null>(null);
 
@@ -79,6 +91,7 @@ export class ReportesComponent implements OnInit {
     this.reporteService.attendance(this.period, this.areaControl.value).subscribe({
       next: (rows) => {
         this.rows = rows;
+        this.page = 1;
         this.loading = false;
       },
       error: (e) => {

@@ -1,4 +1,4 @@
-import { DatePipe, NgFor, NgIf, NgSwitch, NgSwitchCase } from '@angular/common';
+import { DatePipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Area, Employee, Office } from '../../models';
@@ -13,24 +13,48 @@ import { errorMessage } from '../../utils/error-message';
 import { ModalComponent } from '../shippets/modal/modal.component';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
+import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
 
 /**
  * Eventos y capacitaciones: se invitan igual que los Avisos (toda la empresa,
  * áreas, oficinas, roles o personas) y cada invitado confirma desde la app.
  */
+import { SearchOption, SearchSelectComponent } from '../shippets/search-select/search-select.component';
 @Component({
   selector: 'app-eventos',
   standalone: true,
-  imports: [NgIf, NgFor, NgSwitch, NgSwitchCase, DatePipe, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent, ModalComponent],
+  imports: [NgIf, NgFor, NgClass, DatePipe, HelpTipComponent, PaginatorComponent, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent, ModalComponent, SearchSelectComponent],
   templateUrl: './eventos.component.html',
 })
 export class EventosComponent implements OnInit {
   loading = true;
   sending = false;
+  isFormOpen = false;
   events: CompanyEvent[] = [];
+  tab: 'upcoming' | 'past' = 'upcoming';
+  tabs: { key: 'upcoming' | 'past'; label: string; count: number }[] = [];
+  private upcoming: CompanyEvent[] = [];
+  private past: CompanyEvent[] = [];
   areas: Area[] = [];
   offices: Office[] = [];
   employees: Employee[] = [];
+
+  /** Opciones del select con búsqueda según a quién va dirigido. */
+  get audienceOptions(): SearchOption[] {
+    switch (this.audience) {
+      case 'areas':
+        return this.areas.map((a) => ({ value: a.id, label: a.name }));
+      case 'offices':
+        return this.offices.map((o) => ({ value: o.id, label: o.name }));
+      case 'roles':
+        return this.roles.map((r) => ({ value: r.value, label: r.label }));
+      case 'employees':
+        return this.employees.map((e) => ({ value: e.id, label: `${e.first_name} ${e.last_name}`, hint: e.employee_code }));
+      default:
+        return [];
+    }
+  }
   image: File | null = null;
   roles = [
     { value: 'admin', label: 'Administradores' },
@@ -74,6 +98,7 @@ export class EventosComponent implements OnInit {
       next: (page) => {
         this.events = page.data;
         this.loading = false;
+        this.split();
       },
       error: (e) => {
         this.loading = false;
@@ -113,6 +138,7 @@ export class EventosComponent implements OnInit {
         this.toast.success(`Invitaste a ${result.invitees_count} persona(s). Ya lo ven en la app.`, { title: 'Evento creado' });
         this.form = this.emptyForm();
         this.image = null;
+        this.isFormOpen = false;
         this.load();
       },
       error: (e) => {
@@ -121,6 +147,59 @@ export class EventosComponent implements OnInit {
         this.toast.error(errorMessage(e));
       },
     });
+  }
+
+  page = 1;
+  perPage = PAGE_SIZES[0];
+
+  get tabEvents(): CompanyEvent[] {
+    return this.tab === 'upcoming' ? this.upcoming : this.past;
+  }
+
+  get visibleEvents(): CompanyEvent[] {
+    return this.tabEvents.slice((this.page - 1) * this.perPage, this.page * this.perPage);
+  }
+
+  get lastPage(): number {
+    return Math.max(1, Math.ceil(this.tabEvents.length / this.perPage));
+  }
+
+  setTab(tab: 'upcoming' | 'past'): void {
+    this.tab = tab;
+    this.page = 1;
+  }
+
+  trackByKey = (_: number, t: { key: string }) => t.key;
+
+  /** Próximos (el más cercano primero) y pasados (el más reciente primero). Termina = fin, o inicio si no hay. */
+  private split(): void {
+    const now = Date.now();
+    const end = (e: CompanyEvent) => new Date(e.ends_at ?? e.starts_at).getTime();
+    const start = (e: CompanyEvent) => new Date(e.starts_at).getTime();
+    this.upcoming = this.events.filter((e) => end(e) >= now).sort((a, b) => start(a) - start(b));
+    this.past = this.events.filter((e) => end(e) < now).sort((a, b) => start(b) - start(a));
+    this.tabs = [
+      { key: 'upcoming', label: 'Próximos', count: this.upcoming.length },
+      { key: 'past', label: 'Pasados', count: this.past.length },
+    ];
+    if (!this.upcoming.length && this.past.length) this.tab = 'past';
+    this.page = 1;
+  }
+
+  pending(e: CompanyEvent): number {
+    return Math.max(0, e.invitees_count - e.going_count - e.not_going_count);
+  }
+
+  pct(value: number, e: CompanyEvent): number {
+    return e.invitees_count ? (value / e.invitees_count) * 100 : 0;
+  }
+
+  rsvpLabel(e: CompanyEvent): string {
+    return `${e.going_count} asistirán, ${e.not_going_count} no pueden, ${this.pending(e)} sin responder`;
+  }
+
+  sameDay(e: CompanyEvent): boolean {
+    return !!e.ends_at && e.ends_at.slice(0, 10) === e.starts_at.slice(0, 10);
   }
 
   open(event: CompanyEvent): void {

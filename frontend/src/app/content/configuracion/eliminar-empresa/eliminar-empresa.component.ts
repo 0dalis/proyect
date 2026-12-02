@@ -15,13 +15,12 @@ const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCa
 
 /** "Eliminar perfil de empresa de AsistControl" (solo el dueño). */
 @Component({
-  selector: 'app-perfil-empresa',
+  selector: 'app-eliminar-empresa',
   standalone: true,
   imports: [NgIf, ReactiveFormsModule, ModalComponent],
-  templateUrl: './perfil-empresa.component.html',
-  styleUrl: '../perfil-seccion.css',
+  templateUrl: './eliminar-empresa.component.html',
 })
-export class PerfilEmpresaComponent {
+export class EliminarEmpresaComponent {
   isDeleteModalOpen = false;
   deleting = false;
   deletionForm: FormGroup;

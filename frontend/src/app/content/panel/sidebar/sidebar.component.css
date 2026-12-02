@@ -103,14 +103,17 @@
   background-color: var(--color-neutral-800);
 }
 
-.nav-link.active {
-  background: var(--color-blue-50);
-  color: var(--color-blue-700);
-  box-shadow: inset 3px 0 0 var(--color-blue-600);
+/* Activo estilo TailAdmin: fondo azul suave, texto e icono azul. Va con
+   .stack.open para ganarle al hover gris de arriba. */
+.stack.open .nav-link.active {
+  background-color: var(--color-blue-50);
+  color: var(--color-blue-600);
+  font-weight: 600;
+  box-shadow: none;
 }
 
-:host-context(.dark) .nav-link.active {
-  background: color-mix(in srgb, var(--color-blue-600) 15%, transparent);
+:host-context(.dark) .stack.open .nav-link.active {
+  background-color: color-mix(in srgb, var(--color-blue-500) 12%, transparent);
   color: var(--color-blue-400);
 }
 

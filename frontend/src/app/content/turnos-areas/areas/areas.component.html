@@ -84,17 +84,19 @@
 
     <div *ngIf="editingId">
       <label class="label" for="area-managers">Gerentes que supervisan esta área</label>
-      <select id="area-managers" multiple size="6" class="field" formControlName="managerIds">
-        <option *ngFor="let employee of employees" [ngValue]="employee.id">
-          {{ employee.first_name }} {{ employee.last_name }} · {{ employee.area?.name }}
-        </option>
-      </select>
+      <app-search-select
+        inputId="area-managers"
+        formControlName="managerIds"
+        placeholder="Elige gerentes"
+        [multiple]="true"
+        [options]="managerOptions"
+      ></app-search-select>
       <p *ngIf="isFieldInvalid('managerIds'); else managersHint" class="mt-1 text-xs text-red-600">
         {{ getErrorMessage('managerIds') }}
       </p>
       <ng-template #managersHint>
         <p class="mt-1 text-xs text-neutral-500">
-          Ctrl + clic para elegir varios. Un gerente puede supervisar varias áreas; también necesita
+          Un gerente puede supervisar varias áreas; también necesita
           el rol Gerente en Usuarios y roles.
         </p>
       </ng-template>

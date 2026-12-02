@@ -23,7 +23,7 @@
         .excused { background: #ecfeff; color: #0e7490; }
         .rest, .pending { background: #f1f5f9; color: #64748b; }
         .calendar { margin-top: 14px; page-break-inside: avoid; }
-        .calendar img { display: block; width: 480px; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; }
+        .calendar img { display: block; width: 100%; border: 1px solid #e2e8f0; border-radius: 8px; }
         .footer { margin-top: 16px; font-size: 8px; color: #94a3b8; }
     </style>
 </head>

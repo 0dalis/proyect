@@ -26,8 +26,8 @@ class EmployeeRequest extends Model{
     protected $casts = [
         'type' => RequestType::class,
         'status' => RequestStatus::class,
-        'starts_on' => 'date',
-        'ends_on' => 'date',
+        'starts_on' => 'date:Y-m-d',
+        'ends_on' => 'date:Y-m-d',
         'reviewed_at' => 'datetime',
     ];
     protected array $auditEvents = ['created'];

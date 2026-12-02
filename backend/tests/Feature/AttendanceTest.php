@@ -44,11 +44,7 @@ class AttendanceTest extends TestCase
 
         // Llave que en el celular vive en Keystore / Secure Enclave
         $this->privateKey = openssl_pkey_get_private(file_get_contents(base_path('tests/Fixtures/device-a.pem')));
-        $this->as($this->user, 'app')->postJson('/api/devices', [
-            'device_identifier' => 'pixel-8',
-            'platform' => 'android',
-            'public_key' => openssl_pkey_get_details($this->privateKey)['key'],
-        ])->assertCreated()->assertJsonPath('approved', true);
+        $this->registerDevice($this->user, $this->privateKey);
     }
 
     /**
@@ -194,7 +190,10 @@ class AttendanceTest extends TestCase
 
         $record = $this->employee->attendanceRecords()->first();
         $this->assertTrue($record->geofence_skipped);
-        $this->assertEqualsWithDelta(20.6597, $record->latitude, 0.0001);
+        // Privacidad: las coordenadas solo validan, no se guardan (ni en home office)
+        $this->assertArrayNotHasKey('latitude', $record->getAttributes());
+        $this->assertArrayNotHasKey('longitude', $record->getAttributes());
+        $this->assertArrayNotHasKey('accuracy_meters', $record->getAttributes());
     }
 
     public function test_home_office_days_skip_geofence_only_on_those_days(): void
@@ -250,17 +249,6 @@ class AttendanceTest extends TestCase
             'method' => 'pin', 'device_identifier' => 'pixel-8', 'pin' => '123456',
             'latitude' => self::OFFICE_LAT, 'longitude' => self::OFFICE_LNG,
         ])->assertCreated()->assertJsonPath('status', 'on_time');
-    }
-
-    public function test_second_phone_needs_admin_approval(): void
-    {
-        $key = openssl_pkey_get_private(file_get_contents(base_path('tests/Fixtures/device-b.pem')));
-
-        $this->as($this->user, 'app')->postJson('/api/devices', [
-            'device_identifier' => 'iphone-15',
-            'platform' => 'ios',
-            'public_key' => openssl_pkey_get_details($key)['key'],
-        ])->assertCreated()->assertJsonPath('approved', false);
     }
 
     public function test_approved_late_arrival_notice_marks_late_punch_as_justified(): void

@@ -33,7 +33,7 @@
       </tr>
     </thead>
     <tbody>
-      <tr *ngFor="let row of rows">
+      <tr *ngFor="let row of pagedRows">
         <td class="!pl-5">
           <div class="font-semibold">{{ row.employee.name }}</div>
           <div class="text-xs text-neutral-500">
@@ -60,6 +60,15 @@
       </tr>
     </tbody>
   </table>
+  <app-paginator
+    class="block border-t border-neutral-100 px-5 py-3 empty:hidden dark:border-neutral-800"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="rows.length"
+    [perPage]="perPage"
+    (pageChange)="page = $event"
+    (perPageChange)="perPage = $event; page = 1"
+  ></app-paginator>
 </div>
 
 <p class="mt-2 text-xs text-neutral-500">

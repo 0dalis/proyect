@@ -4,8 +4,8 @@ import { EmployeeDay, EmployeeStats, StatsPeriod } from '../../../models';
 import { EmpleadoService } from '../../../services/empleado.service';
 import { ToastService } from '../../../services/toast.service';
 import { errorMessage } from '../../../utils/error-message';
-import { SkeletonComponent } from '../../shippets/skeleton/skeleton.component';
 import { StatusChartComponent, StatusPoint } from '../../shippets/status-chart/status-chart.component';
+import { PAGE_SIZES, PaginatorComponent } from '../../shippets/paginator/paginator.component';
 
 export const DAY_LABELS: Record<string, string> = {
   on_time: 'A tiempo',
@@ -19,19 +19,21 @@ export const DAY_LABELS: Record<string, string> = {
 };
 
 /**
- * Asistencia por semana, mes o año: métricas, gráfica y tabla de días.
+ * Asistencia por semana, mes o año: indicadores (gráfica solo en el año) o tabla de días, según `view`.
  * "Reporte PDF" avisa al padre, que agrega la foto del calendario.
  *   <app-detalle-estadisticas [key]="e.public_id" [firstName]="e.first_name" (report)="downloadReport($event)">
  */
 @Component({
   selector: 'app-detalle-estadisticas',
   standalone: true,
-  imports: [NgIf, NgFor, DatePipe, SkeletonComponent, StatusChartComponent],
+  imports: [NgIf, NgFor, DatePipe, StatusChartComponent, PaginatorComponent],
   templateUrl: './estadisticas.component.html',
 })
 export class DetalleEstadisticasComponent implements OnInit {
   @Input() key = '';
   @Input() firstName = '';
+  /** 'resumen' = indicadores (+ gráfica en el año); 'dias' = tabla de días */
+  @Input() view: 'resumen' | 'dias' = 'resumen';
   @Output() report = new EventEmitter<{ period: StatsPeriod; date: string; label: string }>();
 
   dayLabels = DAY_LABELS;
@@ -47,6 +49,17 @@ export class DetalleEstadisticasComponent implements OnInit {
   stats: EmployeeStats | null = null;
   chartPoints: StatusPoint[] = [];
   visibleDays: EmployeeDay[] = [];
+  /** Filtro y página de la tabla de días ('' = todos) */
+  statusFilter = '';
+  dayPage = 1;
+  dayPerPage = PAGE_SIZES[0];
+  dayFilters = [
+    { value: '', label: 'Todos' },
+    { value: 'late', label: 'Retardos' },
+    { value: 'absent', label: 'Faltas' },
+    { value: 'on_time', label: 'A tiempo' },
+    { value: 'excused', label: 'Vacaciones / permiso' },
+  ];
   rangeLabel = '';
 
   constructor(
@@ -70,7 +83,10 @@ export class DetalleEstadisticasComponent implements OnInit {
           absent: b.absent,
           excused: b.excused,
         }));
-        this.visibleDays = stats.days.filter((d) => d.status !== 'not_employed').reverse();
+        // Sin días por venir: la tabla empieza en el último día que ya pasó
+        const today = new Date().toLocaleDateString('en-CA');
+        this.visibleDays = stats.days.filter((d) => d.status !== 'not_employed' && d.date <= today).reverse();
+        this.dayPage = 1;
         this.rangeLabel = this.labelFor(stats);
         this.loading = false;
       },
@@ -104,6 +120,38 @@ export class DetalleEstadisticasComponent implements OnInit {
     this.report.emit({ period: this.period, date: this.anchorIso(), label: this.rangeLabel });
   }
 
+  get filteredDays(): EmployeeDay[] {
+    return this.statusFilter ? this.visibleDays.filter((d) => d.status === this.statusFilter) : this.visibleDays;
+  }
+
+  get pagedDays(): EmployeeDay[] {
+    return this.filteredDays.slice((this.dayPage - 1) * this.dayPerPage, this.dayPage * this.dayPerPage);
+  }
+
+  get dayLastPage(): number {
+    return Math.max(1, Math.ceil(this.filteredDays.length / this.dayPerPage));
+  }
+
+  setStatusFilter(value: string): void {
+    this.statusFilter = value;
+    this.dayPage = 1;
+  }
+
+  /** Hoy sin entrada y ya pasó su hora: el calendario lo pinta como retardo, la tarjeta también lo cuenta. */
+  get overdueCount(): number {
+    return this.stats?.days.filter((d) => d.overdue).length ?? 0;
+  }
+
+  /** Días a tiempo cuya checada capturó RH (en el calendario van en cian). */
+  get manualOnTimeCount(): number {
+    return this.stats?.days.filter((d) => d.status === 'on_time' && this.isManual(d)).length ?? 0;
+  }
+
+  /** Alguna checada del día la capturó RH a mano. */
+  isManual(day: EmployeeDay): boolean {
+    return day.records?.some((r) => r.channel === 'manual') ?? false;
+  }
+
   /** Días sin jornada (descanso, por venir, festivo) se ven atenuados. */
   isQuiet(day: EmployeeDay): boolean {
     return day.status === 'rest' || day.status === 'pending' || day.status === 'holiday';
@@ -124,7 +172,7 @@ export class DetalleEstadisticasComponent implements OnInit {
     const format = (date: Date, options: Intl.DateTimeFormatOptions) => date.toLocaleDateString('es-MX', options);
     return {
       week: `${format(from, { day: 'numeric', month: 'short' })} – ${format(to, { day: 'numeric', month: 'short', year: 'numeric' })}`,
-      month: format(from, { month: 'long', year: 'numeric' }),
+      month: ((m) => m.charAt(0).toUpperCase() + m.slice(1))(format(from, { month: 'long', year: 'numeric' })),
       year: String(from.getFullYear()),
     }[stats.period.type];
   }

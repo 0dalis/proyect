@@ -12,11 +12,11 @@ use Illuminate\Validation\Rule;
 class announcementController extends Controller{
     use functions;
 
-    public function index(){
+    public function index(Request $request){
         return response()->json(Announcement::query()->withCount([
             'recipients',
             'recipients as read_count' => fn ($query) => $query->whereNotNull('announcement_employee.read_at'),
-        ])->latest()->paginate(25));
+        ])->latest()->paginate(min(100, max(1, $request->integer('per_page', 25)))));
     }
 
     public function store(Request $request){

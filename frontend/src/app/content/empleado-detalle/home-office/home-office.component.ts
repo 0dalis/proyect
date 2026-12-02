@@ -7,6 +7,7 @@ import { EmpleadoService } from '../../../services/empleado.service';
 import { ToastService } from '../../../services/toast.service';
 import { errorMessage } from '../../../utils/error-message';
 import { WEEKDAYS } from '../../../utils/labels';
+import { HelpTipComponent } from '../../shippets/help-tip/help-tip.component';
 
 /**
  * Periodos de home office por días de la semana: esos días no se valida la geocerca.
@@ -15,7 +16,7 @@ import { WEEKDAYS } from '../../../utils/labels';
 @Component({
   selector: 'app-detalle-home-office',
   standalone: true,
-  imports: [NgIf, NgFor, DatePipe, FormsModule, ReactiveFormsModule],
+  imports: [NgIf, NgFor, DatePipe, FormsModule, ReactiveFormsModule, HelpTipComponent],
   templateUrl: './home-office.component.html',
 })
 export class DetalleHomeOfficeComponent implements OnChanges {
@@ -27,6 +28,18 @@ export class DetalleHomeOfficeComponent implements OnChanges {
   remoteForm: FormGroup;
   /** Días marcados; sin ninguno = todos los días del rango. */
   days = new Set<number>();
+  /** El formulario de periodo va plegado para no saturar la tarjeta */
+  isFormOpen = false;
+
+  get selectedDays(): number[] {
+    return [...this.days];
+  }
+
+  cancelForm(): void {
+    this.isFormOpen = false;
+    this.remoteForm.reset({ starts_on: '', ends_on: '' });
+    this.days = new Set();
+  }
 
   constructor(
     private fb: FormBuilder,
@@ -93,8 +106,7 @@ export class DetalleHomeOfficeComponent implements OnChanges {
             title: 'Home office agregado',
             icon: 'house-door-fill',
           });
-          this.remoteForm.reset({ starts_on: '', ends_on: '' });
-          this.days = new Set();
+          this.cancelForm();
           this.updated.emit();
         },
         error: (e) => {

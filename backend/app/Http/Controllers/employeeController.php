@@ -39,15 +39,17 @@ class employeeController extends Controller{
             ->orderBy('first_name')
             ->paginate($request->integer('per_page', 25));
 
-        $userIds = User::query()->where('company_id', $request->user()->company_id)
+        $users = User::query()->where('company_id', $request->user()->company_id)
             ->whereIn('employee_id', $employees->pluck('id'))
-            ->pluck('id', 'employee_id');
+            ->get()
+            ->keyBy('employee_id');
 
         // Fuera del límite del plan: se listan, pero bloqueados
         $locked = $this->planSeatsLockedEmployeeIds($request->user()->company);
 
         $employees->getCollection()->each(fn (Employee $employee) => $employee
-            ->setAttribute('user_id', $userIds[$employee->id] ?? null)
+            ->setAttribute('user_id', $users->get($employee->id)?->id)
+            ->setAttribute('app_status', User::appStatusOf($users->get($employee->id)))
             ->setAttribute('locked_by_plan', in_array($employee->id, $locked, true))
             ->setAttribute('needs_setup', $employee->needsSetup()));
 
@@ -152,10 +154,22 @@ class employeeController extends Controller{
             $data['terminated_on'] = now()->toDateString();
         }
 
+        $wasActive = $employee->status === EmployeeStatus::Active;
         $employee->fill($data);
 
         if ($employee->status === EmployeeStatus::Active && $employee->needsSetup()) {
             throw ValidationException::withMessages(['status' => 'Completa oficina, turno, área y tipo antes de activarlo.']);
+        }
+
+        // Activar o reactivar ocupa un lugar del plan: sin revisarlo, el reactivado
+        // (id más antiguo) le quitaría su lugar a otro activo (planSeatsLockedEmployeeIds)
+        if ($employee->status === EmployeeStatus::Active && ! $wasActive) {
+            $company = app(TenantManager::class)->currentOrFail();
+            if (Employee::query()->where('status', EmployeeStatus::Active)->count() >= $company->employeeLimit()) {
+                throw ValidationException::withMessages(['status' => $company->limitReachedMessage('employees')]);
+            }
+            // Si vuelve de una baja, sus días desde entonces cuentan otra vez
+            $employee->terminated_on = null;
         }
 
         if (isset($data['pin'])) {
@@ -363,6 +377,7 @@ class employeeController extends Controller{
             'app_access' => $user->app_access,
             'web_access' => $user->web_access,
             'must_change_password' => $user->must_change_password,
+            'app_status' => User::appStatusOf($user),
             'blocked_at' => $user->blocked_at,
             'last_login_at' => $user->last_login_at,
         ] : null;

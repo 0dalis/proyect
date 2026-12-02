@@ -1,6 +1,14 @@
 <section class="card">
-  <div class="mb-4 flex flex-wrap items-center gap-2">
-    <h2 class="flex-1 text-lg">Asistencia</h2>
+  <div class="mb-3 flex flex-wrap items-center gap-2">
+    <div class="flex flex-1 items-center gap-1">
+      <button type="button" class="btn btn-ghost px-2 py-1 text-xs" aria-label="Periodo anterior" (click)="move(-1)">
+        <i class="bi bi-chevron-left"></i>
+      </button>
+      <span class="min-w-40 text-center text-sm font-semibold">{{ rangeLabel }}</span>
+      <button type="button" class="btn btn-ghost px-2 py-1 text-xs" aria-label="Periodo siguiente" (click)="move(1)">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
     <div class="flex gap-1 rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800">
       <button
         *ngFor="let option of periodOptions"
@@ -13,86 +21,141 @@
         {{ option.label }}
       </button>
     </div>
-    <button type="button" class="btn px-2.5 py-1 text-xs" (click)="downloadReport()">
+    <!-- El PDF lleva la foto del calendario: solo en la vista que lo muestra -->
+    <button *ngIf="view === 'resumen'" type="button" class="btn px-2.5 py-1 text-xs" (click)="downloadReport()">
       <i class="bi bi-file-earmark-pdf"></i> Reporte PDF
     </button>
   </div>
 
-  <div class="mb-4 flex items-center gap-2">
-    <button type="button" class="btn btn-ghost px-2 py-1 text-xs" aria-label="Periodo anterior" (click)="move(-1)">
-      <i class="bi bi-chevron-left"></i>
-    </button>
-    <span class="min-w-40 text-center text-sm font-semibold capitalize">{{ rangeLabel }}</span>
-    <button type="button" class="btn btn-ghost px-2 py-1 text-xs" aria-label="Periodo siguiente" (click)="move(1)">
-      <i class="bi bi-chevron-right"></i>
-    </button>
+  <!-- Mismo alto que los indicadores para que el calendario no brinque al cargar -->
+  <div *ngIf="loading" class="grid grid-cols-2 gap-2 md:grid-cols-4" aria-busy="true" aria-label="Cargando asistencia">
+    <div *ngFor="let i of [1, 2, 3, 4]" class="h-[54px] animate-pulse rounded-xl bg-neutral-100 dark:bg-neutral-800"></div>
   </div>
 
-  <ng-container *ngIf="loading">
-    <app-skeleton type="cards" [cards]="4"></app-skeleton>
-    <div class="mt-4"><app-skeleton type="chart"></app-skeleton></div>
-  </ng-container>
-
   <ng-container *ngIf="!loading && stats as s">
-    <div class="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-      <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
-        <div class="text-xs text-neutral-500">Días trabajados</div>
-        <div class="text-2xl font-bold">
-          {{ s.metrics.worked_days }}<span class="text-sm font-medium text-neutral-500"> / {{ s.metrics.scheduled_days }}</span>
+    <!-- Resumen: indicadores (y la gráfica en el año, donde sí muestra tendencia) -->
+    <ng-container *ngIf="view === 'resumen'">
+      <!-- Indicadores compactos: no le quitan protagonismo al calendario -->
+      <div class="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div class="flex items-center gap-3 rounded-xl border border-neutral-200 px-3 py-2 dark:border-neutral-800">
+          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400">
+            <i class="bi bi-calendar-check" aria-hidden="true"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="text-lg leading-tight font-semibold tabular-nums">
+              {{ s.metrics.worked_days }}<span class="text-xs font-medium text-neutral-500">/{{ s.metrics.scheduled_days }}</span>
+            </div>
+            <div class="truncate text-xs text-neutral-500">Días trabajados</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 rounded-xl border border-neutral-200 px-3 py-2 dark:border-neutral-800">
+          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400">
+            <i class="bi bi-check-circle" aria-hidden="true"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="text-lg leading-tight font-semibold tabular-nums">{{ s.metrics.on_time }}</div>
+            <div class="truncate text-xs text-neutral-500">
+              A tiempo<ng-container *ngIf="manualOnTimeCount"> · {{ manualOnTimeCount }} manual</ng-container>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex items-center gap-3 rounded-xl border border-neutral-200 px-3 py-2 dark:border-neutral-800"
+          [title]="s.metrics.unjustified_lates + ' sin justificar · ' + s.metrics.minutes_late + ' min'"
+        >
+          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400">
+            <i class="bi bi-alarm" aria-hidden="true"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="text-lg leading-tight font-semibold tabular-nums">{{ s.metrics.lates + overdueCount }}</div>
+            <div class="truncate text-xs text-neutral-500">
+              Retardos<ng-container *ngIf="overdueCount"> · {{ overdueCount }} hoy sin entrada</ng-container
+              ><ng-container *ngIf="!overdueCount && s.metrics.unjustified_lates"> · {{ s.metrics.unjustified_lates }} sin just.</ng-container>
+            </div>
+          </div>
+        </div>
+        <div
+          class="flex items-center gap-3 rounded-xl border border-neutral-200 px-3 py-2 dark:border-neutral-800"
+          [title]="s.metrics.unjustified_absences + ' sin justificar'"
+        >
+          <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400">
+            <i class="bi bi-x-circle" aria-hidden="true"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="text-lg leading-tight font-semibold tabular-nums">{{ s.metrics.absences }}</div>
+            <div class="truncate text-xs text-neutral-500">
+              Faltas<ng-container *ngIf="s.metrics.unjustified_absences"> · {{ s.metrics.unjustified_absences }} sin just.</ng-container>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
-        <div class="text-xs text-neutral-500">A tiempo</div>
-        <div class="text-2xl font-bold">{{ s.metrics.on_time }}</div>
-      </div>
-      <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
-        <div class="text-xs text-neutral-500">Retardos</div>
-        <div class="text-2xl font-bold">{{ s.metrics.lates }}</div>
-        <div class="text-xs text-neutral-500">
-          {{ s.metrics.unjustified_lates }} sin justificar · {{ s.metrics.minutes_late }} min
-        </div>
-      </div>
-      <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
-        <div class="text-xs text-neutral-500">Faltas</div>
-        <div class="text-2xl font-bold">{{ s.metrics.absences }}</div>
-        <div class="text-xs text-neutral-500">{{ s.metrics.unjustified_absences }} sin justificar</div>
-      </div>
-    </div>
 
-    <app-status-chart [data]="chartPoints" [description]="'Asistencia de ' + firstName + ' en ' + rangeLabel"></app-status-chart>
+      <div *ngIf="period === 'year'" class="mt-5">
+        <app-status-chart [data]="chartPoints" [description]="'Asistencia de ' + firstName + ' en ' + rangeLabel"></app-status-chart>
+      </div>
+    </ng-container>
 
-    <div
-      *ngIf="period !== 'year'"
-      class="mt-5 max-h-96 overflow-y-auto rounded-xl border border-neutral-200 dark:border-neutral-800"
-    >
-      <table>
-        <thead class="sticky top-0 bg-white dark:bg-neutral-900">
-          <tr>
-            <th>Día</th>
-            <th>Entrada</th>
-            <th>Salida</th>
-            <th>Extra</th>
-            <th>Estado</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let day of visibleDays" [class.opacity-50]="isQuiet(day)">
-            <td class="text-sm capitalize">{{ day.date | date: 'EEE d MMM' }}</td>
-            <td class="tabular-nums">{{ day.check_in ?? '—' }}</td>
-            <td class="tabular-nums">{{ day.check_out ?? '—' }}</td>
-            <td class="text-sm tabular-nums">
-              <span *ngIf="day.overtime_minutes" class="text-blue-600">+{{ hours(day.overtime_minutes) }}</span>
-              <ng-container *ngIf="!day.overtime_minutes">—</ng-container>
-            </td>
-            <td>
-              <span *ngIf="isQuiet(day)" class="text-xs text-neutral-500">{{ day.holiday ?? dayLabels[day.status] }}</span>
-              <span *ngIf="!isQuiet(day)" class="badge" [class]="'badge ' + day.status">{{ dayLabels[day.status] }}</span>
-              <span *ngIf="day.minutes_late" class="text-xs text-neutral-500"> {{ day.minutes_late }} min</span>
-              <span *ngIf="day.justified" class="badge ml-1">Justificado</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <!-- Días: tabla con filtro y páginas -->
+    <ng-container *ngIf="view === 'dias'">
+      <div class="mb-2 flex items-center justify-end gap-2">
+        <label for="day-filter" class="text-xs text-neutral-500">Mostrar</label>
+        <select
+          id="day-filter"
+          class="w-auto py-1 text-xs"
+          [value]="statusFilter"
+          (change)="setStatusFilter($any($event.target).value)"
+        >
+          <option *ngFor="let f of dayFilters" [value]="f.value" [selected]="f.value === statusFilter">{{ f.label }}</option>
+        </select>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
+        <table>
+          <thead class="bg-white dark:bg-neutral-900">
+            <tr>
+              <th>Día</th>
+              <th>Entrada</th>
+              <th>Salida</th>
+              <th>Extra</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="!filteredDays.length">
+              <td colspan="5" class="py-6 text-center text-sm text-neutral-500">Sin días con ese estado en este periodo.</td>
+            </tr>
+            <tr *ngFor="let day of pagedDays" [class.opacity-50]="isQuiet(day) && !day.overdue">
+              <td class="text-sm capitalize">{{ day.date | date: 'EEE d MMM' }}</td>
+              <td class="tabular-nums">{{ day.check_in ?? '—' }}</td>
+              <td class="tabular-nums">{{ day.check_out ?? '—' }}</td>
+              <td class="text-sm tabular-nums">
+                <span *ngIf="day.overtime_minutes" class="text-blue-600">+{{ hours(day.overtime_minutes) }}</span>
+                <ng-container *ngIf="!day.overtime_minutes">—</ng-container>
+              </td>
+              <td>
+                <span *ngIf="day.overdue" class="badge late">Sin entrada</span>
+                <span *ngIf="!day.overdue && isQuiet(day)" class="text-xs text-neutral-500">{{ day.holiday ?? dayLabels[day.status] }}</span>
+                <span *ngIf="!day.overdue && !isQuiet(day)" class="badge" [class]="'badge ' + day.status">{{
+                  day.excused_type === 'justification' ? 'Justificada' : dayLabels[day.status]
+                }}</span>
+                <span *ngIf="day.minutes_late" class="text-xs text-neutral-500"> {{ day.minutes_late }} min</span>
+                <span *ngIf="day.justified" class="badge ml-1">Justificado</span>
+                <span *ngIf="isManual(day)" class="badge ml-1" title="Checada capturada por RH, no por el empleado">
+                  <i class="bi bi-pencil" aria-hidden="true"></i> Manual
+                </span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <app-paginator
+        class="mt-3 block"
+        [page]="dayPage"
+        [lastPage]="dayLastPage"
+        [total]="filteredDays.length"
+        [perPage]="dayPerPage"
+        (pageChange)="dayPage = $event"
+        (perPageChange)="dayPerPage = $event; dayPage = 1"
+      ></app-paginator>
+    </ng-container>
   </ng-container>
 </section>

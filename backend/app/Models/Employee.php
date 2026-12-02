@@ -59,11 +59,11 @@ class Employee extends Model{
         'status' => EmployeeStatus::class,
         'employment_type' => EmploymentType::class,
         'work_mode' => WorkMode::class,
-        'hired_on' => 'date',
-        'contract_ends_on' => 'date',
-        'terminated_on' => 'date',
+        'hired_on' => 'date:Y-m-d',
+        'contract_ends_on' => 'date:Y-m-d',
+        'terminated_on' => 'date:Y-m-d',
         'badge_issued_at' => 'datetime',
-        'badge_expires_on' => 'date',
+        'badge_expires_on' => 'date:Y-m-d',
         'salary' => 'decimal:2',
     ];
 

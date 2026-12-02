@@ -11,6 +11,8 @@ import { CHART_COLORS } from '../shippets/chart/chart.component';
 export const TEAM_STATE_META: Record<TeamState, { color: string; icon: string }> = {
   on_time: { color: CHART_COLORS.good, icon: 'check-lg' },
   late: { color: CHART_COLORS.warning, icon: 'clock' },
+  // Ya pasó su tolerancia y aún no llega: retardo en curso (se vuelve falta en su límite)
+  overdue: { color: 'var(--color-amber-300)', icon: 'hourglass-bottom' },
   missing: { color: CHART_COLORS.critical, icon: 'x-lg' },
   vacation: { color: CHART_COLORS.info, icon: 'airplane' },
   leave: { color: CHART_COLORS.excused, icon: 'file-earmark-check' },
@@ -24,6 +26,7 @@ export const TEAM_STATE_META: Record<TeamState, { color: string; icon: string }>
 export const TEAM_STATE_ORDER: TeamState[] = [
   'on_time',
   'late',
+  'overdue',
   'missing',
   'vacation',
   'leave',

@@ -29,6 +29,12 @@
         <th>Oficina</th>
         <th>Última conexión</th>
         <th>Estado</th>
+        <th>
+          Tema
+          <app-help-tip
+            text="Cómo se ve la pantalla del kiosko web: claro, oscuro o como lo tenga configurado esa tablet. La tablet lo aplica en menos de 5 minutos. El modo kiosko de la app móvil no cambia."
+          ></app-help-tip>
+        </th>
         <th></th>
       </tr>
     </thead>
@@ -41,16 +47,40 @@
           <span class="badge" [class.active]="kiosk.is_active">{{ kiosk.is_active ? 'Activo' : 'Desactivado' }}</span>
         </td>
         <td>
+          <div class="inline-flex gap-0.5 rounded-xl bg-neutral-100 p-0.5 dark:bg-neutral-800" role="radiogroup" [attr.aria-label]="'Tema de ' + kiosk.name">
+            <button
+              *ngFor="let t of themes"
+              type="button"
+              role="radio"
+              class="grid size-8 cursor-pointer place-items-center rounded-lg text-sm transition-colors"
+              [ngClass]="
+                kiosk.theme === t.value
+                  ? 'bg-white text-blue-600 shadow-sm dark:bg-neutral-900 dark:text-blue-400'
+                  : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'
+              "
+              [attr.aria-checked]="kiosk.theme === t.value"
+              [title]="t.label"
+              [attr.aria-label]="t.label"
+              (click)="setTheme(kiosk, t.value)"
+            >
+              <i [class]="'bi bi-' + t.icon" aria-hidden="true"></i>
+            </button>
+          </div>
+        </td>
+        <td>
           <div class="flex flex-wrap items-center justify-end gap-2">
             <button class="btn px-2.5 py-1 text-xs" type="button" (click)="regenerateToken(kiosk)">Nuevo código</button>
             <button class="btn px-2.5 py-1 text-xs" type="button" (click)="toggleActive(kiosk)">
               {{ kiosk.is_active ? 'Desactivar' : 'Activar' }}
             </button>
+            <button class="btn btn-danger px-2.5 py-1 text-xs" type="button" [attr.aria-label]="'Eliminar ' + kiosk.name" (click)="removeKiosk(kiosk)">
+              <i class="bi bi-trash" aria-hidden="true"></i> Eliminar
+            </button>
           </div>
         </td>
       </tr>
       <tr *ngIf="!kiosks.length">
-        <td colspan="5" class="py-6 text-center text-neutral-500">Aún no tienes kioskos.</td>
+        <td colspan="6" class="py-6 text-center text-neutral-500">Aún no tienes kioskos.</td>
       </tr>
     </tbody>
   </table>

@@ -1,16 +1,20 @@
+/** Tema de la pantalla del kiosko web (lo elige el panel). */
+export type KioskTheme = 'light' | 'dark' | 'system';
+
 export interface Kiosk {
   id: number;
   name: string;
   office_id: number;
   is_active: boolean;
+  theme: KioskTheme;
   last_seen_at: string | null;
   office?: { id: number; name: string };
   token?: string;
 }
 
 export interface KioskInfo {
-  kiosk: { id: number; name: string };
-  office: { id: number; name: string; timezone: string };
+  kiosk: { id: number; name: string; theme: KioskTheme };
+  office: { id: number; name: string; timezone: string; latitude: number | null; longitude: number | null };
   company: { id: number; name: string };
 }
 
@@ -23,7 +27,8 @@ export interface PunchResult {
   local_time: string;
   timezone: string;
   duplicate: boolean;
-  employee: { name: string; employee_code: string };
+  /** photo: data URI de su foto (null si no tiene o pesa mucho: se muestran iniciales). */
+  employee: { name: string; employee_code: string; photo?: string | null };
   /**
    * 202: la empresa está pasando a su base dedicada; la checada se registra
    * al terminar y solo vienen employee, deferred y message.

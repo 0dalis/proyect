@@ -1,12 +1,101 @@
 <app-page-header
   heading="Eventos"
   description="Capacitaciones, juntas y celebraciones. Los invitados los ven en la app y confirman si asisten."
-></app-page-header>
+>
+  <button type="button" class="btn btn-primary" (click)="isFormOpen = true">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo evento
+  </button>
+</app-page-header>
 
-<div class="grid gap-4 sm:grid-cols-2">
-  <form class="card grid content-start gap-4" [formGroup]="form" (ngSubmit)="save()">
-    <h3>Nuevo evento</h3>
+<section *ngIf="loading" class="card"><app-skeleton type="lines" [rows]="8"></app-skeleton></section>
 
+<ng-container *ngIf="!loading">
+  <!-- Próximos / Pasados -->
+  <div *ngIf="events.length" class="mb-4 inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800" role="tablist" aria-label="Eventos">
+    <button
+      *ngFor="let t of tabs; trackBy: trackByKey"
+      type="button"
+      role="tab"
+      class="cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium text-neutral-600 dark:text-neutral-300"
+      [ngClass]="tab === t.key ? 'bg-white !text-neutral-900 shadow-xs dark:bg-neutral-900 dark:!text-neutral-100' : ''"
+      [attr.aria-selected]="tab === t.key"
+      (click)="setTab(t.key)"
+    >
+      {{ t.label }} <span class="ml-1 text-xs text-neutral-500 tabular-nums">{{ t.count }}</span>
+    </button>
+  </div>
+
+  <div *ngIf="visibleEvents.length" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <button
+      *ngFor="let item of visibleEvents"
+      type="button"
+      class="card flex cursor-pointer flex-col gap-3 text-left transition hover:border-blue-300 hover:shadow-md dark:hover:border-blue-800"
+      [class.opacity-75]="tab === 'past'"
+      (click)="open(item)"
+    >
+      <div class="flex gap-3">
+        <!-- Fecha -->
+        <div class="grid w-14 shrink-0 place-items-center rounded-xl bg-blue-50 py-2 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+          <span class="text-[11px] font-semibold uppercase">{{ item.starts_at | date: "MMM" }}</span>
+          <span class="text-2xl leading-none font-bold">{{ item.starts_at | date: "d" }}</span>
+          <span class="text-[11px] capitalize">{{ item.starts_at | date: "EEE" }}</span>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 class="line-clamp-2 text-base">{{ item.title }}</h3>
+          <p class="mt-1 text-xs text-neutral-500">
+            <i class="bi bi-clock" aria-hidden="true"></i> {{ item.starts_at | date: "HH:mm"
+            }}<ng-container *ngIf="item.ends_at"> – {{ item.ends_at | date: sameDay(item) ? "HH:mm" : "d MMM, HH:mm" }}</ng-container>
+          </p>
+          <p *ngIf="item.location" class="truncate text-xs text-neutral-500"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ item.location }}</p>
+        </div>
+        <img *ngIf="item.image_url" [src]="item.image_url" alt="" class="size-14 shrink-0 rounded-xl object-cover" />
+      </div>
+
+      <!-- Respuestas -->
+      <div class="mt-auto">
+        <div class="flex h-2 gap-0.5 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800" role="img" [attr.aria-label]="rsvpLabel(item)">
+          <span class="bg-green-500" [style.width.%]="pct(item.going_count, item)"></span>
+          <span class="bg-red-500" [style.width.%]="pct(item.not_going_count, item)"></span>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-600 dark:text-neutral-400">
+          <span><span class="mr-1 inline-block size-2 rounded-full bg-green-500"></span>{{ item.going_count }} asistirán</span>
+          <span><span class="mr-1 inline-block size-2 rounded-full bg-red-500"></span>{{ item.not_going_count }} no pueden</span>
+          <span><span class="mr-1 inline-block size-2 rounded-full bg-neutral-300 dark:bg-neutral-600"></span>{{ pending(item) }} sin responder</span>
+        </div>
+      </div>
+    </button>
+  </div>
+  <app-paginator
+    *ngIf="tabEvents.length"
+    class="card mt-4 block !py-3"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="tabEvents.length"
+    [perPage]="perPage"
+    (pageChange)="page = $event"
+    (perPageChange)="perPage = $event; page = 1"
+  ></app-paginator>
+
+  <p *ngIf="events.length && !tabEvents.length" class="card py-8 text-center text-sm text-neutral-500">
+    {{ tab === 'upcoming' ? 'No hay eventos próximos.' : 'Todavía no hay eventos pasados.' }}
+  </p>
+
+  <!-- Vacío -->
+  <section *ngIf="!events.length" class="card grid place-items-center gap-2 py-12 text-center">
+    <span class="grid size-14 place-items-center rounded-2xl bg-blue-50 text-2xl text-blue-600 dark:bg-blue-950 dark:text-blue-400" aria-hidden="true">
+      <i class="bi bi-calendar-event"></i>
+    </span>
+    <h3 class="text-base">Crea tu primer evento</h3>
+    <p class="max-w-md text-sm text-neutral-500">
+      Una capacitación, una junta o la posada. Tus invitados lo ven en la app, confirman si asisten y aquí ves quién va.
+    </p>
+    <button type="button" class="btn btn-primary mt-2" (click)="isFormOpen = true"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo evento</button>
+  </section>
+</ng-container>
+
+<!-- Nuevo evento -->
+<app-modal *ngIf="isFormOpen" heading="Nuevo evento" size="lg" (closed)="isFormOpen = false">
+  <form class="grid gap-4" [formGroup]="form" (ngSubmit)="save()">
     <div>
       <label class="label" for="ev-title">Título</label>
       <input id="ev-title" class="field" formControlName="title" placeholder="Ej. Capacitación: trabajo en equipo" [class.invalid]="isFieldInvalid('title')" />
@@ -20,111 +109,93 @@
         <p *ngIf="isFieldInvalid('starts_at')" class="mt-1 text-xs text-red-600">Elige la fecha y hora.</p>
       </div>
       <div>
-        <label class="label" for="ev-end">Termina (opcional)</label>
+        <label class="label flex items-center gap-1" for="ev-end">
+          Termina (opcional)
+          <app-help-tip text="Para que los invitados sepan cuánto dura. Si lo dejas vacío solo se muestra la hora de inicio."></app-help-tip>
+        </label>
         <input id="ev-end" type="datetime-local" class="field" formControlName="ends_at" />
       </div>
     </div>
 
     <div>
       <label class="label" for="ev-location">Lugar (opcional)</label>
-      <input id="ev-location" class="field" formControlName="location" placeholder="Ej. Auditorio principal" />
+      <input id="ev-location" class="field" formControlName="location" placeholder="Ej. Auditorio principal o enlace de Zoom" />
     </div>
 
     <div>
       <label class="label" for="ev-description">Descripción (opcional)</label>
-      <textarea id="ev-description" rows="3" class="field" formControlName="description"></textarea>
+      <textarea id="ev-description" rows="3" class="field" formControlName="description" placeholder="Qué llevar, de qué trata…"></textarea>
     </div>
 
-    <div>
-      <label class="label" for="ev-image">Imagen (opcional)</label>
-      <input id="ev-image" type="file" accept="image/*" class="field" (change)="onImage($event)" />
-    </div>
-
-    <div>
-      <label class="label" for="ev-audience">¿A quién invitas?</label>
-      <select id="ev-audience" class="field" formControlName="audience_type">
-        <option value="all">Toda la empresa</option>
-        <option value="areas">Áreas</option>
-        <option value="offices">Oficinas</option>
-        <option value="roles">Roles</option>
-        <option value="employees">Personas específicas</option>
-      </select>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div>
+        <label class="label flex items-center gap-1" for="ev-audience">
+          ¿A quién invitas?
+          <app-help-tip text="Cada invitado lo ve en la app y responde si asiste o no (con motivo). Las respuestas se ven aquí."></app-help-tip>
+        </label>
+        <select id="ev-audience" class="field" formControlName="audience_type">
+          <option value="all">Toda la empresa</option>
+          <option value="areas">Áreas</option>
+          <option value="offices">Oficinas</option>
+          <option value="roles">Roles</option>
+          <option value="employees">Personas específicas</option>
+        </select>
+      </div>
+      <div>
+        <label class="label flex items-center gap-1" for="ev-image">
+          Imagen (opcional)
+          <app-help-tip text="Portada del evento en la app. JPG o PNG."></app-help-tip>
+        </label>
+        <input id="ev-image" type="file" accept="image/*" class="field" (change)="onImage($event)" />
+      </div>
     </div>
 
     <div *ngIf="audience !== 'all'">
       <label class="label" for="ev-ids">Elige</label>
-      <select id="ev-ids" multiple size="6" class="field" formControlName="audience_ids" [ngSwitch]="audience">
-        <ng-container *ngSwitchCase="'areas'">
-          <option *ngFor="let a of areas" [ngValue]="a.id">{{ a.name }}</option>
-        </ng-container>
-        <ng-container *ngSwitchCase="'offices'">
-          <option *ngFor="let o of offices" [ngValue]="o.id">{{ o.name }}</option>
-        </ng-container>
-        <ng-container *ngSwitchCase="'roles'">
-          <option *ngFor="let r of roles" [ngValue]="r.value">{{ r.label }}</option>
-        </ng-container>
-        <ng-container *ngSwitchCase="'employees'">
-          <option *ngFor="let e of employees" [ngValue]="e.id">{{ e.first_name }} {{ e.last_name }}</option>
-        </ng-container>
-      </select>
-      <p class="mt-1 text-xs text-neutral-500">Ctrl + clic para elegir varios.</p>
+      <app-search-select inputId="ev-ids" formControlName="audience_ids" placeholder="Elige a quién" [multiple]="true" [options]="audienceOptions"></app-search-select>
     </div>
 
-    <div>
-      <button class="btn btn-primary" type="submit" [disabled]="sending">
-        <i class="bi bi-calendar-plus" aria-hidden="true"></i> Crear evento
-      </button>
-    </div>
+    <p class="text-xs text-neutral-500">
+      <i class="bi bi-info-circle" aria-hidden="true"></i> Los invitados no se pueden cambiar después de crear el evento. Si te equivocas, elimínalo y créalo de nuevo.
+    </p>
   </form>
 
-  <section *ngIf="loading" class="card"><app-skeleton type="lines" [rows]="8"></app-skeleton></section>
-
-  <section *ngIf="!loading" class="card">
-    <h3 class="mb-2">Eventos</h3>
-    <button
-      *ngFor="let item of events"
-      type="button"
-      class="block w-full border-b border-neutral-200 py-3 text-left last:border-0 hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-800/50"
-      (click)="open(item)"
-    >
-      <div class="flex flex-wrap items-center gap-3">
-        <strong>{{ item.title }}</strong>
-        <span class="flex-1"></span>
-        <span class="text-sm text-neutral-500">{{ item.starts_at | date: 'EEE d MMM, HH:mm' }}</span>
-      </div>
-      <div *ngIf="item.location" class="text-sm text-neutral-500"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ item.location }}</div>
-      <div class="mt-1 flex flex-wrap gap-2 text-xs">
-        <span class="badge border-green-200 bg-green-50 text-green-700 dark:border-green-900 dark:bg-green-950 dark:text-green-400">
-          {{ item.going_count }} asistirán
-        </span>
-        <span class="badge">{{ item.not_going_count }} no pueden</span>
-        <span class="badge">{{ item.invitees_count - item.going_count - item.not_going_count }} sin responder</span>
-      </div>
+  <div modal-footer>
+    <button type="button" class="btn" (click)="isFormOpen = false">Cancelar</button>
+    <button type="button" class="btn btn-primary" [disabled]="sending" (click)="save()">
+      <i class="bi bi-calendar-plus" aria-hidden="true"></i> Crear evento
     </button>
-    <p *ngIf="!events.length" class="py-6 text-center text-sm text-neutral-500">Aún no has creado eventos.</p>
-  </section>
-</div>
+  </div>
+</app-modal>
 
+<!-- Detalle -->
 <app-modal *ngIf="detail as d" [heading]="d.title" size="lg" (closed)="detail = null">
-  <p class="text-sm text-neutral-500">
-    {{ d.starts_at | date: 'EEEE d MMMM, HH:mm' }}<ng-container *ngIf="d.location"> · {{ d.location }}</ng-container>
-  </p>
-  <p *ngIf="d.description" class="mt-2 text-sm">{{ d.description }}</p>
+  <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-neutral-600 dark:text-neutral-400">
+    <span><i class="bi bi-calendar-event" aria-hidden="true"></i> {{ d.starts_at | date: "EEEE d 'de' MMMM, HH:mm" }}</span>
+    <span *ngIf="d.location"><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ d.location }}</span>
+  </div>
+  <img *ngIf="d.image_url" [src]="d.image_url" alt="" class="mt-3 max-h-48 w-full rounded-xl object-cover" />
+  <p *ngIf="d.description" class="mt-3 text-sm whitespace-pre-line">{{ d.description }}</p>
 
-  <ul class="mt-4 divide-y divide-neutral-200 dark:divide-neutral-800">
+  <div class="mt-4 grid grid-cols-3 divide-x divide-neutral-100 rounded-xl border border-neutral-100 text-center dark:divide-neutral-800 dark:border-neutral-800">
+    <div class="py-2.5"><div class="text-lg font-bold text-green-600 tabular-nums">{{ d.going_count }}</div><div class="text-xs text-neutral-500">Asistirán</div></div>
+    <div class="py-2.5"><div class="text-lg font-bold text-red-600 tabular-nums">{{ d.not_going_count }}</div><div class="text-xs text-neutral-500">No pueden</div></div>
+    <div class="py-2.5"><div class="text-lg font-bold tabular-nums">{{ pending(d) }}</div><div class="text-xs text-neutral-500">Sin responder</div></div>
+  </div>
+
+  <ul class="mt-3 max-h-72 divide-y divide-neutral-100 overflow-y-auto dark:divide-neutral-800">
     <li *ngFor="let invitee of d.invitees" class="flex items-center gap-3 py-2 text-sm">
+      <i
+        class="bi text-base"
+        [ngClass]="invitee.response === 'going' ? 'bi-check-circle-fill text-green-600' : invitee.response === 'not_going' ? 'bi-x-circle-fill text-red-600' : 'bi-circle text-neutral-300'"
+        aria-hidden="true"
+      ></i>
       <span class="min-w-0 flex-1">
         <span class="font-medium">{{ invitee.name }}</span>
         <span class="text-neutral-500"> · {{ invitee.employee_code }}</span>
         <span *ngIf="invitee.reason" class="block text-xs text-neutral-500">"{{ invitee.reason }}"</span>
       </span>
-      <span
-        class="badge"
-        [class.text-green-700]="invitee.response === 'going'"
-        [class.text-red-700]="invitee.response === 'not_going'"
-      >
-        {{ responseLabel(invitee.response) }}
-      </span>
+      <span class="text-xs text-neutral-500">{{ responseLabel(invitee.response) }}</span>
     </li>
   </ul>
 

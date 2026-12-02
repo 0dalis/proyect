@@ -1,50 +1,109 @@
-<section class="card">
-  <h3 class="mb-3 text-base font-semibold">Usuarios</h3>
+<section class="card !p-0">
+  <!-- Filtros: búsqueda y rol, con cuántos hay en cada uno -->
+  <div class="flex flex-wrap items-center gap-3 border-b border-neutral-100 px-5 py-4 dark:border-neutral-800">
+    <div class="relative w-full sm:w-64">
+      <i class="bi bi-search pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-neutral-400" aria-hidden="true"></i>
+      <input
+        type="search"
+        class="!pl-9"
+        placeholder="Buscar por nombre o correo"
+        aria-label="Buscar usuario"
+        [ngModel]="search"
+        (ngModelChange)="search = $event; applyFilter()"
+      />
+    </div>
+    <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por rol">
+      <button
+        *ngFor="let f of filters; trackBy: trackByValue"
+        type="button"
+        class="rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+        [ngClass]="
+          filter === f.value
+            ? 'border-blue-600 bg-blue-600 text-white'
+            : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800'
+        "
+        [attr.aria-pressed]="filter === f.value"
+        (click)="filter = f.value; applyFilter()"
+      >
+        {{ f.label }} <span class="opacity-70">{{ counts[f.value] }}</span>
+      </button>
+    </div>
+  </div>
 
-  <app-skeleton *ngIf="loading" type="table" [rows]="6" [columns]="5"></app-skeleton>
+  <app-skeleton *ngIf="loading" class="block p-5" type="table" [rows]="5" [columns]="5"></app-skeleton>
 
   <div *ngIf="!loading" class="overflow-x-auto">
     <table>
       <thead>
         <tr>
-          <th>Usuario</th>
-          <th>Rol</th>
-          <th>App</th>
-          <th>Web</th>
+          <th class="pl-5">Usuario</th>
+          <th>
+            Rol
+            <app-help-tip
+              text="Dueño: todo, y es el único que cambia permisos. Administrador: gestiona empleados, sueldos y bonos. Gerente: solo ve a la gente de sus áreas. Empleado: solo su propia información."
+            ></app-help-tip>
+          </th>
+          <th>
+            App
+            <app-help-tip text="Si puede entrar a la app del celular para checar, pedir vacaciones y ver sus avisos."></app-help-tip>
+          </th>
+          <th>
+            Panel web
+            <app-help-tip text="Si puede entrar a este panel. Los empleados solo ven su propia información aunque lo tengan."></app-help-tip>
+          </th>
           <th>Último acceso</th>
-          <th></th>
+          <th class="pr-5"></th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let user of users" [class.opacity-50]="user.blocked_at">
-          <td>
-            <strong>{{ user.name }}</strong>
-            <div class="text-sm text-neutral-500">{{ user.email }}</div>
+        <ng-container *ngFor="let row of paged; trackBy: trackByRow">
+        <tr *ngIf="row.user as user" [class.opacity-60]="user.blocked_at">
+          <td class="pl-5">
+            <div class="flex items-center gap-3">
+              <span
+                class="grid size-9 shrink-0 place-items-center rounded-full text-xs font-semibold"
+                [ngClass]="avatarClass(user)"
+                aria-hidden="true"
+                >{{ initials(user.name) }}</span
+              >
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <strong class="truncate">{{ user.name }}</strong>
+                  <span *ngIf="user.id === auth.user?.id" class="badge !px-1.5 !py-0 text-[10px]">Tú</span>
+                  <span *ngIf="user.blocked_at" class="badge rejected !px-1.5 !py-0 text-[10px]">Bloqueado</span>
+                </div>
+                <div class="truncate text-sm text-neutral-500">{{ user.email }}</div>
+              </div>
+            </div>
           </td>
           <td>
             <select
               *ngIf="canChange(user); else rolFijo"
-              class="field max-w-[170px]"
-              [value]="user.role"
+              class="field max-w-[170px] !py-1.5"
               [attr.aria-label]="'Rol de ' + user.name"
               (change)="changeRole(user, $event)"
             >
-              <option *ngFor="let role of assignable" [value]="role.value">{{ role.label }}</option>
-              <option *ngIf="!isAssignable(user.role)" [value]="user.role" disabled>{{ roleLabel(user.role) }}</option>
+              <!-- [selected] por opción: el [value] del select llega antes que las opciones y mostraba "Empleado" a todos -->
+              <option *ngFor="let role of assignable; trackBy: trackByValue" [value]="role.value" [selected]="role.value === user.role">
+                {{ role.label }}
+              </option>
+              <option *ngIf="!isAssignable(user.role)" [value]="user.role" disabled selected>{{ roleLabel(user.role) }}</option>
             </select>
             <ng-template #rolFijo>
-              <span
-                class="badge"
-                [class]="user.role === 'owner' ? 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400' : ''"
-                >{{ roleLabel(user.role) }}</span
-              >
+              <span class="badge" [ngClass]="roleBadge(user.role)" [title]="lockedReason(user)">
+                <i *ngIf="user.role === 'owner'" class="bi bi-star-fill text-[10px]" aria-hidden="true"></i>
+                {{ roleLabel(user.role) }}
+              </span>
             </ng-template>
           </td>
           <td>
             <input
               type="checkbox"
+              role="switch"
+              class="switch"
               [checked]="user.app_access"
               [disabled]="!canChange(user)"
+              [title]="canChange(user) ? '' : lockedReason(user)"
               [attr.aria-label]="'Acceso a la app de ' + user.name"
               (change)="toggleAccess(user, 'app_access', $event)"
             />
@@ -52,14 +111,25 @@
           <td>
             <input
               type="checkbox"
+              role="switch"
+              class="switch"
               [checked]="user.web_access"
               [disabled]="!canChange(user)"
+              [title]="canChange(user) ? '' : lockedReason(user)"
               [attr.aria-label]="'Acceso web de ' + user.name"
               (change)="toggleAccess(user, 'web_access', $event)"
             />
           </td>
-          <td class="text-sm text-neutral-500">{{ user.last_login_at ? (user.last_login_at | date: 'short') : 'Nunca' }}</td>
-          <td>
+          <td class="text-sm">
+            <span *ngIf="user.last_login_at; else nunca" class="text-neutral-600 dark:text-neutral-400" [title]="user.last_login_at | date: 'medium'">{{
+              user.last_login_at | date: 'd MMM, HH:mm'
+            }}</span>
+            <ng-template #nunca><span class="text-neutral-400">Nunca</span></ng-template>
+            <span *ngIf="neverLoggedIn(user)" class="badge pending ml-1" [title]="appStatusHint">
+              <i class="bi bi-hourglass-split" aria-hidden="true"></i> Aún no entra
+            </span>
+          </td>
+          <td class="pr-5 text-right">
             <button
               *ngIf="canChange(user)"
               class="btn px-2.5 py-1 text-xs"
@@ -67,14 +137,71 @@
               type="button"
               (click)="toggleBlock(user)"
             >
+              <i [class]="'bi ' + (user.blocked_at ? 'bi-unlock' : 'bi-slash-circle')" aria-hidden="true"></i>
               {{ user.blocked_at ? 'Desbloquear' : 'Bloquear' }}
             </button>
+          </td>
+        </tr>
+
+        <!-- Sin cuenta: no entra a la app ni al panel, solo checa en el kiosko con su PIN o credencial -->
+        <tr *ngIf="row.kiosk as employee">
+          <td class="pl-5">
+            <div class="flex items-center gap-3">
+              <span
+                class="grid size-9 shrink-0 place-items-center rounded-full border border-dashed border-neutral-300 text-xs font-semibold text-neutral-500 dark:border-neutral-700"
+                aria-hidden="true"
+                >{{ initials(employee.first_name + ' ' + employee.last_name) }}</span
+              >
+              <div class="min-w-0">
+                <strong class="truncate">{{ employee.first_name }} {{ employee.last_name }}</strong>
+                <div class="truncate text-sm text-neutral-500">{{ employee.position || employee.employee_code }}</div>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge" title="No tiene cuenta: no entra a la app ni al panel">
+              <i class="bi bi-display" aria-hidden="true"></i> Solo kiosko
+            </span>
+          </td>
+          <td colspan="2" class="text-sm text-neutral-500">Checa en el kiosko con su PIN o credencial</td>
+          <td class="text-sm text-neutral-400">—</td>
+          <td class="pr-5 text-right">
+            <a
+              class="btn px-2.5 py-1 text-xs"
+              [routerLink]="['/panel/empleados', employee.public_id]"
+              title="Se activa en su ficha › App: le llega por correo el código de empresa y una contraseña temporal"
+            >
+              <i class="bi bi-phone" aria-hidden="true"></i> Dar acceso a la app
+            </a>
+          </td>
+        </tr>
+        </ng-container>
+        <tr *ngIf="!filtered.length">
+          <td colspan="6" class="py-10 text-center text-neutral-500">
+            {{ users.length ? 'Nadie coincide con la búsqueda.' : 'Todavía no hay usuarios.' }}
           </td>
         </tr>
       </tbody>
     </table>
   </div>
-  <p class="mt-3 text-sm text-neutral-500">
-    Para dar acceso a un empleado, ábrelo en Empleados › Editar › Acceso a la app. Bloquear no borra su historial.
+
+  <app-paginator
+    *ngIf="!loading"
+    class="block border-t border-neutral-100 px-5 py-3 empty:hidden dark:border-neutral-800"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="filtered.length"
+    [perPage]="perPage"
+    (pageChange)="page = $event; paginate()"
+    (perPageChange)="perPage = $event; page = 1; paginate()"
+  ></app-paginator>
+
+  <p class="flex items-start gap-2 border-t border-neutral-100 px-5 py-3 text-sm text-neutral-500 dark:border-neutral-800">
+    <i class="bi bi-info-circle mt-0.5" aria-hidden="true"></i>
+    <span>
+      Aquí están todos tus empleados activos. Quien tiene cuenta entra a la app o al panel; la cuenta se crea al darle acceso a la app
+      desde su ficha, y queda en "Aún no entra" hasta su primer inicio de sesión. Quien no tiene cuenta solo checa en el kiosko con su
+      PIN o credencial. Bloquear cierra sus sesiones y revoca su celular, pero no borra su historial.
+    </span>
   </p>
 </section>

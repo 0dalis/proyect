@@ -52,11 +52,7 @@ class MobileModulesTest extends TestCase
         $this->user = $this->createUserFor($this->company, $this->employee);
 
         $this->privateKey = openssl_pkey_get_private(file_get_contents(base_path('tests/Fixtures/device-a.pem')));
-        $this->as($this->user, 'app')->postJson('/api/devices', [
-            'device_identifier' => 'pixel-8',
-            'platform' => 'android',
-            'public_key' => openssl_pkey_get_details($this->privateKey)['key'],
-        ])->assertCreated();
+        $this->registerDevice($this->user, $this->privateKey);
     }
 
     /** Lunes 28/09/2026 a la hora indicada, hora de CDMX. */

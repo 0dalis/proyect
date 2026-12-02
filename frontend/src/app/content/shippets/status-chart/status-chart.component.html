@@ -17,7 +17,7 @@
 
 <app-chart
   *ngIf="!showTable"
-  type="line"
+  [type]="type"
   [labels]="labels"
   [series]="series"
   [height]="height"

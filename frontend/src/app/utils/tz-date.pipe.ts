@@ -1,12 +1,13 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
-export type TzDateFormat = 'time' | 'date' | 'datetime' | 'short';
+export type TzDateFormat = 'time' | 'date' | 'datetime' | 'short' | 'long';
 
 const OPTIONS: Record<TzDateFormat, Intl.DateTimeFormatOptions> = {
   time: { hour: '2-digit', minute: '2-digit', hour12: false },
   date: { day: 'numeric', month: 'short', year: 'numeric' },
   datetime: { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false },
   short: { day: 'numeric', month: 'short' },
+  long: { weekday: 'long', day: 'numeric', month: 'long' },
 };
 
 const formatters = new Map<string, Intl.DateTimeFormat>();

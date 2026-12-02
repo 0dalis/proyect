@@ -96,8 +96,8 @@ export class EmpleadoService {
     return this.http.get<EmployeeStats>(`${this.api}/employees/${key}/stats`, { params: toParams({ period, date }) });
   }
 
-  activity(key: string, page = 1): Observable<ActivityPage> {
-    return this.http.get<ActivityPage>(`${this.api}/employees/${key}/activity`, { params: toParams({ page }) });
+  activity(key: string, page = 1, per_page?: number): Observable<ActivityPage> {
+    return this.http.get<ActivityPage>(`${this.api}/employees/${key}/activity`, { params: toParams({ page, per_page }) });
   }
 
   /** PDF del reporte; lleva la foto del calendario si se pudo capturar. */

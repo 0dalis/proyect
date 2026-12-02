@@ -77,6 +77,7 @@ const TEMPLATES: Template[] = [
  * Cada regla se revisa por su periodo de calendario y se paga en la
  * pre-nómina donde termina ese periodo.
  */
+import { SearchOption, SearchSelectComponent } from '../shippets/search-select/search-select.component';
 @Component({
   selector: 'app-bonos',
   standalone: true,
@@ -90,6 +91,7 @@ const TEMPLATES: Template[] = [
     ModalComponent,
     PageHeaderComponent,
     SkeletonComponent,
+    SearchSelectComponent
   ],
   templateUrl: './bonos.component.html',
   styleUrl: './bonos.component.css',
@@ -104,6 +106,11 @@ export class BonosComponent implements OnInit {
   operators: string[] = [];
   operatorLabels = OPERATOR_LABELS;
   employees: Employee[] = [];
+
+  /** Opciones del select con búsqueda (nombre + código). */
+  get employeeOptions(): SearchOption[] {
+    return this.employees.map((e) => ({ value: e.id, label: `${e.first_name} ${e.last_name}`, hint: e.employee_code }));
+  }
   templates = TEMPLATES;
 
   isRuleModalOpen = false;

@@ -1,4 +1,4 @@
-import { NgIf } from '@angular/common';
+import { NgFor, NgIf } from '@angular/common';
 import { Component, Input, OnInit, ViewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { from, switchMap } from 'rxjs';
@@ -25,11 +25,14 @@ import { DetalleHomeOfficeComponent } from './home-office/home-office.component'
  * Cada sección es un componente hijo; aquí se carga el empleado y, cuando un
  * hijo cambia algo, se recarga el empleado (`updated`) o solo la bitácora (`logged`).
  */
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
 @Component({
   selector: 'app-empleado-detalle',
   standalone: true,
   imports: [
+    HelpTipComponent,
     NgIf,
+    NgFor,
     RouterLink,
     SkeletonComponent,
     VacationBalanceComponent,
@@ -46,6 +49,21 @@ import { DetalleHomeOfficeComponent } from './home-office/home-office.component'
 export class EmpleadoDetalleComponent implements OnInit {
   /** public_id cifrado; viene de la ruta /panel/empleados/:id */
   @Input() id = '';
+
+  tab: 'asistencia' | 'dias' | 'historial' = 'asistencia';
+  tabs = [
+    { value: 'asistencia' as const, label: 'Asistencia', icon: 'calendar3' },
+    { value: 'dias' as const, label: 'Días', icon: 'table' },
+    { value: 'historial' as const, label: 'Historial', icon: 'clock-history' },
+  ];
+
+  sideTab: 'credencial' | 'app' | 'vacaciones' | 'home' = 'credencial';
+  sideTabs = [
+    { value: 'credencial' as const, label: 'Credencial', icon: 'qr-code' },
+    { value: 'app' as const, label: 'App', icon: 'phone' },
+    { value: 'vacaciones' as const, label: 'Vacaciones', icon: 'sun' },
+    { value: 'home' as const, label: 'Home office', icon: 'house-door' },
+  ];
 
   @ViewChild(DetalleCalendarioComponent) calendario?: DetalleCalendarioComponent;
   @ViewChild(DetalleBitacoraComponent) bitacora?: DetalleBitacoraComponent;

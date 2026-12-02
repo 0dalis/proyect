@@ -1,37 +1,59 @@
-<section *ngIf="roles.length" class="card">
-  <div class="mb-3 flex flex-wrap items-center gap-3">
-    <h3 class="text-base font-semibold">Permisos por rol</h3>
+<section *ngIf="roles.length" class="card !p-0">
+  <div class="flex flex-wrap items-center gap-3 border-b border-neutral-100 px-5 py-4 dark:border-neutral-800">
+    <div class="flex items-center gap-1">
+      <h3 class="text-base font-semibold">Permisos por rol</h3>
+      <app-help-tip
+        text="Qué puede hacer cada rol en el panel. Los cambios aplican al momento a todos los usuarios con ese rol. El candado marca permisos que ese rol no puede tener."
+      ></app-help-tip>
+    </div>
     <span class="flex-1"></span>
-    <span *ngIf="!auth.isOwner()" class="badge">Solo el dueño puede modificarlos</span>
+    <span *ngIf="!auth.isOwner()" class="badge"><i class="bi bi-lock" aria-hidden="true"></i> Solo el dueño puede modificarlos</span>
   </div>
   <div class="overflow-x-auto">
     <table>
       <thead>
         <tr>
-          <th>Permiso</th>
-          <th *ngFor="let role of roles" class="!text-center">{{ role.label }}</th>
+          <th class="pl-5">Permiso</th>
+          <th *ngFor="let role of roles; trackBy: trackByName" class="min-w-[9rem] !text-center !normal-case">
+            <div class="text-xs font-semibold tracking-wide uppercase">{{ role.label }}</div>
+            <div class="text-[11px] font-normal text-neutral-500">
+              {{ role.name === 'owner' ? 'Todos' : role.permissions.length + ' de ' + catalog.length }}
+            </div>
+            <div *ngIf="descriptions[role.name]" class="mx-auto mt-0.5 max-w-[12rem] text-[11px] leading-snug font-normal text-neutral-400">
+              {{ descriptions[role.name] }}
+            </div>
+          </th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let permission of catalog">
-          <td>{{ permission.label }}</td>
-          <td *ngFor="let role of roles" class="text-center">
-            <input
+        <tr *ngFor="let permission of catalog; trackBy: trackByName">
+          <td class="pl-5 text-sm">{{ permission.label }}</td>
+          <td *ngFor="let role of roles; trackBy: trackByName" class="text-center">
+            <!-- El dueño puede todo (el backend se lo concede siempre), sin importar lo guardado -->
+            <i
+              *ngIf="role.name === 'owner'; else noOwner"
+              class="bi bi-check-circle-fill text-blue-600"
+              title="El dueño siempre puede hacerlo"
+              [attr.aria-label]="permission.label + ' (Dueño): siempre'"
+            ></i>
+            <ng-template #noOwner>
+            <i
               *ngIf="role.locked.includes(permission.name); else editable"
-              type="checkbox"
-              disabled
-              [checked]="role.permissions.includes(permission.name)"
-              title="No disponible para este rol"
-              [attr.aria-label]="permission.label + ' (' + role.label + '), no disponible'"
-            />
+              [class]="'bi ' + (role.permissions.includes(permission.name) ? 'bi-check-circle-fill text-blue-600' : 'bi-lock text-neutral-300 dark:text-neutral-600')"
+              title="Este permiso no se puede cambiar para este rol"
+              [attr.aria-label]="permission.label + ' (' + role.label + '): ' + (role.permissions.includes(permission.name) ? 'siempre' : 'no disponible')"
+            ></i>
             <ng-template #editable>
               <input
                 type="checkbox"
+                role="switch"
+                class="switch align-middle"
                 [checked]="role.permissions.includes(permission.name)"
                 [disabled]="!role.editable || !auth.isOwner()"
                 [attr.aria-label]="permission.label + ' (' + role.label + ')'"
                 (change)="togglePermission(role, permission.name)"
               />
+            </ng-template>
             </ng-template>
           </td>
         </tr>

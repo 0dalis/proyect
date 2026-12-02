@@ -26,7 +26,7 @@ interface OpenMeteoResponse {
   current: { temperature_2m: number; weather_code: number; is_day: number };
 }
 
-interface WeatherPosition {
+export interface WeatherPosition {
   lat: number;
   lon: number;
   place: string;
@@ -76,8 +76,9 @@ export class WeatherService {
     private auth: AuthService,
   ) {}
 
-  current(): Observable<WeatherState> {
-    return this.position().pipe(
+  /** at: ubicación fija (el kiosko usa la de su oficina; ahí no hay usuario con sesión). */
+  current(at?: WeatherPosition): Observable<WeatherState> {
+    return (at ? of(at) : this.position()).pipe(
       switchMap((pos) => {
         const key = `${pos.lat.toFixed(2)},${pos.lon.toFixed(2)}`;
         const cached = this.readCache(key);

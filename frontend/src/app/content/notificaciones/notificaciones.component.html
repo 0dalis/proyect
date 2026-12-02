@@ -70,9 +70,15 @@
     </div>
   </div>
 
-  <div *ngIf="page < lastPage" class="mt-4 text-center">
-    <button type="button" class="btn" (click)="loadMore()">Ver más</button>
-  </div>
+  <app-paginator
+    class="mt-4 block"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="total"
+    [perPage]="perPage"
+    (pageChange)="loadHistory($event)"
+    (perPageChange)="perPage = $event; loadHistory()"
+  ></app-paginator>
 </ng-container>
 
 <!-- Avisos y noticias de la empresa -->

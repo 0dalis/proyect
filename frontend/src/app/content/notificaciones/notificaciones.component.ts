@@ -7,6 +7,7 @@ import { NOTIFICATION_STYLE, NotificacionService } from '../../services/notifica
 import { ToastService } from '../../services/toast.service';
 import { errorMessage } from '../../utils/error-message';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
+import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 
 type Tab = 'historial' | 'avisos' | 'noticias';
@@ -18,7 +19,7 @@ type Tab = 'historial' | 'avisos' | 'noticias';
 @Component({
   selector: 'app-notificaciones',
   standalone: true,
-  imports: [NgIf, NgFor, NgClass, DatePipe, PageHeaderComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, NgClass, DatePipe, PageHeaderComponent, SkeletonComponent, PaginatorComponent],
   templateUrl: './notificaciones.component.html',
   styleUrl: './notificaciones.component.css',
 })
@@ -32,6 +33,8 @@ export class NotificacionesComponent implements OnInit {
   history: PanelNotification[] = [];
   page = 1;
   lastPage = 1;
+  total = 0;
+  perPage = PAGE_SIZES[0];
   inbox: InboxItem[] = [];
   news: InboxItem[] = [];
   style = NOTIFICATION_STYLE;
@@ -61,9 +64,10 @@ export class NotificacionesComponent implements OnInit {
   }
 
   loadHistory(page = 1): void {
-    this.notificaciones.list({ unread: this.onlyUnread, page, per_page: 20 }).subscribe({
+    this.notificaciones.list({ unread: this.onlyUnread, page, per_page: this.perPage }).subscribe({
       next: (response) => {
-        this.history = page === 1 ? response.data : [...this.history, ...response.data];
+        this.history = response.data;
+        this.total = response.total;
         this.page = response.current_page;
         this.lastPage = response.last_page;
         this.loading = false;
@@ -94,9 +98,6 @@ export class NotificacionesComponent implements OnInit {
     this.loadHistory();
   }
 
-  loadMore(): void {
-    this.loadHistory(this.page + 1);
-  }
 
   open(item: PanelNotification): void {
     const go = () => {

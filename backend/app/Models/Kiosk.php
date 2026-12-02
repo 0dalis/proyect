@@ -11,11 +11,15 @@ use Illuminate\Support\Str;
 class Kiosk extends Model{
     use Auditable, BelongsToCompany;
 
+    /** Tema de la pantalla del kiosko web; el modo kiosko de la app móvil no lo usa. */
+    public const THEMES = ['light', 'dark', 'system'];
+
     protected $connection = 'tenant';
     protected $table = 'kiosks';
     protected $fillable = [
         'office_id',
         'name',
+        'theme',
         'is_active',
     ];
     protected $hidden = [

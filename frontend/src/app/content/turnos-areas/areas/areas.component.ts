@@ -14,6 +14,7 @@ import { PageHeaderComponent } from '../../shippets/page-header/page-header.comp
 import { SkeletonComponent } from '../../shippets/skeleton/skeleton.component';
 
 /** Cards de áreas y su modal (nombre, color y gerentes responsables). */
+import { SearchOption, SearchSelectComponent } from '../../shippets/search-select/search-select.component';
 @Component({
   selector: 'app-areas',
   standalone: true,
@@ -24,6 +25,7 @@ import { SkeletonComponent } from '../../shippets/skeleton/skeleton.component';
     ModalComponent,
     PageHeaderComponent,
     SkeletonComponent,
+    SearchSelectComponent
   ],
   templateUrl: './areas.component.html',
   styleUrl: './areas.component.css',
@@ -32,6 +34,10 @@ export class AreasComponent implements OnInit {
   loading = true;
   areas: Area[] = [];
   employees: Employee[] = [];
+
+  get managerOptions(): SearchOption[] {
+    return this.employees.map((e) => ({ value: e.id, label: `${e.first_name} ${e.last_name}`, hint: e.area?.name ?? '' }));
+  }
 
   isAreaModalOpen = false;
   editingId: number | null = null;

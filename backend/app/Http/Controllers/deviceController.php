@@ -4,15 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Enums\Permission;
 use App\Models\Device;
+use App\Traits\functions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Celulares de los empleados vistos desde el panel. El registro del celular
- * es de la app (mobile\deviceController).
+ * es del login de la app (openAppSession).
  */
 class deviceController extends Controller{
+    use functions;
 
     public function index(Request $request): JsonResponse{
         $user = $request->user();
@@ -27,12 +29,19 @@ class deviceController extends Controller{
             ->latest()
             ->get();
 
+        // Sesión abierta de verdad: con token y sin vencer por inactividad (app_idle_days)
+        $tokens = PersonalAccessToken::query()->whereKey($devices->pluck('token_id')->filter())->get()->keyBy('id');
+        $devices->each(function (Device $device) use ($tokens) {
+            $token = $device->revoked_at ? null : $tokens->get($device->token_id);
+            $device->setAttribute('has_session', $token !== null && ! $this->appSessionIsIdle($token));
+        });
+
         return response()->json($devices);
     }
 
     /**
-     * Vuelve a permitir un celular revocado. El límite de 2 sesiones por
-     * usuario lo aplica el login de la app.
+     * Desbloquea un celular: podrá volver a iniciar sesión (no abre sesión por sí solo).
+     * El límite de 2 celulares con sesión lo aplica el login de la app.
      */
     public function approve(Device $device): JsonResponse{
         $device->forceFill(['approved_at' => now(), 'revoked_at' => null])->save();
@@ -41,7 +50,7 @@ class deviceController extends Controller{
     }
 
     /**
-     * Desactiva el celular y cierra su sesión en la app al momento.
+     * Bloquea el celular y cierra su sesión en la app al momento.
      */
     public function revoke(Device $device): JsonResponse{
         if ($device->token_id) {

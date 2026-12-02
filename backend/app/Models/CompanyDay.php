@@ -29,7 +29,7 @@ class CompanyDay extends Model{
         'created_by',
     ];
     protected $casts = [
-        'date' => 'date',
+        'date' => 'date:Y-m-d',
         'office_ids' => 'array',
     ];
 

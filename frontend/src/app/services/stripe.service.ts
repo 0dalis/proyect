@@ -53,7 +53,7 @@ export class StripeService {
           clientSecret,
           appearance: {
             theme: dark ? 'night' : 'stripe',
-            variables: { colorPrimary: '#2563eb' /* --color-blue-600; Stripe necesita el hex */, borderRadius: '10px', fontFamily: 'inherit' },
+            variables: { colorPrimary: '#1e6ef4' /* --color-blue-600; Stripe necesita el hex */, borderRadius: '10px', fontFamily: 'inherit' },
           },
         });
         const element = elements.create('payment', { layout: 'tabs' });

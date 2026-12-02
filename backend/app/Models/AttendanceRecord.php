@@ -26,9 +26,6 @@ class AttendanceRecord extends Model{
         'minutes_late',
         'minutes_early',
         'overtime_minutes',
-        'latitude',
-        'longitude',
-        'accuracy_meters',
         'distance_meters',
         'geofence_skipped',
         'photo_path',
@@ -38,14 +35,12 @@ class AttendanceRecord extends Model{
         'is_justified',
     ];
     protected $casts = [
-        'work_date' => 'date',
+        // Solo la fecha: como medianoche UTC el panel la mostraba un día antes en México
+        'work_date' => 'date:Y-m-d',
         'recorded_at' => 'datetime',
         'type' => AttendanceType::class,
         'channel' => AttendanceChannel::class,
         'status' => AttendanceStatus::class,
-        'latitude' => 'float',
-        'longitude' => 'float',
-        'accuracy_meters' => 'float',
         'distance_meters' => 'float',
         'geofence_skipped' => 'boolean',
         'is_justified' => 'boolean',

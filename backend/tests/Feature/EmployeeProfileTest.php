@@ -48,6 +48,25 @@ class EmployeeProfileTest extends TestCase
         $this->assertSame(1, $data['metrics']['unjustified_absences']);
     }
 
+    public function test_today_without_check_in_is_overdue_once_the_shift_started(): void
+    {
+        $overdue = function (string $moment): bool {
+            $this->travelTo(Carbon::parse("2026-09-28 {$moment}", 'America/Mexico_City'));
+            $days = $this->as($this->ownerOf($this->company))
+                ->getJson("/api/employees/{$this->employee->getRouteKey()}/stats?period=week&date=2026-09-28")
+                ->assertOk()
+                ->json('days');
+            $today = collect($days)->firstWhere('date', '2026-09-28');
+            $this->assertSame('pending', $today['status']);
+
+            return $today['overdue'];
+        };
+
+        // Lunes: antes de su hora no hay nada que marcar; al mediodía ya debió entrar
+        $this->assertFalse($overdue('08:00'));
+        $this->assertTrue($overdue('12:00'));
+    }
+
     public function test_yearly_stats_are_grouped_by_month(): void
     {
         $data = $this->as($this->ownerOf($this->company))

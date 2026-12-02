@@ -51,6 +51,8 @@ export interface EmployeeDay {
   records: EmployeeDayRecord[];
   /** Justificación de un solo día que RH puede quitar. */
   justification_id: number | null;
+  /** Hoy, sin entrada y ya pasó su hora + tolerancia (sigue 'pending' para métricas). */
+  overdue?: boolean;
 }
 
 export interface EmployeeDayRecord {
@@ -85,4 +87,5 @@ export interface EmployeeUser {
   last_login_at: string | null;
   /** Aún no entra por primera vez con su contraseña temporal. */
   must_change_password: boolean;
+  app_status: 'kiosk' | 'pending' | 'active' | 'blocked';
 }

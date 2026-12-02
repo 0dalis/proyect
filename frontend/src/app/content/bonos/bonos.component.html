@@ -270,12 +270,14 @@
         <label class="flex items-center gap-2"><input type="radio" value="some" formControlName="scope" /> Solo algunos</label>
       </div>
       <ng-container *ngIf="ruleForm.value.scope === 'some'">
-        <select multiple size="6" class="field mt-2" formControlName="employee_ids" aria-label="Empleados">
-          <option *ngFor="let employee of employees" [ngValue]="employee.id">
-            {{ employee.first_name }} {{ employee.last_name }}
-          </option>
-        </select>
-        <span class="text-xs text-neutral-500">Ctrl + clic para elegir varios.</span>
+        <app-search-select
+          class="mt-2"
+          formControlName="employee_ids"
+          ariaLabel="Empleados"
+          placeholder="Elige empleados"
+          [multiple]="true"
+          [options]="employeeOptions"
+        ></app-search-select>
       </ng-container>
     </div>
 

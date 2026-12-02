@@ -14,10 +14,11 @@ import { CredentialViewerComponent } from '../../shippets/credential-viewer/cred
  * "Perdió su credencial", que invalida el QR y descarga la nueva.
  *   <app-detalle-credencial [employee]="e" [company]="..." [canKiosks]="..." (updated)="..." (logged)="...">
  */
+import { HelpTipComponent } from '../../shippets/help-tip/help-tip.component';
 @Component({
   selector: 'app-detalle-credencial',
   standalone: true,
-  imports: [NgIf, DatePipe, CredentialViewerComponent],
+  imports: [NgIf, DatePipe, CredentialViewerComponent, HelpTipComponent],
   templateUrl: './credencial.component.html',
 })
 export class DetalleCredencialComponent {

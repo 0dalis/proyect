@@ -63,6 +63,16 @@
     <option value="inactive">Inactivos</option>
     <option value="terminated">Bajas</option>
   </select>
+  <select
+    *ngIf="areas.length"
+    class="field !w-auto !py-1.5"
+    aria-label="Área"
+    [(ngModel)]="areaId"
+    (ngModelChange)="loadEmployees()"
+  >
+    <option value="">Todas las áreas</option>
+    <option *ngFor="let area of areas" [ngValue]="area.id">{{ area.name }}</option>
+  </select>
 </div>
 
 <app-skeleton *ngIf="loading" type="table" [rows]="8" [columns]="5"></app-skeleton>
@@ -122,19 +132,21 @@
           </div>
         </td>
         <td class="text-sm">
-          <span
-            class="mr-1 inline-block size-2 rounded-full"
-            [style.background]="employee.area?.color || 'var(--color-gray-500)'"
-          ></span>
-          {{ employee.area?.name }}
+          <ng-container *ngIf="employee.area; else sinDato">
+            <span class="mr-1 inline-block size-2 rounded-full" [style.background]="employee.area.color || 'var(--color-gray-500)'"></span>
+            {{ employee.area.name }}
+          </ng-container>
         </td>
-        <td class="text-sm">{{ employee.office?.name }} · {{ employee.shift?.name }}</td>
+        <td class="text-sm">
+          <ng-container *ngIf="employee.office || employee.shift; else sinDato">
+            {{ employee.office?.name ?? '—' }} · {{ employee.shift?.name ?? '—' }}
+          </ng-container>
+        </td>
         <td class="text-sm">
           {{ employee.employment_type === 'temporary' ? 'Temporal' : 'Planta' }}
           <span *ngIf="employee.work_mode === 'remote'" class="badge ml-1">Home office</span>
-          <div class="text-xs text-neutral-500">
-            <i class="bi" [class.bi-phone]="employee.user_id" [class.bi-display]="!employee.user_id"></i>
-            {{ employee.user_id ? 'Con app' : 'Solo kiosko' }}
+          <div *ngIf="appStatus[employee.app_status ?? 'kiosk'] as app" class="text-xs" [ngClass]="app.css" [title]="app.hint">
+            <i [class]="'bi bi-' + app.icon" aria-hidden="true"></i> {{ app.label }}
           </div>
         </td>
         <td>
@@ -158,7 +170,18 @@
       </tr>
     </tbody>
   </table>
+  <app-paginator
+    class="block border-t border-neutral-100 px-5 py-3 empty:hidden dark:border-neutral-800"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="total"
+    [perPage]="perPage"
+    (pageChange)="loadEmployees($event)"
+    (perPageChange)="perPage = $event; loadEmployees()"
+  ></app-paginator>
 </div>
+
+<ng-template #sinDato><span class="text-neutral-400">—</span></ng-template>
 
 <app-importar-modal
   *ngIf="isImportModalOpen"

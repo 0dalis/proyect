@@ -21,7 +21,7 @@ export interface PromptOptions extends ConfirmOptions {
 
 /** Paleta de src/styles.css (paso 600, el de los botones). SweetAlert necesita el hex, no var(). */
 const ICON_COLORS: Record<DialogVariant, string> = {
-  primary: '#2563eb', // --color-blue-600
+  primary: '#1e6ef4', // --color-blue-600
   danger: '#dc2626', // --color-red-600
   warning: '#d97706', // --color-amber-600
 };

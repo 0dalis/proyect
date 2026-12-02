@@ -117,10 +117,31 @@ class DashboardAndNotificationsTest extends TestCase
             ->assertJsonPath('upcoming_vacations.0.name', 'Dora Playa')
             ->assertJsonPath('upcoming_vacations.0.ongoing', true);
 
+        // La gráfica de 14 días: hoy cuadra con "Así va el día" y un día hábil sin entradas es falta
+        $series = collect($response->json('series'))->keyBy('day');
+        $this->assertSame(['day' => '2026-09-28', 'on_time' => 1, 'late' => 1, 'absent' => 1, 'excused' => 2], $series['2026-09-28']);
+        $this->assertGreaterThan(0, $series['2026-09-25']['absent']);
+
         $offices = collect($response->json('team.by_office'))->keyBy('name');
         $this->assertSame(2, $offices['Sucursal Norte']['total']);
         $this->assertSame(1, $offices['Sucursal Norte']['counts']['upcoming']);
         $this->assertCount(3, $response->json('team.by_shift'));
+    }
+
+    public function test_without_check_in_it_is_a_late_until_the_absence_limit(): void
+    {
+        $employee = $this->createEmployee($this->company);
+        $shift = $employee->shift;
+        $state = function (string $time) use ($employee): string {
+            $this->travelTo(Carbon::parse("2026-09-28 {$time}", 'America/Mexico_City'));
+
+            return collect($this->as($this->owner)->getJson('/api/dashboard')->assertOk()->json('team.people'))
+                ->firstWhere('id', $employee->id)['state'];
+        };
+        $at = fn (int $minutes) => Carbon::parse("2026-09-28 {$shift->starts_at}")->addMinutes($minutes)->format('H:i');
+
+        $this->assertSame('overdue', $state($at($shift->tolerance_minutes + 1)));
+        $this->assertSame('missing', $state($at($shift->absence_after_minutes + 1)));
     }
 
     public function test_by_office_is_empty_with_a_single_office(): void

@@ -75,6 +75,20 @@ class User extends Authenticatable implements MustVerifyEmail{
         return $this->blocked_at !== null;
     }
 
+    /**
+     * Estado de la app de un empleado, la única regla que usan la lista de empleados, su ficha y Usuarios:
+     * kiosk (sin cuenta o sin app) · pending (tiene app, no ha entrado o no cambia su contraseña temporal)
+     * · active (ya entró) · blocked.
+     */
+    public static function appStatusOf(?self $user): string{
+        return match (true) {
+            $user === null || ! $user->app_access => 'kiosk',
+            $user->blocked_at !== null => 'blocked',
+            $user->last_login_at === null || $user->must_change_password => 'pending',
+            default => 'active',
+        };
+    }
+
     // El rol más alto del usuario
     public function primaryRole(): Role{
         if ($this->is_owner) {

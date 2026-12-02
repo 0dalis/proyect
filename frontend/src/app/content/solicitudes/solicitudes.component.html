@@ -80,6 +80,15 @@
       </tr>
     </tbody>
   </table>
+  <app-paginator
+    class="block border-t border-neutral-100 px-5 py-3 empty:hidden dark:border-neutral-800"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="total"
+    [perPage]="perPage"
+    (pageChange)="loadRequests($event)"
+    (perPageChange)="perPage = $event; loadRequests()"
+  ></app-paginator>
 </div>
 
 <app-modal *ngIf="isRequestModalOpen" heading="Nueva solicitud" (closed)="closeRequestModal()">

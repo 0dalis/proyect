@@ -1,29 +1,15 @@
 <section class="card">
-  <!-- Acordeón: empieza cerrado; los datos ya vienen cargados -->
-  <button
-    type="button"
-    class="flex w-full items-center gap-3 text-left"
-    [attr.aria-expanded]="open"
-    aria-controls="historial-body"
-    (click)="open = !open"
-  >
-    <span class="grid size-9 shrink-0 place-items-center rounded-full border border-neutral-200 text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
-      <i class="bi bi-clock-history"></i>
-    </span>
-    <span class="min-w-0">
-      <span class="block text-base font-semibold">Historial</span>
-      <span class="block text-xs text-neutral-500">
-        Cambios a su expediente, justificaciones, descargas y lo que hizo en el sistema.
-      </span>
-    </span>
-    <i class="bi bi-chevron-down ms-auto text-neutral-500 transition-transform" [class.rotate-180]="open" aria-hidden="true"></i>
-  </button>
-
-  <div id="historial-body" class="mt-5" [hidden]="!open">
-    <app-activity-timeline [entries]="entries" [actions]="actions"></app-activity-timeline>
-
-    <button *ngIf="page < lastPage" type="button" class="btn mt-6 w-full" (click)="loadActivity(page + 1)">
-      <i class="bi bi-arrow-clockwise"></i> Ver más
-    </button>
-  </div>
+  <p class="mb-5 text-xs text-neutral-500">
+    Cambios a su expediente, justificaciones, descargas y lo que hizo en el sistema.
+  </p>
+  <app-activity-timeline [entries]="entries" [actions]="actions"></app-activity-timeline>
+  <app-paginator
+    class="mt-6 block"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="total"
+    [perPage]="perPage"
+    (pageChange)="loadActivity($event)"
+    (perPageChange)="perPage = $event; loadActivity()"
+  ></app-paginator>
 </section>

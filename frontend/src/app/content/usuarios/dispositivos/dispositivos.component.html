@@ -1,58 +1,102 @@
-<section class="card">
-  <h3 class="text-base font-semibold">Celulares registrados</h3>
-  <p class="mb-3 text-sm text-neutral-500">
-    Cada empleado checa desde un solo celular. Si cambia de teléfono, autoriza el nuevo aquí; el anterior se revoca solo.
-  </p>
+<section class="card !p-0">
+  <div class="flex flex-wrap items-center gap-3 border-b border-neutral-100 px-5 py-4 dark:border-neutral-800">
+    <div class="flex items-center gap-1">
+      <h3 class="text-base font-semibold">Celulares registrados</h3>
+      <app-help-tip
+        text="Cada empleado puede tener su sesión abierta en máximo 2 celulares. Si entra en un tercero, se cierra la sesión del más antiguo; un celular sin usar varios días la pierde solo. Bloquear un celular cierra su sesión y no lo deja volver a entrar; sus checadas se conservan."
+      ></app-help-tip>
+    </div>
+    <span class="flex-1"></span>
+    <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por estado">
+      <button
+        *ngFor="let f of filters; trackBy: trackByValue"
+        type="button"
+        class="rounded-full border px-3 py-1 text-xs font-medium transition-colors"
+        [ngClass]="
+          filter === f.value
+            ? 'border-blue-600 bg-blue-600 text-white'
+            : 'border-neutral-200 text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800'
+        "
+        [attr.aria-pressed]="filter === f.value"
+        (click)="filter = f.value; applyFilter()"
+      >
+        {{ f.label }} <span class="opacity-70">{{ counts[f.value] }}</span>
+      </button>
+    </div>
+  </div>
 
-  <app-skeleton *ngIf="loading" type="table" [rows]="4" [columns]="5"></app-skeleton>
+  <app-skeleton *ngIf="loading" class="block p-5" type="table" [rows]="4" [columns]="5"></app-skeleton>
 
   <div *ngIf="!loading" class="overflow-x-auto">
     <table>
       <thead>
         <tr>
-          <th>Empleado</th>
+          <th class="pl-5">Empleado</th>
           <th>Celular</th>
           <th>Estado</th>
           <th>Último uso</th>
-          <th></th>
+          <th class="pr-5"></th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let device of devices">
-          <td class="font-semibold">{{ ownerName(device) }}</td>
+        <tr *ngFor="let device of paged; trackBy: trackById">
+          <td class="pl-5">
+            <div class="font-semibold">{{ ownerName(device) }}</div>
+            <div class="text-xs" [ngClass]="sessionsOf(device) >= maxDevices ? 'text-amber-600 dark:text-amber-400' : 'text-neutral-500'">
+              {{ sessionsOf(device) }} de {{ maxDevices }} con sesión
+            </div>
+          </td>
           <td class="text-sm">
-            {{ device.name || device.device_identifier }}
-            <span class="text-neutral-500">· {{ device.platform === 'ios' ? 'iPhone' : 'Android' }}</span>
+            <div class="flex items-center gap-2">
+              <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                <i [class]="'bi ' + (device.platform === 'ios' ? 'bi-apple' : 'bi-android2')" aria-hidden="true"></i>
+              </span>
+              <div class="min-w-0">
+                <div class="truncate">{{ device.name || device.device_identifier }}</div>
+                <div class="text-xs text-neutral-500">{{ device.platform === 'ios' ? 'iPhone' : 'Android' }}</div>
+              </div>
+            </div>
           </td>
           <td>
-            <span *ngIf="device.revoked_at" class="badge rejected">Revocado</span>
-            <span *ngIf="!device.revoked_at && device.approved_at" class="badge active">Autorizado</span>
-            <span *ngIf="!device.revoked_at && !device.approved_at" class="badge pending">Por autorizar</span>
+            <span *ngIf="device.revoked_at" class="badge rejected" title="RH lo bloqueó: no puede volver a iniciar sesión">Bloqueado</span>
+            <span *ngIf="device.has_session" class="badge active">Con sesión</span>
+            <span
+              *ngIf="!device.revoked_at && !device.has_session"
+              class="badge"
+              title="Salió, lo reemplazó un tercer celular o pasó tiempo sin usarse. Puede volver a entrar."
+              >Sesión cerrada</span
+            >
           </td>
-          <td class="text-sm text-neutral-500">{{ device.last_used_at ? (device.last_used_at | date: 'short') : 'Nunca' }}</td>
-          <td class="text-right">
-            <button
-              *ngIf="!device.approved_at || device.revoked_at"
-              class="btn btn-primary px-2.5 py-1 text-xs"
-              type="button"
-              (click)="approveDevice(device)"
-            >
-              Autorizar
+          <td class="text-sm whitespace-nowrap text-neutral-500">
+            {{ device.last_used_at ? (device.last_used_at | date: 'd MMM, HH:mm') : 'Nunca' }}
+          </td>
+          <td class="pr-5 text-right">
+            <button *ngIf="device.revoked_at" class="btn px-2.5 py-1 text-xs" type="button" (click)="approveDevice(device)">
+              <i class="bi bi-unlock" aria-hidden="true"></i> Desbloquear
             </button>
-            <button
-              *ngIf="device.approved_at && !device.revoked_at"
-              class="btn btn-danger px-2.5 py-1 text-xs"
-              type="button"
-              (click)="revokeDevice(device)"
-            >
-              Revocar
+            <button *ngIf="!device.revoked_at" class="btn btn-danger px-2.5 py-1 text-xs" type="button" (click)="revokeDevice(device)">
+              <i class="bi bi-slash-circle" aria-hidden="true"></i> {{ device.has_session ? 'Cerrar sesión y bloquear' : 'Bloquear' }}
             </button>
           </td>
         </tr>
-        <tr *ngIf="!devices.length">
-          <td colspan="5" class="py-6 text-center text-neutral-500">Ningún empleado ha registrado su celular todavía.</td>
+        <tr *ngIf="!filtered.length">
+          <td colspan="5" class="py-10 text-center text-neutral-500">
+            <i class="bi bi-phone mb-2 block text-2xl text-neutral-300" aria-hidden="true"></i>
+            {{ devices.length ? 'No hay celulares en este estado.' : 'Ningún empleado ha registrado su celular todavía.' }}
+          </td>
         </tr>
       </tbody>
     </table>
   </div>
+
+  <app-paginator
+    *ngIf="!loading"
+    class="block border-t border-neutral-100 px-5 py-3 empty:hidden dark:border-neutral-800"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="filtered.length"
+    [perPage]="perPage"
+    (pageChange)="page = $event; paginate()"
+    (perPageChange)="perPage = $event; page = 1; paginate()"
+  ></app-paginator>
 </section>

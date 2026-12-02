@@ -76,6 +76,9 @@ class HoursHolidaysAndPayrollPeriodsTest extends TestCase
         $row = collect($this->as($this->ownerOf($this->company))->getJson('/api/attendance?from=2026-09-28&to=2026-09-28')->json('data'))
             ->firstWhere('employee_id', $caribe->id);
         $this->assertSame('America/Cancun', $row['office']['timezone']);
+        // La jornada viaja como fecha local simple: como medianoche UTC el panel la mostraba un día antes
+        $this->assertSame('2026-09-28', $row['work_date']);
+        $this->assertArrayNotHasKey('latitude', $row);
     }
 
     public function test_only_overtime_after_the_shift_end_is_counted_in_blocks(): void

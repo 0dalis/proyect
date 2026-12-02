@@ -44,6 +44,7 @@ export class StatusChartComponent implements OnChanges {
   @Input() data: StatusPoint[] = [];
   @Input() description = 'Entradas por día';
   @Input() height = 240;
+  @Input() type: 'line' | 'bar' = 'line';
 
   showTable = false;
   keys = ALL_SERIES;

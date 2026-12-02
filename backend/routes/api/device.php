@@ -12,6 +12,5 @@ Route::middleware('can:users.manage')->group(function(){
     Route::post('devices/{device}/revoke', [deviceController::class,'revoke'])              ->name('web.usuarios.celulares.revocar');
 });
 
-// App móvil: registra su llave pública para firmar las checadas y renueva el token de Firebase
-Route::post('devices', [mobile\deviceController::class,'store'])->middleware('throttle:10,1')                              ->name('mobile.celulares.registrar');
+// App móvil: renueva el token de Firebase (el celular y su llave se registran al iniciar sesión)
 Route::put('devices/current/push-token', [mobile\deviceController::class,'updatePushToken'])->middleware('throttle:10,1')  ->name('mobile.celulares.push-token');

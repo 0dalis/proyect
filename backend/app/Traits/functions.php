@@ -222,9 +222,8 @@ trait functions{
             'minutes_late' => $minutesLate,
             'minutes_early' => $minutesEarly,
             'overtime_minutes' => $overtimeMinutes,
-            'latitude' => $context['latitude'] ?? null,
-            'longitude' => $context['longitude'] ?? null,
-            'accuracy_meters' => $context['accuracy'] ?? null,
+            // Privacidad: las coordenadas del celular solo validan la zona de la oficina (checkGeofence)
+            // y no se guardan; queda solo la distancia a la oficina como prueba de la validación.
             'distance_meters' => $location['distance'],
             'geofence_skipped' => $location['skipped'],
             'photo_path' => $context['photo_path'] ?? null,
@@ -771,9 +770,15 @@ trait functions{
 
     /**
      * @param  Collection<int, Employee>  $employees  con la relación shift cargada
+     * @param  array<string, array<string, int>>|null  $perDay  si se pasa, recibe fecha => [on_time, late, absent, excused] de todo el equipo
      * @return array<int, array<string, int>> employee_id => métricas
      */
-    public function summaryForEmployees(Collection $employees, Carbon $from, Carbon $to): array{
+    public function summaryForEmployees(Collection $employees, Carbon $from, Carbon $to, ?array &$perDay = null): array{
+        $tally = function (string $date, string $key) use (&$perDay): void {
+            if ($perDay !== null) {
+                $perDay[$date][$key] = ($perDay[$date][$key] ?? 0) + 1;
+            }
+        };
         $to = $to->copy()->min(now()->addDay()->endOfDay());
         $ids = $employees->pluck('id');
         // Puede llegar una colección simple (p. ej. el resumen de un solo empleado)
@@ -864,6 +869,7 @@ trait functions{
                         if ($date === $today) {
                             $metrics['scheduled_days']--;
                         } elseif (isset($excusedDays[$date])) {
+                            $tally($date, 'excused');
                             $metrics['excused_days']++;
                             match ($excusedDays[$date]) {
                                 RequestType::LeaveUnpaid->value => $metrics['unpaid_leave_days']++,
@@ -872,6 +878,7 @@ trait functions{
                                 default => $metrics['justified_days']++,
                             };
                         } else {
+                            $tally($date, 'absent');
                             $metrics['absences']++;
                             $metrics['unjustified_absences']++;
                         }
@@ -882,8 +889,10 @@ trait functions{
                     $metrics['worked_days']++;
 
                     if ($record->status === AttendanceStatus::OnTime) {
+                        $tally($date, 'on_time');
                         $metrics['on_time']++;
                     } elseif ($record->status === AttendanceStatus::Late) {
+                        $tally($date, 'late');
                         $metrics['lates']++;
                         $metrics['minutes_late'] += $record->minutes_late;
                         if (! $record->is_justified) {
@@ -891,6 +900,7 @@ trait functions{
                         }
                     } elseif ($record->status === AttendanceStatus::Absent) {
                         // Llegó después del límite: estuvo presente, pero cuenta como falta
+                        $tally($date, 'absent');
                         $metrics['absences']++;
                         $metrics['minutes_late'] += $record->minutes_late;
                         if (! $record->is_justified) {
@@ -990,6 +1000,11 @@ trait functions{
                 'minutes_late' => (int) ($checkIn?->minutes_late ?? 0),
                 'overtime_minutes' => (int) ($checkOut?->overtime_minutes ?? 0),
                 'holiday' => $holidays[$date] ?? null,
+                // Hoy, sin entrada y ya pasó su hora + tolerancia: el calendario lo marca en amarillo.
+                // Sigue 'pending' para métricas; la falta o el retardo se definen al checar o al cerrar el día.
+                'overdue' => $status === 'pending' && $date === $today && $employee->shift
+                    && now($timezone)->gt(Carbon::parse("{$date} {$employee->shift->scheduleFor($day->dayOfWeekIso)['starts_at']}", $timezone)
+                        ->addMinutes((int) $employee->shift->tolerance_minutes)),
             ];
         }
 

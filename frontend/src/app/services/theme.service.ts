@@ -5,16 +5,18 @@ import { BehaviorSubject, filter } from 'rxjs';
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 /** El landing (con sus páginas legales) y el sistema guardan cada uno su tema. */
-export type ThemeScope = 'landing' | 'system';
+export type ThemeScope = 'landing' | 'system' | 'kiosk';
 
 const STORAGE_KEYS: Record<ThemeScope, string> = {
   system: 'asist.theme',
   landing: 'asist.theme.landing',
+  kiosk: 'asist.theme.kiosk', // lo elige el panel (Kioskos) y el kiosko lo guarda al conectarse
 };
 
-/** Misma regla que el script de index.html: "/" y "/legal/*" son del landing. */
+/** Misma regla que el script de index.html: "/" y "/legal/*" son del landing; /kiosko, el tema que le da el panel. */
 export function themeScopeOf(url: string): ThemeScope {
   const path = url.split(/[?#]/)[0];
+  if (path.startsWith('/kiosko')) return 'kiosk';
   return path === '/' || path === '' || path.startsWith('/legal') ? 'landing' : 'system';
 }
 
@@ -82,7 +84,9 @@ export class ThemeService {
   private readMode(): ThemeMode {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS[this.scope]);
-      return saved === 'light' || saved === 'dark' ? saved : 'system';
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+      // El kiosko arranca claro hasta que el panel diga otra cosa
+      return this.scope === 'kiosk' ? 'light' : 'system';
     } catch {
       return 'system';
     }

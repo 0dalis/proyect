@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, NgFor, NgIf, NgClass } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AttendanceRecord, Employee } from '../../models';
@@ -14,6 +14,7 @@ import { GeofenceMapComponent } from '../shippets/geofence-map/geofence-map.comp
 import { ModalComponent } from '../shippets/modal/modal.component';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
 
 /** Fecha de hoy menos `days` en formato YYYY-MM-DD (hora local). */
 function isoDaysAgo(days: number): string {
@@ -21,14 +22,15 @@ function isoDaysAgo(days: number): string {
 }
 
 /** Checadas de app, kiosko y registros manuales, con su ubicación. */
+import { SearchOption, SearchSelectComponent } from '../shippets/search-select/search-select.component';
 @Component({
   selector: 'app-asistencia',
   standalone: true,
   imports: [
     NgIf,
+    NgClass,
     NgFor,
     DatePipe,
-    DecimalPipe,
     FormsModule,
     ReactiveFormsModule,
     TzDatePipe,
@@ -36,6 +38,8 @@ function isoDaysAgo(days: number): string {
     ModalComponent,
     PageHeaderComponent,
     SkeletonComponent,
+    PaginatorComponent,
+    SearchSelectComponent
   ],
   templateUrl: './asistencia.component.html',
   styleUrl: './asistencia.component.css',
@@ -48,9 +52,31 @@ export class AsistenciaComponent implements OnInit {
 
   loading = true;
   records: AttendanceRecord[] = [];
+  page = 1;
+  lastPage = 1;
+  total = 0;
+  perPage = PAGE_SIZES[0];
   employees: Employee[] = [];
+
+  /** Opciones del select con búsqueda (nombre + código). */
+  get employeeOptions(): SearchOption[] {
+    return this.employees.map((e) => ({ value: e.id, label: `${e.first_name} ${e.last_name}`, hint: e.employee_code }));
+  }
   /** Checada abierta en el mapa. */
   selected: AttendanceRecord | null = null;
+
+  /** Resultado de la validación de zona (no hay coordenadas del empleado: no se guardan). */
+  zone(record: AttendanceRecord): { label: string; css: string } {
+    const distance = record.distance_meters;
+    const radius = record.office?.geofence_radius ?? 0;
+    if (record.channel === 'manual') return { label: 'Registro manual de RH', css: 'text-neutral-500' };
+    if (record.channel.includes('kiosk')) return { label: 'Kiosko de la oficina', css: 'text-neutral-500' };
+    if (record.geofence_skipped) return { label: 'Home office · sin validar zona', css: 'text-sky-700 dark:text-sky-400' };
+    if (distance === null) return { label: 'Sin validación de zona', css: 'text-neutral-500' };
+    return distance <= radius
+      ? { label: `Dentro de la zona · a ${Math.round(distance)} m`, css: 'text-green-700 dark:text-green-400' }
+      : { label: `Fuera de la zona · a ${Math.round(distance)} m`, css: 'text-amber-700 dark:text-amber-400' };
+  }
 
   from = isoDaysAgo(6);
   to = isoDaysAgo(0);
@@ -81,17 +107,24 @@ export class AsistenciaComponent implements OnInit {
     this.loadRecords();
   }
 
-  loadRecords(): void {
+  /** Sin página = vuelve a la 1 (al cambiar filtros o registrar una checada). */
+  loadRecords(page = 1): void {
+    this.loading = true;
     this.asistenciaService
       .list({
         from: this.from,
         to: this.to,
         status: this.status,
         employee_id: this.onlyMine ? this.myEmployeeId : null,
+        page,
+        per_page: this.perPage,
       })
       .subscribe({
-        next: (page) => {
-          this.records = page.data;
+        next: (result) => {
+          this.records = result.data;
+          this.page = result.current_page;
+          this.lastPage = result.last_page;
+          this.total = result.total;
           this.loading = false;
         },
         error: (e) => {

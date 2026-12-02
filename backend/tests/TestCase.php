@@ -7,6 +7,7 @@ use App\Enums\CompanyStatus;
 use App\Enums\Role;
 use App\Models\Area;
 use App\Models\Company;
+use App\Models\Device;
 use App\Models\Employee;
 use App\Models\Office;
 use App\Models\Plan;
@@ -152,6 +153,23 @@ abstract class TestCase extends BaseTestCase
             'platform' => 'android',
             'public_key' => openssl_pkey_get_details($key)['key'],
         ];
+    }
+
+    /**
+     * Celular ya autorizado, como lo deja el login de la app, para pruebas que solo firman checadas.
+     */
+    protected function registerDevice(User $user, \OpenSSLAsymmetricKey $key, string $identifier = 'pixel-8'): Device
+    {
+        app(TenantManager::class)->connect($user->company);
+
+        return Device::query()->forceCreate([
+            'employee_id' => $user->employee_id,
+            'user_id' => $user->id,
+            'device_identifier' => $identifier,
+            'platform' => 'android',
+            'public_key' => openssl_pkey_get_details($key)['key'],
+            'approved_at' => now(),
+        ]);
     }
 
     /**

@@ -11,4 +11,5 @@ export interface AccessUser {
   web_access: boolean;
   blocked_at: string | null;
   last_login_at: string | null;
+  app_status: 'kiosk' | 'pending' | 'active' | 'blocked';
 }

@@ -23,8 +23,9 @@ export class AvisoService {
 
   constructor(private http: HttpClient) {}
 
+  /** Los más recientes (hasta 100): la vista pagina y calcula sus KPI con ellos. */
   sent(): Observable<Paginated<Announcement>> {
-    return this.http.get<Paginated<Announcement>>(`${this.api}/announcements`);
+    return this.http.get<Paginated<Announcement>>(`${this.api}/announcements`, { params: { per_page: 100 } });
   }
 
   send(payload: NewAnnouncement): Observable<Announcement> {

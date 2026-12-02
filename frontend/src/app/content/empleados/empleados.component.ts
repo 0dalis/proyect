@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { map, switchMap } from 'rxjs';
-import { NgFor, NgIf } from '@angular/common';
+import { NgFor, NgIf, NgClass } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -11,7 +11,7 @@ import { EmpleadoService } from '../../services/empleado.service';
 import { ToastService } from '../../services/toast.service';
 import { saveBlob } from '../../utils/download';
 import { errorMessage } from '../../utils/error-message';
-import { STATUS_LABELS } from '../../utils/labels';
+import { APP_STATUS, STATUS_LABELS } from '../../utils/labels';
 import {
   CredentialViewerComponent,
   readCredentialOrientation,
@@ -21,6 +21,7 @@ import { ModalComponent } from '../shippets/modal/modal.component';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 import { ImportarModalComponent } from './importar-modal/importar-modal.component';
+import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
 
 /** El enlace a "Organizar empleados" aparece con más de este número de pendientes. */
 const ORGANIZE_THRESHOLD = 2;
@@ -33,7 +34,7 @@ const ORGANIZE_THRESHOLD = 2;
   selector: 'app-empleados',
   standalone: true,
   imports: [
-    NgIf,
+    NgClass, NgIf,
     NgFor,
     FormsModule,
     ReactiveFormsModule,
@@ -43,12 +44,14 @@ const ORGANIZE_THRESHOLD = 2;
     SkeletonComponent,
     ImportarModalComponent,
     CredentialViewerComponent,
+    PaginatorComponent,
   ],
   templateUrl: './empleados.component.html',
   styleUrl: './empleados.component.css',
 })
 export class EmpleadosComponent implements OnInit {
   labels = STATUS_LABELS;
+  appStatus = APP_STATUS;
   organizeThreshold = ORGANIZE_THRESHOLD;
   canManage = false;
   canManagePayroll = false;
@@ -60,6 +63,11 @@ export class EmpleadosComponent implements OnInit {
   pendingSetup = 0;
   search = '';
   status = '';
+  /** Filtro por área ('' = todas); el backend ya lo soporta */
+  areaId: number | '' = '';
+  page = 1;
+  lastPage = 1;
+  perPage = PAGE_SIZES[0];
   private searchTimer?: ReturnType<typeof setTimeout>;
 
   offices: Office[] = [];
@@ -128,12 +136,20 @@ export class EmpleadosComponent implements OnInit {
     }
   }
 
-  loadEmployees(): void {
+  /** Filtros actuales, para la lista y para imprimir credenciales de todo el filtro. */
+  private get filters() {
+    return { search: this.search, status: this.status, area_id: this.areaId };
+  }
+
+  /** Sin página = vuelve a la 1 (al cambiar filtros, crear o importar). */
+  loadEmployees(page = 1): void {
     this.loading = true;
-    this.empleadoService.list({ search: this.search, status: this.status }).subscribe({
-      next: (page) => {
-        this.employees = page.data;
-        this.total = page.total;
+    this.empleadoService.list({ ...this.filters, page, per_page: this.perPage }).subscribe({
+      next: (result) => {
+        this.employees = result.data;
+        this.total = result.total;
+        this.page = result.current_page;
+        this.lastPage = result.last_page;
         this.loading = false;
       },
       error: (e) => {
@@ -293,13 +309,15 @@ export class EmpleadosComponent implements OnInit {
       this.readyBadges = null;
       return;
     }
-    const ids = this.employees.filter((e) => e.status === 'active' && !e.locked_by_plan).map((e) => e.id);
     // Se arma en la cola: el panel sigue usable y el botón pasa a "Descargar" al quedar listo
     this.isPrintingBadges = true;
     let notice = 0;
+    // Todo el filtro, no solo la página visible
     this.empleadoService
-      .badges(ids, this.printOrientation)
+      .list({ ...this.filters, per_page: 1000 })
       .pipe(
+        map((all) => all.data.filter((e) => e.status === 'active' && !e.locked_by_plan).map((e) => e.id)),
+        switchMap((ids) => this.empleadoService.badges(ids, this.printOrientation)),
         switchMap(({ token, count }) => {
           notice = this.toast.info(`Generando ${count} credenciales… te avisamos cuando estén listas para descargar.`, {
             title: 'Credenciales en proceso',

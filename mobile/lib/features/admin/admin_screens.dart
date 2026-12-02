@@ -197,7 +197,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
 
 Color teamStateColor(String state) => switch (state) {
   'on_time' => StatusColors.onTime,
-  'late' => StatusColors.late,
+  'late' || 'overdue' => StatusColors.late,
   'missing' => StatusColors.absent,
   'vacation' || 'leave' => StatusColors.excused,
   _ => StatusColors.rest,

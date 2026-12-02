@@ -1,78 +1,128 @@
 <section class="card">
-  <div class="mb-2 flex items-center gap-2">
+  <div class="mb-4 flex items-center gap-2">
     <span class="grid size-8 place-items-center rounded-lg bg-neutral-100 dark:bg-neutral-800"><i class="bi bi-house-door"></i></span>
-    <h3 class="flex-1 text-base">Home office por días</h3>
+    <h3 class="text-base">Home office</h3>
+    <app-help-tip
+      text="Días en que trabaja desde casa: al checar no se valida la geocerca, pero sí aplican su turno y los retardos."
+    ></app-help-tip>
   </div>
-  <p class="mb-3 text-sm text-neutral-500">Esos días no se valida la geocerca; sí aplican turno y retardos.</p>
 
-  <!-- Cupo que el empleado puede pedir desde la app; RH aprueba cada solicitud -->
-  <div class="mb-3 flex items-end gap-2">
-    <div class="flex-1">
-      <label class="label" for="ho-quota">Días al mes que puede pedir</label>
+  <p
+    *ngIf="employee.work_mode === 'remote'"
+    class="mb-4 flex gap-2 rounded-xl bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-950 dark:text-blue-300"
+  >
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    Su modalidad es home office permanente: no se valida la geocerca ningún día. Lo de abajo solo aplica si vuelve a presencial.
+  </p>
+
+  <!-- 1. Cupo: lo pide el empleado desde la app y RH aprueba cada solicitud -->
+  <div class="rounded-xl border border-neutral-200 p-3 dark:border-neutral-800">
+    <div class="mb-2 flex items-center gap-1">
+      <label class="text-sm font-medium" for="ho-quota">Días que puede pedir al mes</label>
+      <app-help-tip
+        text="El empleado solicita sus días de home office desde la app, hasta este límite por mes, y RH aprueba cada solicitud. 0 = no puede pedirlo."
+      ></app-help-tip>
+    </div>
+    <div class="flex items-center gap-2">
       <input
         id="ho-quota"
         type="number"
         min="0"
         max="31"
-        class="field"
+        class="field w-20"
         [disabled]="!canEdit"
         [(ngModel)]="quota"
-        aria-describedby="ho-quota-hint"
       />
-    </div>
-    <button
-      *ngIf="canEdit"
-      type="button"
-      class="btn px-3 py-2 text-sm"
-      [disabled]="quota === (employee.home_office_days_per_month ?? 0) || quota < 0 || quota > 31"
-      (click)="saveQuota()"
-    >
-      Guardar
-    </button>
-  </div>
-  <p id="ho-quota-hint" class="-mt-2 mb-3 text-xs text-neutral-500">0 = no puede pedir home office desde la app.</p>
-
-  <div
-    *ngFor="let period of employee.remote_work_periods"
-    class="mb-2 flex items-center gap-2 rounded-xl bg-neutral-50 px-3 py-2 text-sm dark:bg-neutral-800/60"
-  >
-    <i class="bi bi-calendar-range text-neutral-400"></i>
-    <span class="flex-1">
-      {{ period.starts_on | date: 'd MMM' }} – {{ period.ends_on ? (period.ends_on | date: 'd MMM y') : 'sin fin' }}
-      <span class="block text-xs text-neutral-500">{{ weekdayNames(period.weekdays) }}</span>
-    </span>
-    <button
-      *ngIf="canEdit"
-      type="button"
-      class="btn btn-ghost px-2 py-1 text-xs text-red-600"
-      aria-label="Quitar periodo"
-      (click)="deleteRemote(period.id)"
-    >
-      <i class="bi bi-trash3"></i>
-    </button>
-  </div>
-
-  <form *ngIf="canEdit" [formGroup]="remoteForm" (ngSubmit)="saveRemote()">
-    <div class="mt-2 grid grid-cols-2 gap-2">
-      <input type="date" class="field" formControlName="starts_on" aria-label="Desde" />
-      <input type="date" class="field" formControlName="ends_on" aria-label="Hasta (opcional)" />
-    </div>
-    <div class="mt-2 flex flex-wrap gap-1">
+      <span class="flex-1 text-xs text-neutral-500">{{ quota > 0 ? 'días al mes' : 'No puede pedir' }}</span>
       <button
-        *ngFor="let day of weekdays"
+        *ngIf="canEdit"
         type="button"
-        class="btn px-2 py-1 text-xs"
-        [class.btn-primary]="days.has(day.value)"
-        [attr.aria-pressed]="days.has(day.value)"
-        [title]="day.label"
-        (click)="toggleDay(day.value)"
+        class="btn px-3 py-1.5 text-xs"
+        [disabled]="quota === (employee.home_office_days_per_month ?? 0) || quota < 0 || quota > 31"
+        (click)="saveQuota()"
       >
-        {{ day.short }}
+        Guardar
       </button>
     </div>
-    <button type="submit" class="btn mt-2 w-full px-2.5 py-1 text-xs" [disabled]="remoteForm.invalid">
-      <i class="bi bi-plus-lg"></i> Agregar periodo
+  </div>
+
+  <!-- 2. Periodos fijos: los asigna RH sin que el empleado lo pida -->
+  <div class="mt-3 rounded-xl border border-neutral-200 p-3 dark:border-neutral-800">
+    <div class="mb-2 flex items-center gap-1">
+      <span class="text-sm font-medium">Periodos asignados por RH</span>
+      <app-help-tip
+        text="Para fijar tú sus días de home office sin que tenga que pedirlos. Ejemplo: todos los viernes del 1 de enero al 31 de marzo."
+      ></app-help-tip>
+    </div>
+
+    <div
+      *ngFor="let period of employee.remote_work_periods"
+      class="mb-2 flex items-center gap-2 rounded-lg bg-neutral-50 px-3 py-2 text-sm dark:bg-neutral-800/60"
+    >
+      <i class="bi bi-calendar-range text-neutral-400" aria-hidden="true"></i>
+      <span class="flex-1">
+        {{ period.starts_on | date: 'd MMM' }} – {{ period.ends_on ? (period.ends_on | date: 'd MMM y') : 'sin fin' }}
+        <span class="block text-xs text-neutral-500">{{ weekdayNames(period.weekdays) }}</span>
+      </span>
+      <button
+        *ngIf="canEdit"
+        type="button"
+        class="btn btn-ghost px-2 py-1 text-xs text-red-600"
+        aria-label="Quitar periodo"
+        (click)="deleteRemote(period.id)"
+      >
+        <i class="bi bi-trash3"></i>
+      </button>
+    </div>
+    <p *ngIf="!employee.remote_work_periods.length && !isFormOpen" class="text-xs text-neutral-500">Sin periodos asignados.</p>
+
+    <button
+      *ngIf="canEdit && !isFormOpen"
+      type="button"
+      class="mt-2 cursor-pointer text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400"
+      (click)="isFormOpen = true"
+    >
+      <i class="bi bi-plus-lg"></i> Asignar periodo
     </button>
-    <p class="mt-1 text-xs text-neutral-500">Sin días marcados = todos los días del rango.</p>
-  </form>
+
+    <form *ngIf="canEdit && isFormOpen" class="mt-2 grid gap-3" [formGroup]="remoteForm" (ngSubmit)="saveRemote()">
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="label text-xs" for="ho-from">Desde</label>
+          <input id="ho-from" type="date" class="field" formControlName="starts_on" />
+        </div>
+        <div>
+          <label class="label text-xs" for="ho-to">Hasta <span class="text-neutral-400">(opcional)</span></label>
+          <input id="ho-to" type="date" class="field" formControlName="ends_on" aria-describedby="ho-to-hint" />
+        </div>
+      </div>
+      <p id="ho-to-hint" class="-mt-2 text-xs text-neutral-500">Sin fecha final, el periodo sigue hasta que lo quites.</p>
+
+      <div>
+        <span class="label text-xs" id="ho-days">Solo estos días <span class="text-neutral-400">(opcional)</span></span>
+        <div class="flex flex-wrap gap-1" role="group" aria-labelledby="ho-days">
+          <button
+            *ngFor="let day of weekdays"
+            type="button"
+            class="btn px-2 py-1 text-xs"
+            [class.btn-primary]="days.has(day.value)"
+            [attr.aria-pressed]="days.has(day.value)"
+            [attr.aria-label]="day.label"
+            [title]="day.label"
+            (click)="toggleDay(day.value)"
+          >
+            {{ day.short }}
+          </button>
+        </div>
+        <p class="mt-1 text-xs text-neutral-500">
+          {{ days.size ? 'Solo los ' + weekdayNames(selectedDays) + ' dentro del rango.' : 'Sin días marcados aplica todos los días del rango.' }}
+        </p>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button type="button" class="btn px-2.5 py-1 text-xs" (click)="cancelForm()">Cancelar</button>
+        <button type="submit" class="btn btn-primary px-2.5 py-1 text-xs" [disabled]="remoteForm.invalid">Guardar periodo</button>
+      </div>
+    </form>
+  </div>
 </section>

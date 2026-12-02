@@ -14,6 +14,7 @@ export interface ActivityFilters extends QueryParams {
   scope?: 'all' | 'general' | 'employees';
   search?: string;
   page?: number;
+  per_page?: number;
 }
 
 /** Bitácora de la empresa: quién hizo qué, sobre qué y cuándo. */

@@ -25,8 +25,8 @@ class PayrollPeriod extends Model{
         'totals',
     ];
     protected $casts = [
-        'starts_on' => 'date',
-        'ends_on' => 'date',
+        'starts_on' => 'date:Y-m-d',
+        'ends_on' => 'date:Y-m-d',
         'closed_at' => 'datetime',
         'totals' => 'array',
     ];

@@ -17,7 +17,10 @@
         try {
           var path = location.pathname;
           var landing = path === '/' || path.indexOf('/legal') === 0;
-          var mode = localStorage.getItem(landing ? 'asist.theme.landing' : 'asist.theme');
+          // El kiosko usa el tema que le dio el panel (claro si aún no lo sabe)
+          var kiosk = path.indexOf('/kiosko') === 0;
+          var mode = localStorage.getItem(kiosk ? 'asist.theme.kiosk' : landing ? 'asist.theme.landing' : 'asist.theme');
+          if (kiosk && !mode) mode = 'light';
           var dark =
             mode === 'dark' ||
             (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -28,7 +31,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>

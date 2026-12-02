@@ -20,7 +20,25 @@
       (photoChanged)="e.photo_url = $event"
     ></app-detalle-datos>
 
+    <!-- Pestañas de la ficha: [hidden] para no perder lo que se esté capturando al cambiar -->
+    <div class="grid grid-cols-4 gap-1 rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800" role="tablist" aria-label="Más del empleado">
+      <button
+        *ngFor="let t of sideTabs"
+        type="button"
+        role="tab"
+        class="btn flex-col gap-0.5 px-1 py-1.5 text-xs"
+        [class.btn-ghost]="sideTab !== t.value"
+        [class.shadow-sm]="sideTab === t.value"
+        [class.font-semibold]="sideTab === t.value"
+        [attr.aria-selected]="sideTab === t.value"
+        (click)="sideTab = t.value"
+      >
+        <i [class]="'bi text-sm bi-' + t.icon" aria-hidden="true"></i> {{ t.label }}
+      </button>
+    </div>
+
     <app-detalle-credencial
+      [hidden]="sideTab !== 'credencial'"
       [employee]="e"
       [company]="auth.user?.company ?? null"
       [canKiosks]="auth.can('kiosks.manage')"
@@ -29,6 +47,7 @@
     ></app-detalle-credencial>
 
     <app-detalle-acceso-app
+      [hidden]="sideTab !== 'app'"
       [employee]="e"
       [canEdit]="canEdit"
       [canUsers]="auth.can('users.manage')"
@@ -36,20 +55,49 @@
       (logged)="onLogged()"
     ></app-detalle-acceso-app>
 
-    <section class="card">
+    <section class="card" [hidden]="sideTab !== 'vacaciones'">
       <div class="mb-3 flex items-center gap-2">
         <span class="grid size-8 place-items-center rounded-lg bg-neutral-100 dark:bg-neutral-800"><i class="bi bi-sun"></i></span>
-        <h3 class="flex-1 text-base">Vacaciones</h3>
+        <h3 class="text-base">Vacaciones</h3>
+        <app-help-tip
+          text="Se calculan por su antigüedad desde la fecha de ingreso. Los usados son solicitudes aprobadas y los por aprobar, las que esperan respuesta."
+        ></app-help-tip>
       </div>
       <app-vacation-balance [balance]="e.vacation"></app-vacation-balance>
     </section>
 
-    <app-detalle-home-office [employee]="e" [canEdit]="canEdit" (updated)="onUpdated()"></app-detalle-home-office>
+    <app-detalle-home-office [hidden]="sideTab !== 'home'" [employee]="e" [canEdit]="canEdit" (updated)="onUpdated()"></app-detalle-home-office>
   </div>
 
-  <!-- Columna derecha: calendario, asistencia y al final el historial -->
+  <!-- Columna derecha en pestañas. [hidden] y no *ngIf: el padre refresca cada
+       pestaña por ViewChild y el PDF fotografía el calendario -->
   <div class="grid min-w-0 content-start gap-5">
+    <div class="flex gap-1 self-start justify-self-start rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800" role="tablist" aria-label="Secciones del empleado">
+      <button
+        *ngFor="let t of tabs"
+        type="button"
+        role="tab"
+        class="btn px-3 py-1.5 text-sm"
+        [class.btn-ghost]="tab !== t.value"
+        [class.shadow-sm]="tab === t.value"
+        [class.font-semibold]="tab === t.value"
+        [attr.aria-selected]="tab === t.value"
+        (click)="tab = t.value"
+      >
+        <i [class]="'bi bi-' + t.icon" aria-hidden="true"></i> {{ t.label }}
+      </button>
+    </div>
+
+    <app-detalle-estadisticas
+      [hidden]="tab === 'historial'"
+      [view]="tab === 'dias' ? 'dias' : 'resumen'"
+      [key]="e.public_id"
+      [firstName]="e.first_name"
+      (report)="downloadReport($event)"
+    ></app-detalle-estadisticas>
+
     <app-detalle-calendario
+      [hidden]="tab !== 'asistencia'"
       [key]="e.public_id"
       [employee]="e"
       [canManage]="auth.can('attendance.manage')"
@@ -57,12 +105,6 @@
       (changed)="onAttendanceChanged()"
     ></app-detalle-calendario>
 
-    <app-detalle-estadisticas
-      [key]="e.public_id"
-      [firstName]="e.first_name"
-      (report)="downloadReport($event)"
-    ></app-detalle-estadisticas>
-
-    <app-detalle-bitacora [key]="e.public_id"></app-detalle-bitacora>
+    <app-detalle-bitacora [hidden]="tab !== 'historial'" [key]="e.public_id"></app-detalle-bitacora>
   </div>
 </div>

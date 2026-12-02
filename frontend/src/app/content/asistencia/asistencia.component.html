@@ -1,6 +1,6 @@
 <app-page-header
   heading="Asistencia"
-  description="Checadas de app, kiosko y registros manuales. Toca una fila para ver dónde se registró."
+  description="Checadas de app, kiosko y registros manuales. Toca una fila para ver la oficina y la validación de zona."
 >
   <button *ngIf="canManage" type="button" class="btn btn-primary" (click)="openManualModal()">
     <i class="bi bi-plus-lg"></i> Registro manual
@@ -65,11 +65,8 @@
         </td>
         <td class="text-sm text-neutral-600 dark:text-neutral-400">{{ channels[record.channel] }}</td>
         <td class="text-sm">
-          <span *ngIf="record.geofence_skipped" class="badge">Home office</span>
-          <ng-container *ngIf="!record.geofence_skipped">
-            <span *ngIf="record.distance_meters !== null">a {{ record.distance_meters | number: '1.0-0' }} m</span>
-            <span *ngIf="record.distance_meters === null" class="text-neutral-400">—</span>
-          </ng-container>
+          <div class="truncate">{{ record.office?.name ?? '—' }}</div>
+          <div class="text-xs" [ngClass]="zone(record).css">{{ zone(record).label }}</div>
         </td>
         <td *ngIf="canManage" class="pr-5 text-right" (click)="$event.stopPropagation()">
           <button
@@ -87,6 +84,15 @@
       </tr>
     </tbody>
   </table>
+  <app-paginator
+    class="block border-t border-neutral-100 px-5 py-3 empty:hidden dark:border-neutral-800"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="total"
+    [perPage]="perPage"
+    (pageChange)="loadRecords($event)"
+    (perPageChange)="perPage = $event; loadRecords()"
+  ></app-paginator>
 </div>
 
 <!-- Dónde se registró -->
@@ -100,22 +106,25 @@
     {{ record.type === 'check_in' ? 'Entrada' : 'Salida' }} ·
     {{ record.recorded_at | tzDate: 'datetime' : record.office?.timezone }} (hora de {{ record.office?.name }}) ·
     {{ channels[record.channel] }}
-    <ng-container *ngIf="record.accuracy_meters">
-      · precisión GPS ±{{ record.accuracy_meters | number: '1.0-0' }} m
-    </ng-container>
   </p>
-  <div *ngIf="record.latitude !== null && record.office?.latitude; else sinCoordenadas" class="h-80">
+  <div class="mb-3 flex items-start gap-2 rounded-xl border border-neutral-200 p-3 text-sm dark:border-neutral-800">
+    <i class="bi bi-shield-check mt-0.5 text-blue-600" aria-hidden="true"></i>
+    <div>
+      <div class="font-semibold">{{ record.office?.name ?? 'Sin oficina' }} · <span [ngClass]="zone(record).css">{{ zone(record).label }}</span></div>
+      <p class="text-xs text-neutral-500">
+        Por privacidad no guardamos dónde estaba el empleado: su ubicación solo se usa al checar para validar que esté en la zona
+        de la oficina. Aquí ves la oficina y el resultado de esa validación.
+      </p>
+    </div>
+  </div>
+  <div *ngIf="record.office?.latitude" class="h-72">
     <app-geofence-map
       class="block h-full"
       [latitude]="record.office!.latitude"
       [longitude]="record.office!.longitude"
       [radius]="record.office!.geofence_radius"
-      [marker]="{ latitude: record.latitude!, longitude: record.longitude!, label: 'Checó aquí' }"
     ></app-geofence-map>
   </div>
-  <ng-template #sinCoordenadas>
-    <p class="py-6 text-center text-neutral-500">Checada sin coordenadas (kiosko, registro manual o sin GPS).</p>
-  </ng-template>
   <div modal-footer>
     <button class="btn" type="button" (click)="selected = null">Cerrar</button>
   </div>
@@ -130,11 +139,13 @@
   <form [formGroup]="manualForm" id="manual-form" class="grid gap-3" (ngSubmit)="saveManual()">
     <div>
       <label class="label" for="m-employee">Empleado</label>
-      <select id="m-employee" class="field" formControlName="employee_id" [class.invalid]="isFieldInvalid('employee_id')">
-        <option *ngFor="let employee of employees" [ngValue]="employee.id">
-          {{ employee.first_name }} {{ employee.last_name }} · {{ employee.employee_code }}
-        </option>
-      </select>
+      <app-search-select
+        inputId="m-employee"
+        formControlName="employee_id"
+        placeholder="Busca al empleado"
+        [options]="employeeOptions"
+        [invalid]="isFieldInvalid('employee_id')"
+      ></app-search-select>
       <p *ngIf="isFieldInvalid('employee_id')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('employee_id') }}</p>
     </div>
     <div>

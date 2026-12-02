@@ -12,6 +12,7 @@ import { errorMessage } from '../../utils/error-message';
 import { REQUEST_TYPE_LABELS, STATUS_LABELS } from '../../utils/labels';
 import { ModalComponent } from '../shippets/modal/modal.component';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
+import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 import { VacationBalanceComponent } from '../shippets/vacation-balance/vacation-balance.component';
 
@@ -27,6 +28,7 @@ import { VacationBalanceComponent } from '../shippets/vacation-balance/vacation-
     ModalComponent,
     SkeletonComponent,
     VacationBalanceComponent,
+    PaginatorComponent
   ],
   templateUrl: './solicitudes.component.html',
   styleUrl: './solicitudes.component.css',
@@ -34,6 +36,10 @@ import { VacationBalanceComponent } from '../shippets/vacation-balance/vacation-
 export class SolicitudesComponent implements OnInit {
   loading = true;
   requests: EmployeeRequest[] = [];
+  page = 1;
+  lastPage = 1;
+  total = 0;
+  perPage = PAGE_SIZES[0];
   status = 'pending';
   labels = STATUS_LABELS;
   types: Record<string, string> = REQUEST_TYPE_LABELS;
@@ -69,10 +75,15 @@ export class SolicitudesComponent implements OnInit {
     return this.requestForm.get('type')!.value;
   }
 
-  loadRequests(): void {
-    this.solicitudService.list({ status: this.status }).subscribe({
-      next: (page) => {
-        this.requests = page.data;
+  /** Sin página = vuelve a la 1 (al cambiar el filtro o tras aprobar/rechazar/crear). */
+  loadRequests(page = 1): void {
+    this.loading = true;
+    this.solicitudService.list({ status: this.status, page, per_page: this.perPage }).subscribe({
+      next: (result) => {
+        this.requests = result.data;
+        this.page = result.current_page;
+        this.lastPage = result.last_page;
+        this.total = result.total;
         this.loading = false;
       },
       error: (e) => {

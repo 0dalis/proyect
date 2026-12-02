@@ -1,0 +1,30 @@
+/* Línea que recorre el marco del QR: indica que la cámara está leyendo */
+.kiosk-scanline {
+  top: 8%;
+  animation: kiosk-scan 2.2s ease-in-out infinite alternate;
+}
+@keyframes kiosk-scan {
+  to {
+    top: 92%;
+  }
+}
+
+/* Barra que se vacía hasta que el aviso se cierra solo (la duración la pone la plantilla) */
+.kiosk-countdown {
+  width: 100%;
+  animation-name: kiosk-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes kiosk-countdown {
+  to {
+    width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiosk-scanline {
+    animation: none;
+    top: 50%;
+  }
+}

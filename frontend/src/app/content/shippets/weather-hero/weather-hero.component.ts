@@ -1,7 +1,7 @@
 import { NgIf } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
 import { AuthService } from '../../../services/auth.service';
-import { WeatherService, WeatherState } from '../../../services/weather.service';
+import { WeatherPosition, WeatherService, WeatherState } from '../../../services/weather.service';
 
 const KIND_ICONS: Record<string, string> = {
   'clear-day': 'bi-sun-fill',
@@ -19,7 +19,8 @@ const KIND_ICONS: Record<string, string> = {
  *     <a class="btn" routerLink="...">acción a la derecha (proyectada)</a>
  *   </app-weather-hero>
  *
- * Inputs: heading (obligatorio), description (opcional).
+ * Inputs: heading (obligatorio), description (opcional), location (ubicación fija, sin
+ * pedir geolocalización ni "usar mi ubicación": la usa el kiosko con su oficina).
  * Encabezado del inicio con el clima real (Open-Meteo + geolocalización) de
  * fondo, estilo app Clima de iOS. Si el clima no carga, queda un degradado neutro.
  */
@@ -33,6 +34,7 @@ const KIND_ICONS: Record<string, string> = {
 export class WeatherHeroComponent implements OnInit {
   @Input() heading = '';
   @Input() description?: string | null;
+  @Input() location?: WeatherPosition | null;
 
   weather: WeatherState | null = null;
   loading = true;
@@ -53,7 +55,7 @@ export class WeatherHeroComponent implements OnInit {
    * "usar mi ubicación". Al empleado no, él siempre ve el de su oficina.
    */
   get notice(): boolean {
-    return !!this.weather && this.weather.source !== 'device' && this.auth.user?.role !== 'employee';
+    return !this.location && !!this.weather && this.weather.source !== 'device' && this.auth.user?.role !== 'employee';
   }
 
   get icon(): string {
@@ -66,7 +68,7 @@ export class WeatherHeroComponent implements OnInit {
 
   loadWeather(): void {
     this.loading = true;
-    this.weatherService.current().subscribe({
+    this.weatherService.current(this.location ?? undefined).subscribe({
       next: (state) => {
         this.weather = state;
         this.loading = false;

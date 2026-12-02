@@ -36,8 +36,9 @@ export class EventoService {
 
   constructor(private http: HttpClient) {}
 
+  /** Los más recientes (hasta 100): la vista los separa en Próximos/Pasados y pagina. */
   list(): Observable<Paginated<CompanyEvent>> {
-    return this.http.get<Paginated<CompanyEvent>>(`${this.api}/events`);
+    return this.http.get<Paginated<CompanyEvent>>(`${this.api}/events`, { params: { per_page: 100 } });
   }
 
   show(id: number): Observable<CompanyEvent & { invitees: EventInvitee[] }> {

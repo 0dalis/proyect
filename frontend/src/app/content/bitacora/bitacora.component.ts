@@ -10,6 +10,7 @@ import { saveBlob } from '../../utils/download';
 import { errorMessage } from '../../utils/error-message';
 import { ActivityTimelineComponent } from '../shippets/activity-timeline/activity-timeline.component';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
+import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 
 type Scope = 'all' | 'general' | 'employees';
@@ -18,10 +19,11 @@ type Scope = 'all' | 'general' | 'employees';
  * Bitácora general: cada acción del sistema, quién la hizo y cuándo. Las
  * acciones sobre un empleado (justificaciones, cambios) enlazan a su detalle.
  */
+import { SearchOption, SearchSelectComponent } from '../shippets/search-select/search-select.component';
 @Component({
   selector: 'app-bitacora',
   standalone: true,
-  imports: [NgIf, NgFor, ReactiveFormsModule, PageHeaderComponent, ActivityTimelineComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, ReactiveFormsModule, PageHeaderComponent, ActivityTimelineComponent, SkeletonComponent, PaginatorComponent, SearchSelectComponent],
   templateUrl: './bitacora.component.html',
   styleUrl: './bitacora.component.css',
 })
@@ -31,8 +33,13 @@ export class BitacoraComponent implements OnInit {
   actions: Record<string, string> = {};
   actionOptions: { value: string; label: string }[] = [];
   users: AccessUser[] = [];
+
+  get userOptions(): SearchOption[] {
+    return [{ value: null, label: 'Todos los usuarios' }, ...this.users.map((u) => ({ value: u.id, label: u.name }))];
+  }
   page = 1;
   lastPage = 1;
+  perPage = PAGE_SIZES[0];
   total = 0;
 
   scopes: { value: Scope; label: string; icon: string }[] = [
@@ -78,7 +85,7 @@ export class BitacoraComponent implements OnInit {
 
   loadEntries(page = 1): void {
     this.loading = true;
-    this.bitacoraService.list({ ...this.filters, page }).subscribe({
+    this.bitacoraService.list({ ...this.filters, page, per_page: this.perPage }).subscribe({
       next: (result) => {
         this.entries = result.data;
         this.actions = result.actions;

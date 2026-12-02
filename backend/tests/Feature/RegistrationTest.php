@@ -200,6 +200,29 @@ class RegistrationTest extends TestCase
         $this->as($this->ownerOf($company))->postJson('/api/employees', $payload)->assertCreated();
     }
 
+    public function test_reactivating_a_terminated_employee_needs_a_free_seat(): void
+    {
+        $company = $this->createCompany('free');
+        $employees = collect(range(1, 5))->map(fn () => $this->createEmployee($company));
+        $owner = $this->ownerOf($company);
+        app(TenantManager::class)->connect($company);
+        $first = $employees->first();
+
+        // La baja libera su lugar y otro lo ocupa: el plan queda lleno
+        $this->as($owner)->putJson("/api/employees/{$first->public_id}", ['status' => 'terminated'])->assertOk();
+        $this->assertNotNull($first->fresh()->terminated_on);
+        $this->createEmployee($company);
+
+        $this->as($owner)->putJson("/api/employees/{$first->public_id}", ['status' => 'active'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.status.0', $company->limitReachedMessage('employees'));
+
+        // Con un lugar libre sí vuelve, y sin fecha de baja
+        $this->as($owner)->putJson("/api/employees/{$employees->last()->public_id}", ['status' => 'inactive'])->assertOk();
+        $this->as($owner)->putJson("/api/employees/{$first->public_id}", ['status' => 'active'])->assertOk();
+        $this->assertNull($first->fresh()->terminated_on);
+    }
+
     public function test_above_the_biggest_plan_the_owner_is_invited_to_a_custom_plan(): void
     {
         $company = $this->createCompany('premium');

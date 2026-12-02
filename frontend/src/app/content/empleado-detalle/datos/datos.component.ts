@@ -1,4 +1,4 @@
-import { NgIf } from '@angular/common';
+import { NgFor, NgIf } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, from, Observable, switchMap, tap, throwError } from 'rxjs';
@@ -19,7 +19,7 @@ import { InlineFieldComponent, InlineOption } from '../../shippets/inline-field/
 @Component({
   selector: 'app-detalle-datos',
   standalone: true,
-  imports: [NgIf, RouterLink, InlineFieldComponent, ImageUploadComponent],
+  imports: [NgIf, NgFor, RouterLink, InlineFieldComponent, ImageUploadComponent],
   templateUrl: './datos.component.html',
 })
 export class DetalleDatosComponent implements OnChanges {
@@ -27,6 +27,8 @@ export class DetalleDatosComponent implements OnChanges {
   @Input() catalogos: Catalogos = { offices: [], shifts: [], areas: [] };
   @Input() canEdit = false;
   @Input() canPayroll = false;
+  /** Ficha recortada; "Ver completo" la despliega */
+  expanded = false;
   @Output() updated = new EventEmitter<void>();
   @Output() photoChanged = new EventEmitter<string | null>();
 
@@ -36,11 +38,8 @@ export class DetalleDatosComponent implements OnChanges {
   areaOptions: InlineOption[] = [];
   officeOptions: InlineOption[] = [];
   shiftOptions: InlineOption[] = [];
-  statusOptions: InlineOption[] = [
-    { value: 'active', label: 'Activo' },
-    { value: 'inactive', label: 'Inactivo' },
-    { value: 'terminated', label: 'Baja (bloquea su acceso)' },
-  ];
+  /** Select de estatus abierto (en el encabezado de la ficha). */
+  isStatusOpen = false;
   workModeOptions: InlineOption[] = [
     { value: 'onsite', label: 'Presencial (con geocerca)' },
     { value: 'remote', label: 'Home office permanente' },
@@ -89,6 +88,41 @@ export class DetalleDatosComponent implements OnChanges {
   }
 
   /** Devuelve la función que guarda un campo; app-inline-field la llama. */
+  /**
+   * Cambios de estatus permitidos:
+   *  activo → inactivo (suspendido) o baja · inactivo → activo (si el perfil está completo) o baja · baja → reactivar.
+   * Activar revisa en el backend que haya lugar en el plan.
+   */
+  trackByValue = (_: number, o: { value: string }) => o.value;
+
+  get statusChoices(): { value: string; label: string; disabled?: boolean }[] {
+    const e = this.employee;
+    if (e.status === 'active') {
+      return [
+        { value: 'inactive', label: 'Inactivo (suspendido)' },
+        { value: 'terminated', label: 'Dar de baja' },
+      ];
+    }
+    if (e.status === 'inactive') {
+      return [
+        e.needs_setup
+          ? { value: 'active', label: 'Activo · completa su perfil primero', disabled: true }
+          : { value: 'active', label: 'Activo' },
+        { value: 'terminated', label: 'Dar de baja' },
+      ];
+    }
+    return [{ value: 'active', label: 'Reactivar (activo)' }];
+  }
+
+  changeStatus(select: HTMLSelectElement): void {
+    const value = select.value;
+    this.saveField('status', 'Estatus')(value).subscribe({
+      next: () => (this.isStatusOpen = false),
+      // Cancelado o rechazado (sin lugar en el plan, perfil incompleto): el select vuelve a "Cambiar a…"
+      error: () => (select.value = ''),
+    });
+  }
+
   saveField(field: string, label: string): (value: string) => Observable<unknown> {
     let save = this.saveFns.get(field);
     if (!save) {

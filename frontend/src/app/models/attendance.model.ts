@@ -11,9 +11,7 @@ export interface AttendanceRecord {
   minutes_late: number;
   minutes_early: number;
   overtime_minutes?: number;
-  latitude: number | null;
-  longitude: number | null;
-  accuracy_meters: number | null;
+  /** Distancia a la oficina al checar: lo único que queda de la validación de zona (las coordenadas no se guardan). */
   distance_meters: number | null;
   geofence_skipped: boolean;
   is_justified: boolean;
@@ -54,12 +52,12 @@ export interface DashboardData {
   }[];
   pending_requests: number;
   pending_by_type: Partial<Record<string, number>>;
-  pending_devices: number;
 }
 
 export type TeamState =
   | 'on_time'
   | 'late'
+  | 'overdue'
   | 'missing'
   | 'vacation'
   | 'leave'
@@ -173,5 +171,7 @@ export interface Device {
   approved_at: string | null;
   revoked_at: string | null;
   last_used_at: string | null;
+  /** Sesión abierta en la app ahora (con token y sin vencer por inactividad). */
+  has_session?: boolean;
   employee?: { id: number; first_name: string; last_name: string };
 }

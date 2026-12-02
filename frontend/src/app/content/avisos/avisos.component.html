@@ -1,133 +1,202 @@
 <app-page-header
   heading="Avisos"
-  description="Llegan como notificación push a la app y quedan en su bandeja. Opcionalmente, también en el kiosko."
-></app-page-header>
+  description="Mensajes para tus empleados: les llegan como notificación a la app y quedan en su bandeja."
+>
+  <button type="button" class="btn btn-primary" (click)="openForm()">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i> Nuevo aviso
+  </button>
+</app-page-header>
 
-<div class="grid gap-4 sm:grid-cols-2">
-  <form class="card grid content-start gap-4" [formGroup]="avisoForm" (ngSubmit)="saveAviso()">
-    <h3>Nuevo aviso</h3>
-
+<!-- KPIs -->
+<div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+  <div class="card flex items-center gap-3 !py-3.5">
+    <span class="kpi-icon bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400" aria-hidden="true"><i class="bi bi-send"></i></span>
     <div>
-      <label class="label" for="av-title">Título</label>
-      <input
-        id="av-title"
-        class="field"
-        formControlName="title"
-        placeholder="Ej. Horas extra el día 15"
-        [class.invalid]="isFieldInvalid('title')"
-      />
-      <p *ngIf="isFieldInvalid('title')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('title') }}</p>
+      <div class="text-xl leading-tight font-semibold tabular-nums">{{ sentThisMonth }}</div>
+      <div class="text-xs text-neutral-500">Enviados este mes</div>
     </div>
-
+  </div>
+  <div class="card flex items-center gap-3 !py-3.5">
+    <span class="kpi-icon bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400" aria-hidden="true"><i class="bi bi-eye"></i></span>
     <div>
-      <label class="label" for="av-body">Mensaje</label>
-      <textarea
-        id="av-body"
-        rows="4"
-        class="field"
-        formControlName="body"
-        [class.invalid]="isFieldInvalid('body')"
-      ></textarea>
-      <p *ngIf="isFieldInvalid('body')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('body') }}</p>
-    </div>
-
-    <div>
-      <label class="label" for="av-link">Enlace (opcional)</label>
-      <input
-        id="av-link"
-        class="field"
-        formControlName="link_url"
-        placeholder="https://forms.gle/..."
-        [class.invalid]="isFieldInvalid('link_url')"
-      />
-      <p *ngIf="isFieldInvalid('link_url')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('link_url') }}</p>
-    </div>
-
-    <div>
-      <label class="label" for="av-audience">¿Para quién?</label>
-      <select id="av-audience" class="field" formControlName="audience_type">
-        <option value="all">Toda la empresa</option>
-        <option value="areas">Áreas</option>
-        <option value="offices">Oficinas</option>
-        <option value="roles">Roles</option>
-        <option value="employees">Personas específicas</option>
-      </select>
-    </div>
-
-    <div *ngIf="audience !== 'all'">
-      <label class="label" for="av-ids">Elige</label>
-      <select
-        id="av-ids"
-        multiple
-        size="6"
-        class="field"
-        formControlName="audience_ids"
-        [class.invalid]="isFieldInvalid('audience_ids')"
-        [ngSwitch]="audience"
-      >
-        <ng-container *ngSwitchCase="'areas'">
-          <option *ngFor="let a of areas" [ngValue]="a.id">{{ a.name }}</option>
-        </ng-container>
-        <ng-container *ngSwitchCase="'offices'">
-          <option *ngFor="let o of offices" [ngValue]="o.id">{{ o.name }}</option>
-        </ng-container>
-        <ng-container *ngSwitchCase="'roles'">
-          <option *ngFor="let r of roles" [ngValue]="r.value">{{ r.label }}</option>
-        </ng-container>
-        <ng-container *ngSwitchCase="'employees'">
-          <option *ngFor="let e of employees" [ngValue]="e.id">{{ e.first_name }} {{ e.last_name }}</option>
-        </ng-container>
-      </select>
-      <p *ngIf="isFieldInvalid('audience_ids')" class="mt-1 text-xs text-red-600">
-        {{ getErrorMessage('audience_ids') }}
-      </p>
-      <p class="mt-1 text-xs text-neutral-500">Ctrl + clic para elegir varios.</p>
-    </div>
-
-    <label class="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
-      <input type="checkbox" formControlName="show_on_kiosk" />
-      Publicar también en "Noticias empresa" (kiosko y app)
-    </label>
-
-    <div>
-      <label class="label" for="av-publish">Programar envío (opcional)</label>
-      <input
-        id="av-publish"
-        type="datetime-local"
-        class="field"
-        formControlName="publish_at"
-        [class.invalid]="isFieldInvalid('publish_at')"
-      />
-      <p *ngIf="isFieldInvalid('publish_at')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('publish_at') }}</p>
-    </div>
-
-    <div>
-      <button class="btn btn-primary" type="submit" [disabled]="sending">
-        <i class="bi bi-send" aria-hidden="true"></i> Enviar aviso
-      </button>
-    </div>
-  </form>
-
-  <section *ngIf="loading" class="card"><app-skeleton type="lines" [rows]="8"></app-skeleton></section>
-
-  <section *ngIf="!loading" class="card">
-    <h3 class="mb-2">Enviados</h3>
-    <div
-      *ngFor="let item of announcements"
-      class="border-b border-neutral-200 py-3 last:border-0 dark:border-neutral-800"
-    >
-      <div class="flex flex-wrap items-center gap-3">
-        <strong>{{ item.title }}</strong>
-        <span *ngIf="item.show_on_kiosk" class="badge">Kiosko</span>
-        <span class="flex-1"></span>
-        <span class="text-sm text-neutral-500">{{ item.created_at | date: 'short' }}</span>
+      <div class="text-xl leading-tight font-semibold tabular-nums">{{ readRate === null ? '—' : readRate + '%' }}</div>
+      <div class="flex items-center gap-1 text-xs text-neutral-500">
+        Lectura promedio
+        <app-help-tip text="De todas las personas que recibieron tus avisos, cuántas los abrieron en la app."></app-help-tip>
       </div>
-      <p class="my-1 text-sm">{{ item.body }}</p>
-      <a *ngIf="item.link_url" [href]="item.link_url" target="_blank" rel="noopener" class="text-sm">{{
-        item.link_url
-      }}</a>
-      <div class="text-sm text-neutral-500">Leído por {{ item.read_count }} de {{ item.recipients_count }}</div>
     </div>
-    <p *ngIf="!announcements.length" class="py-6 text-center text-sm text-neutral-500">Aún no has enviado avisos.</p>
-  </section>
+  </div>
+  <div class="card flex items-center gap-3 !py-3.5">
+    <span class="kpi-icon bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400" aria-hidden="true"><i class="bi bi-clock"></i></span>
+    <div>
+      <div class="text-xl leading-tight font-semibold tabular-nums">{{ scheduledCount }}</div>
+      <div class="flex items-center gap-1 text-xs text-neutral-500">
+        Programados
+        <app-help-tip text="Avisos con fecha de envío futura. Se envían solos a esa hora; mientras tanto nadie los ve."></app-help-tip>
+      </div>
+    </div>
+  </div>
 </div>
+
+<section *ngIf="loading" class="card"><app-skeleton type="lines" [rows]="8"></app-skeleton></section>
+
+<!-- Lista -->
+<section *ngIf="!loading && announcements.length" class="grid gap-3">
+  <article *ngFor="let item of pagedAnnouncements" class="card">
+    <div class="flex flex-wrap items-start gap-3">
+      <span class="kpi-icon bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300" aria-hidden="true">
+        <i class="bi bi-megaphone"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-base">{{ item.title }}</h3>
+          <span *ngIf="isScheduled(item); else sentBadge" class="badge pending rounded-full">
+            <i class="bi bi-clock" aria-hidden="true"></i> Programado · {{ item.publish_at | date: "d MMM, HH:mm" }}
+          </span>
+          <ng-template #sentBadge><span class="badge on_time rounded-full">Enviado</span></ng-template>
+          <span *ngIf="item.show_on_kiosk" class="badge rounded-full" title="También se ve en Noticias del kiosko y la app">
+            <i class="bi bi-display" aria-hidden="true"></i> Noticias
+          </span>
+        </div>
+        <p class="mt-0.5 text-xs text-neutral-500">
+          <i class="bi bi-people" aria-hidden="true"></i> {{ audienceText(item) }} · {{ item.created_at | date: "d MMM y, HH:mm" }}
+        </p>
+        <p class="mt-2 line-clamp-2 text-sm text-neutral-700 dark:text-neutral-300">{{ item.body }}</p>
+        <a *ngIf="item.link_url" [href]="item.link_url" target="_blank" rel="noopener" class="mt-1 inline-flex items-center gap-1 text-sm">
+          <i class="bi bi-link-45deg" aria-hidden="true"></i> Ver enlace
+        </a>
+      </div>
+
+      <!-- Lectura -->
+      <div *ngIf="!isScheduled(item)" class="w-full sm:w-48">
+        <div class="mb-1 flex justify-between text-xs">
+          <span class="text-neutral-500">Lo leyeron</span>
+          <strong class="tabular-nums">{{ item.read_count ?? 0 }} de {{ item.recipients_count ?? 0 }}</strong>
+        </div>
+        <div class="h-2 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800" role="img" [attr.aria-label]="readPercent(item) + '% lo leyó'">
+          <div class="h-full rounded-full bg-green-500" [style.width.%]="readPercent(item)"></div>
+        </div>
+        <div class="mt-1 text-right text-xs text-neutral-500 tabular-nums">{{ readPercent(item) }}%</div>
+      </div>
+    </div>
+  </article>
+  <app-paginator
+    class="card block !py-3"
+    [page]="page"
+    [lastPage]="lastPage"
+    [total]="announcements.length"
+    [perPage]="perPage"
+    (pageChange)="page = $event"
+    (perPageChange)="perPage = $event; page = 1"
+  ></app-paginator>
+</section>
+
+<!-- Vacío -->
+<section *ngIf="!loading && !announcements.length" class="card grid place-items-center gap-2 py-12 text-center">
+  <span class="grid size-14 place-items-center rounded-2xl bg-blue-50 text-2xl text-blue-600 dark:bg-blue-950 dark:text-blue-400" aria-hidden="true">
+    <i class="bi bi-megaphone"></i>
+  </span>
+  <h3 class="text-base">Aún no has enviado avisos</h3>
+  <p class="max-w-md text-sm text-neutral-500">
+    Úsalos para cambios de horario, días festivos, juntas o encuestas. Llegan al celular de tus empleados y ves quién los leyó.
+  </p>
+  <button type="button" class="btn btn-primary mt-2" (click)="openForm()"><i class="bi bi-plus-lg" aria-hidden="true"></i> Enviar el primero</button>
+</section>
+
+<!-- Nuevo aviso -->
+<app-modal *ngIf="isFormOpen" heading="Nuevo aviso" size="xl" (closed)="closeForm()">
+  <div class="grid gap-6 md:grid-cols-[minmax(0,1fr)_17rem]">
+    <form class="grid content-start gap-4" [formGroup]="avisoForm" (ngSubmit)="saveAviso()">
+      <div>
+        <label class="label" for="av-title">Título</label>
+        <input id="av-title" class="field" formControlName="title" maxlength="150" placeholder="Ej. Horas extra el día 15" [class.invalid]="isFieldInvalid('title')" />
+        <p *ngIf="isFieldInvalid('title')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('title') }}</p>
+      </div>
+
+      <div>
+        <label class="label" for="av-body">Mensaje</label>
+        <textarea id="av-body" rows="4" class="field" formControlName="body" [class.invalid]="isFieldInvalid('body')"></textarea>
+        <p *ngIf="isFieldInvalid('body')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('body') }}</p>
+      </div>
+
+      <div>
+        <label class="label flex items-center gap-1" for="av-link">
+          Enlace (opcional)
+          <app-help-tip text="Un formulario, documento o página. En la app aparece un botón para abrirlo."></app-help-tip>
+        </label>
+        <input id="av-link" class="field" formControlName="link_url" placeholder="https://forms.gle/..." [class.invalid]="isFieldInvalid('link_url')" />
+        <p *ngIf="isFieldInvalid('link_url')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('link_url') }}</p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label class="label flex items-center gap-1" for="av-audience">
+            ¿Para quién?
+            <app-help-tip text="Solo le llega a quien elijas. Por áreas u oficinas incluye a todos los empleados activos de ellas."></app-help-tip>
+          </label>
+          <select id="av-audience" class="field" formControlName="audience_type">
+            <option value="all">Toda la empresa</option>
+            <option value="areas">Áreas</option>
+            <option value="offices">Oficinas</option>
+            <option value="roles">Roles</option>
+            <option value="employees">Personas específicas</option>
+          </select>
+        </div>
+        <div>
+          <label class="label flex items-center gap-1" for="av-publish">
+            Programar envío (opcional)
+            <app-help-tip text="Se envía solo a esa hora. Mientras tanto nadie lo ve. Vacío: se envía ahora."></app-help-tip>
+          </label>
+          <input id="av-publish" type="datetime-local" class="field" formControlName="publish_at" [class.invalid]="isFieldInvalid('publish_at')" />
+          <p *ngIf="isFieldInvalid('publish_at')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('publish_at') }}</p>
+        </div>
+      </div>
+
+      <div *ngIf="audience !== 'all'">
+        <label class="label" for="av-ids">Elige</label>
+        <app-search-select
+          inputId="av-ids"
+          formControlName="audience_ids"
+          placeholder="Elige a quién"
+          [multiple]="true"
+          [options]="audienceOptions"
+          [invalid]="isFieldInvalid('audience_ids')"
+        ></app-search-select>
+        <p *ngIf="isFieldInvalid('audience_ids')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('audience_ids') }}</p>
+      </div>
+
+      <label class="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
+        <input type="checkbox" formControlName="show_on_kiosk" />
+        Publicar también en "Noticias empresa"
+        <app-help-tip text="Además de la notificación, queda visible en la sección Noticias del kiosko y de la app para todos."></app-help-tip>
+      </label>
+    </form>
+
+    <!-- Vista previa: así le llega al celular -->
+    <aside class="rounded-2xl bg-neutral-100 p-4 dark:bg-neutral-800/60" aria-label="Vista previa">
+      <p class="mb-3 text-xs font-semibold tracking-wide text-neutral-500 uppercase">Así le llega</p>
+      <div class="rounded-xl bg-white p-3 shadow-sm dark:bg-neutral-900">
+        <div class="mb-1.5 flex items-center gap-1.5 text-[11px] text-neutral-500">
+          <span class="grid size-4 place-items-center rounded bg-blue-600 text-[9px] text-white" aria-hidden="true"><i class="bi bi-megaphone-fill"></i></span>
+          AsistControl · {{ avisoForm.value.publish_at ? (avisoForm.value.publish_at | date: "d MMM, HH:mm") : "ahora" }}
+        </div>
+        <div class="text-sm font-semibold break-words">{{ avisoForm.value.title || "Título del aviso" }}</div>
+        <div class="line-clamp-3 text-xs break-words text-neutral-600 dark:text-neutral-400">{{ avisoForm.value.body || "Aquí va tu mensaje." }}</div>
+        <div *ngIf="avisoForm.value.link_url" class="mt-2 inline-flex rounded-md bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+          Abrir enlace
+        </div>
+      </div>
+      <p class="mt-3 text-xs text-neutral-500">
+        <i class="bi bi-info-circle" aria-hidden="true"></i> Una vez enviado no se puede editar ni borrar. Revisa antes de enviar.
+      </p>
+    </aside>
+  </div>
+
+  <div modal-footer>
+    <button type="button" class="btn" (click)="closeForm()">Cancelar</button>
+    <button type="button" class="btn btn-primary" [disabled]="sending" (click)="saveAviso()">
+      <i class="bi" [class.bi-send]="!avisoForm.value.publish_at" [class.bi-clock]="avisoForm.value.publish_at" aria-hidden="true"></i>
+      {{ avisoForm.value.publish_at ? "Programar aviso" : "Enviar aviso" }}
+    </button>
+  </div>
+</app-modal>

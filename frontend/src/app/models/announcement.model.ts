@@ -5,6 +5,9 @@ export interface Announcement {
   link_url: string | null;
   audience_type: string;
   show_on_kiosk: boolean;
+  audience_ids?: (number | string)[] | null;
+  /** Si es futuro, el aviso está programado y nadie lo ve todavía. */
+  publish_at?: string | null;
   created_at: string;
   recipients_count?: number;
   read_count?: number;

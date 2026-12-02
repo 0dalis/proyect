@@ -7,19 +7,22 @@ import { DialogService } from '../../../services/dialog.service';
 import { EmpleadoService } from '../../../services/empleado.service';
 import { ToastService } from '../../../services/toast.service';
 import { errorMessage } from '../../../utils/error-message';
+import { APP_STATUS } from '../../../utils/labels';
 
 /**
  * Interruptor "Acceso a la app": encenderlo pide el correo; apagarlo pide
  * confirmación. Con app activa muestra su usuario y permite reenviar el acceso.
  *   <app-detalle-acceso-app [employee]="e" [canEdit]="..." [canUsers]="..." (updated)="..." (logged)="...">
  */
+import { HelpTipComponent } from '../../shippets/help-tip/help-tip.component';
 @Component({
   selector: 'app-detalle-acceso-app',
   standalone: true,
-  imports: [NgIf, DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [NgIf, DatePipe, ReactiveFormsModule, RouterLink, HelpTipComponent],
   templateUrl: './acceso-app.component.html',
 })
 export class DetalleAccesoAppComponent {
+  appStatus = APP_STATUS;
   @Input() employee!: EmployeeDetail;
   @Input() canEdit = false;
   @Input() canUsers = false;

@@ -22,6 +22,7 @@ class kioskController extends Controller{
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'office_id' => ['required', $this->tenantExists('offices')],
+            'theme' => ['sometimes', 'in:'.implode(',', Kiosk::THEMES)],
         ]);
 
         $kiosk = new Kiosk($data);
@@ -35,6 +36,7 @@ class kioskController extends Controller{
             'name' => ['sometimes', 'string', 'max:120'],
             'office_id' => ['sometimes', $this->tenantExists('offices')],
             'is_active' => ['sometimes', 'boolean'],
+            'theme' => ['sometimes', 'in:'.implode(',', Kiosk::THEMES)],
         ]));
 
         return response()->json($kiosk);
@@ -47,6 +49,10 @@ class kioskController extends Controller{
         return response()->json(['token' => $token]);
     }
 
+    /**
+     * Las checadas hechas en él se conservan (kiosk_id queda en null) y la pantalla,
+     * al no reconocer su token, vuelve a pedir activación.
+     */
     public function destroy(Kiosk $kiosk): JsonResponse{
         $kiosk->delete();
 

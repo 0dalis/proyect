@@ -1,6 +1,6 @@
 <span *ngIf="readonly" class="stars" role="img" [attr.aria-label]="value + ' de 5 estrellas'">
   <i
-    *ngFor="let state of states"
+    *ngFor="let state of states; trackBy: trackByIndex"
     class="bi"
     [class.bi-star-fill]="state === 'full'"
     [class.bi-star-half]="state === 'half'"
@@ -23,7 +23,7 @@
     (mouseleave)="hovered = 0"
   >
     <span
-      *ngFor="let state of states; let i = index"
+      *ngFor="let state of states; let i = index; trackBy: trackByIndex"
       class="star"
       (mousemove)="hover($event, i + 1)"
       (click)="pick($event, i + 1)"

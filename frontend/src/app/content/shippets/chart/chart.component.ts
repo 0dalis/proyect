@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import {
   ArcElement,
+  BarController,
+  BarElement,
   CategoryScale,
   Chart,
   ChartConfiguration,
@@ -25,6 +27,8 @@ import { skip, Subscription } from 'rxjs';
 import { ThemeService } from '../../../services/theme.service';
 
 Chart.register(
+  BarController,
+  BarElement,
   LineController,
   LineElement,
   PointElement,
@@ -72,7 +76,7 @@ const FALLBACK_COLOR = '#94a3b8'; // slate-400
  *   <app-chart type="line" [labels]="dias" [series]="series" [height]="260" unit=" empleados"></app-chart>
  *   <app-chart type="pie" [slices]="rebanadas" [legend]="false"></app-chart>
  *
- * Inputs: type: 'line' | 'pie' ('line'), labels: string[], series: ChartSeries[],
+ * Inputs: type: 'line' | 'bar' (apiladas) | 'pie' ('line'), labels: string[], series: ChartSeries[],
  *         slices: PieSlice[], height (260), description ('Gráfica', para lectores de pantalla),
  *         legend (true), unit ('' → texto tras el valor en el tooltip).
  * Se redibuja al cambiar los datos o el tema claro/oscuro.
@@ -88,7 +92,7 @@ const FALLBACK_COLOR = '#94a3b8'; // slate-400
   host: { class: 'block' },
 })
 export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() type: 'line' | 'pie' = 'line';
+  @Input() type: 'line' | 'bar' | 'pie' = 'line';
   @Input() labels: string[] = [];
   @Input() series: ChartSeries[] = [];
   @Input() slices: PieSlice[] = [];
@@ -187,12 +191,17 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
       };
     }
 
+    const bar = this.type === 'bar';
     return {
-      type: 'line',
+      type: bar ? 'bar' : 'line',
       data: {
         labels: this.labels,
         datasets: this.series.map((serie) => {
           const color = this.resolve(serie.color);
+          // Barras apiladas: cada día es una columna; no hay curva que invente valores entre días
+          if (bar) {
+            return { label: serie.label, data: serie.data, backgroundColor: color, borderRadius: 3, maxBarThickness: 22 };
+          }
           return {
             label: serie.label,
             data: serie.data,
@@ -218,8 +227,9 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
           tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw}${unit}` } },
         },
         scales: {
-          x: { grid: { display: false }, ticks: { color: text, font } },
+          x: { stacked: bar, grid: { display: false }, ticks: { color: text, font } },
           y: {
+            stacked: bar,
             beginAtZero: true,
             grid: { color: grid },
             border: { display: false },

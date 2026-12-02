@@ -10,11 +10,10 @@ import { PageHeaderComponent } from '../shippets/page-header/page-header.compone
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 import { PerfilAparienciaComponent } from './perfil-apariencia/perfil-apariencia.component';
 import { PerfilDatosComponent } from './perfil-datos/perfil-datos.component';
-import { PerfilEmpresaComponent } from './perfil-empresa/perfil-empresa.component';
 import { PerfilJornadaComponent } from './perfil-jornada/perfil-jornada.component';
 import { PerfilSeguridadComponent } from './perfil-seguridad/perfil-seguridad.component';
 
-type Section = 'datos' | 'seguridad' | 'jornada' | 'apariencia' | 'empresa';
+type Section = 'datos' | 'seguridad' | 'jornada' | 'apariencia';
 
 /**
  * Mi perfil: identidad a la izquierda y una sección a la vez a la derecha.
@@ -36,7 +35,6 @@ type Section = 'datos' | 'seguridad' | 'jornada' | 'apariencia' | 'empresa';
     PerfilSeguridadComponent,
     PerfilJornadaComponent,
     PerfilAparienciaComponent,
-    PerfilEmpresaComponent,
   ],
   templateUrl: './perfil.component.html',
   styleUrl: './perfil.component.css',
@@ -56,15 +54,14 @@ export class PerfilComponent implements OnInit {
     return initialsOf(this.auth.user?.name ?? '');
   }
 
+  trackById = (_: number, item: { id: Section }) => item.id;
+
   get sections(): { id: Section; label: string; icon: string }[] {
     return [
       { id: 'datos', label: 'Datos personales', icon: 'person-vcard' },
-      { id: 'seguridad', label: 'Seguridad', icon: 'shield-lock' },
+      { id: 'seguridad', label: 'Contraseña y seguridad', icon: 'shield-lock' },
       ...(this.auth.user?.employee ? [{ id: 'jornada' as const, label: 'Mi jornada', icon: 'calendar2-week' }] : []),
       { id: 'apariencia', label: 'Apariencia', icon: 'palette' },
-      ...(this.auth.isOwner()
-        ? [{ id: 'empresa' as const, label: 'Eliminar empresa', icon: 'exclamation-octagon' }]
-        : []),
     ];
   }
 

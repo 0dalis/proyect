@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\AttendanceRecord;
 use App\Models\Employee;
+use App\Models\Kiosk;
 use App\Models\Office;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Carbon;
@@ -45,7 +47,8 @@ class KioskTest extends TestCase
     public function test_kiosk_needs_a_valid_token(): void
     {
         $this->kiosk('1|1|incorrecto')->getJson('/api/kiosk/me')->assertUnauthorized();
-        $this->kiosk()->getJson('/api/kiosk/me')->assertOk()->assertJsonPath('kiosk.name', 'Entrada almacén');
+        $this->kiosk()->getJson('/api/kiosk/me')->assertOk()->assertJsonPath('kiosk.name', 'Entrada almacén')
+            ->assertJsonStructure(['office' => ['latitude', 'longitude', 'timezone']]);
     }
 
     public function test_employee_checks_in_with_badge_qr_without_geofence(): void
@@ -54,7 +57,8 @@ class KioskTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('type', 'check_in')
             ->assertJsonPath('status', 'on_time')
-            ->assertJsonPath('employee.employee_code', $this->employee->employee_code);
+            ->assertJsonPath('employee.employee_code', $this->employee->employee_code)
+            ->assertJsonPath('employee.photo', null); // sin foto subida: la pantalla muestra iniciales
     }
 
     public function test_reissued_badge_invalidates_the_old_qr(): void
@@ -138,5 +142,32 @@ class KioskTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1)
             ->assertJsonPath('0.title', 'Posada el viernes');
+    }
+
+    public function test_panel_sets_the_web_kiosk_theme(): void
+    {
+        $this->kiosk()->getJson('/api/kiosk/me')->assertJsonPath('kiosk.theme', 'light');
+
+        app(TenantManager::class)->connect($this->company);
+        $kioskId = Kiosk::query()->value('id');
+        $owner = $this->ownerOf($this->company);
+
+        $this->as($owner)->putJson("/api/kiosks/{$kioskId}", ['theme' => 'neon'])->assertUnprocessable();
+        $this->as($owner)->putJson("/api/kiosks/{$kioskId}", ['theme' => 'dark'])->assertOk();
+
+        $this->kiosk()->getJson('/api/kiosk/me')->assertJsonPath('kiosk.theme', 'dark');
+    }
+
+    public function test_deleting_a_kiosk_keeps_its_punches_and_disconnects_the_tablet(): void
+    {
+        $this->kiosk()->postJson('/api/kiosk/punch', ['method' => 'qr', 'qr' => $this->employee->badge_token])->assertCreated();
+
+        app(TenantManager::class)->connect($this->company);
+        $kioskId = Kiosk::query()->value('id');
+        $this->as($this->ownerOf($this->company))->deleteJson("/api/kiosks/{$kioskId}")->assertNoContent();
+
+        $this->kiosk()->getJson('/api/kiosk/me')->assertUnauthorized();
+        app(TenantManager::class)->connect($this->company);
+        $this->assertSame(1, AttendanceRecord::query()->where('employee_id', $this->employee->id)->whereNull('kiosk_id')->count());
     }
 }

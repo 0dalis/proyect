@@ -23,6 +23,8 @@ export interface Employee {
   salary?: string | null;
   salary_period?: 'daily' | 'weekly' | 'biweekly' | 'monthly' | null;
   user_id?: number | null;
+  /** Ver APP_STATUS en utils/labels. */
+  app_status?: 'kiosk' | 'pending' | 'active' | 'blocked';
   /** Fuera del límite del plan: se ve, pero no checa ni se puede modificar. */
   locked_by_plan?: boolean;
   /** Carga masiva: le falta oficina, turno, área o tipo (no puede checar). */
