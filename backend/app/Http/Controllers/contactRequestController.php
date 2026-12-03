@@ -21,6 +21,7 @@ class contactRequestController extends Controller{
         }
 
         $data = $request->validate([
+            'source' => ['nullable', 'in:'.implode(',', array_keys(ContactRequest::SOURCES))],
             'name' => ['required', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+()\s.-]{8,}$/'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -34,6 +35,7 @@ class contactRequestController extends Controller{
         ]);
 
         unset($data['recaptcha_token']);
+        $data['source'] ??= 'asistcontrol';
         $contact = ContactRequest::query()->create([...$data, 'ip' => $request->ip()]);
 
         $mail = new mailNuevoContacto((object) ['contact' => $contact]);

@@ -13,9 +13,16 @@ class ContactRequest extends Model{
         self::ATTENDED => 'Atendido',
     ];
 
+    // Sitio de donde llegó el mensaje
+    public const SOURCES = [
+        'asistcontrol' => 'AsistControl',
+        'jaly' => 'Jaly-System',
+    ];
+
     protected $connection = 'central';
     protected $table = 'contact_requests';
     protected $fillable = [
+        'source',
         'name',
         'phone',
         'email',

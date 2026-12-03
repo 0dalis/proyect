@@ -1,0 +1,157 @@
+<section class="band">
+  <div class="wrap hero">
+    <div>
+      <h1>Consultoría y software a la medida de tu operación</h1>
+      <p class="lead">En Jaly-System acompañamos a negocios, empresas y gobiernos desde el diagnóstico hasta el sistema funcionando: consultoría, diseño, implementación y desarrollo, más una biblioteca de productos listos para usar.</p>
+      <div class="acts">
+        <a class="btn or" routerLink="/" fragment="contacto">Cuéntanos tu proyecto</a>
+        <a class="btn" routerLink="/productos">Ver productos</a>
+      </div>
+      <div class="who" aria-label="Para quién trabajamos"><span>Negocios</span><span>Empresas</span><span>Gobierno</span></div>
+    </div>
+    <svg class="stack" viewBox="0 0 540 470" role="img" aria-label="Capas del servicio de Jaly-System: consultoría, diseño, implementación y desarrollo, con los productos en la cima">
+      <ellipse [attr.cx]="shadow.cx" [attr.cy]="shadow.cy" [attr.rx]="shadow.rx" ry="22" class="sh" />
+      @for (p of plates; track p.name) {
+        <g [class.top]="p.top">
+          <path [attr.d]="p.left" class="l" /><path [attr.d]="p.right" class="r" /><path [attr.d]="p.face" class="f" />
+          <path [attr.d]="p.lead" class="ld" />
+          <text [attr.x]="labelX" [attr.y]="p.ly - 2">{{ p.name }}</text>
+          <text class="sub" [attr.x]="labelX" [attr.y]="p.ly + 16">{{ p.sub }}</text>
+        </g>
+      }
+      @for (t of tiles; track $index) { <path [attr.d]="t" class="tile" /> }
+    </svg>
+  </div>
+</section>
+
+<div class="mq" aria-label="Tecnologías con las que trabajamos">
+  <div>@for (t of tech; track $index) { <span>{{ t }}</span> } @for (t of tech; track $index) { <span aria-hidden="true">{{ t }}</span> }</div>
+</div>
+
+<section class="band" id="servicios">
+  <div class="wrap">
+    <div class="head">
+      <h2>Cuatro servicios, un mismo equipo</h2>
+      <p class="lead">Puedes contratarnos para una etapa o para el proyecto completo. Quien diagnostica es quien construye, así nada se pierde entre proveedores.</p>
+    </div>
+    <div class="svc">
+      <article class="card">
+        <div class="ic"><i class="bi bi-search" aria-hidden="true"></i></div>
+        <h3>Consultoría</h3>
+        <p>Revisamos tus procesos y sistemas actuales y te decimos qué conviene automatizar, comprar o construir.</p>
+        <ul><li>Diagnóstico de procesos</li><li>Arquitectura y hoja de ruta</li><li>Selección de herramientas</li></ul>
+      </article>
+      <article class="card">
+        <div class="ic"><i class="bi bi-vector-pen" aria-hidden="true"></i></div>
+        <h3>Diseño</h3>
+        <p>Pantallas y flujos probados con quienes los van a usar, antes de escribir una línea de código.</p>
+        <ul><li>Investigación con usuarios</li><li>Prototipos navegables</li><li>Sistemas de diseño</li></ul>
+      </article>
+      <article class="card">
+        <div class="ic"><i class="bi bi-gear-wide-connected" aria-hidden="true"></i></div>
+        <h3>Implementación</h3>
+        <p>Ponemos el sistema en marcha dentro de tu organización: datos, accesos, capacitación y soporte.</p>
+        <ul><li>Migración de información</li><li>Capacitación por rol</li><li>Soporte y mejora continua</li></ul>
+      </article>
+      <article class="card">
+        <div class="ic"><i class="bi bi-code-slash" aria-hidden="true"></i></div>
+        <h3>Desarrollo</h3>
+        <p>Software a la medida: plataformas web, apps móviles, integraciones y APIs con código que es tuyo.</p>
+        <ul><li>Web y móvil</li><li>Integraciones y APIs</li><li>Pagos y facturación</li></ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="band prod" id="productos">
+  <div class="wrap pgrid">
+    <div>
+      <span class="tag">Biblioteca de productos</span>
+      <h2>{{ featured.name }}</h2>
+      <p class="lead" style="margin-top:16px">{{ featured.summary }}</p>
+      <ul class="feats">@for (f of featured.features; track f) { <li>{{ f }}</li> }</ul>
+      <div class="acts" style="margin-top:0">
+        <a class="btn or" [href]="featured.url" target="_blank" rel="noopener">Visitar sitio <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+        <a class="btn" routerLink="/productos">Ver todos los productos</a>
+      </div>
+    </div>
+    <div>
+      <div class="mock" aria-label="Vista de ejemplo del panel de AsistControl">
+        <div class="mbar"><i></i><i></i><i></i><b>AsistControl · Asistencia de hoy</b></div>
+        <div class="mbody">
+          <div class="kpi"><div><small>Presentes</small><strong>42</strong></div><div><small>Retardos</small><strong>3</strong></div><div><small>Home office</small><strong>7</strong></div></div>
+          <div class="rows">
+            @for (p of people; track p[1]) {
+              <div class="row"><span class="av">{{ p[0] }}</span><span>{{ p[1] }}<em>{{ p[2] }}</em></span><time>{{ p[3] }}</time><span class="st" [class]="p[4]">{{ p[5] }}</span></div>
+            }
+          </div>
+        </div>
+      </div>
+      <p class="note">Datos de ejemplo.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="sectores">
+  <div class="wrap">
+    <div class="head"><h2>Para quién trabajamos</h2><p class="lead">El mismo rigor técnico, ajustado al tamaño y las reglas de cada organización.</p></div>
+    <div class="sec">
+      <article><h3>Negocios</h3><p>Herramientas ligeras para dejar la hoja de cálculo y ordenar ventas, inventario y personal.</p><ul><li>Arranque rápido y costo predecible</li><li>Productos listos de la biblioteca</li></ul></article>
+      <article><h3>Empresas</h3><p>Sistemas que se conectan con tu ERP, nómina y herramientas existentes, con varias sedes y roles.</p><ul><li>Integraciones y reportes</li><li>Permisos por área y sucursal</li></ul></article>
+      <article><h3>Gobierno</h3><p>Plataformas para trámites y operación interna, con trazabilidad y documentación para cada etapa.</p><ul><li>Bitácora y auditoría</li><li>Entregables documentados</li></ul></article>
+    </div>
+  </div>
+</section>
+
+<section class="band proc" id="proceso">
+  <div class="wrap">
+    <div class="head"><h2>Cómo trabajamos</h2><p class="lead">Entregas cortas y visibles. Siempre sabes qué se está haciendo y qué sigue.</p></div>
+    <ol class="steps">
+      <li><small>Semana 1</small><h3>Diagnóstico</h3><p>Entrevistas, revisión de procesos y una propuesta con alcance y costo claros.</p></li>
+      <li><small>Semanas 2–3</small><h3>Diseño</h3><p>Prototipo navegable que validas con tu equipo antes de construir.</p></li>
+      <li><small>Por ciclos</small><h3>Desarrollo</h3><p>Avances cada dos semanas en un ambiente de pruebas que puedes usar.</p></li>
+      <li><small>Lanzamiento</small><h3>Implementación</h3><p>Puesta en marcha, capacitación y soporte mientras tu equipo se adapta.</p></li>
+    </ol>
+    <p class="note">Tiempos de referencia; cada proyecto se estima en el diagnóstico.</p>
+  </div>
+</section>
+
+<section class="band" id="preguntas">
+  <div class="wrap faq">
+    <div><h2>Preguntas frecuentes</h2><p class="lead" style="margin-top:16px">¿No ves tu duda? Escríbenos y te respondemos.</p></div>
+    <div>
+      <details open><summary>¿Puedo contratar solo la consultoría?</summary><p>Sí. El diagnóstico se entrega como documento con hallazgos y hoja de ruta, y puedes ejecutarlo con nosotros o con tu propio equipo.</p></details>
+      <details><summary>¿De quién es el código del software a la medida?</summary><p>De tu organización. Al cierre entregamos código, documentación y accesos.</p></details>
+      <details><summary>¿Trabajan con dependencias de gobierno?</summary><p>Sí. Preparamos la documentación técnica y los entregables que cada etapa del proceso requiera.</p></details>
+      <details><summary>¿Cómo se contratan los productos de la biblioteca?</summary><p>Cada producto tiene su propio sitio con planes y registro. Desde la biblioteca te llevamos directo a él.</p></details>
+      <details><summary>¿Dan soporte después del lanzamiento?</summary><p>Sí, con planes de soporte y mejora continua según lo que necesite tu operación.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="band cta" id="contacto">
+  <div class="wrap cgrid">
+    <div>
+      <h2>Platiquemos de tu proyecto</h2>
+      <p class="lead" style="margin-top:16px">Cuéntanos qué quieres resolver. Te respondemos con una propuesta de siguiente paso, sin compromiso.</p>
+      <ul>
+        <li><b>Correo</b>contacto&#64;jaly-system.com</li>
+        <li><b>Teléfono</b>+52 55 5555 0123</li>
+        <li><b>Horario</b>Lunes a viernes, 9:00 a 18:00</li>
+      </ul>
+      <p class="note">Datos de contacto de ejemplo. Los campos con * son obligatorios.</p>
+    </div>
+    <form (submit)="send($event)" (focusin)="warm()" novalidate>
+      <label>Nombre *<input name="name" id="f-nombre" required maxlength="120" autocomplete="name"></label>
+      <label>Organización<input name="company" id="f-org" maxlength="160" autocomplete="organization"></label>
+      <label>Teléfono *<input name="phone" id="f-tel" type="tel" required maxlength="30" autocomplete="tel"></label>
+      <label>Correo<input name="email" id="f-correo" type="email" maxlength="255" autocomplete="email"></label>
+      <label>Tipo<select name="tipo" id="f-tipo"><option>Negocio</option><option>Empresa</option><option>Gobierno</option></select></label>
+      <label>Me interesa<select name="interes" id="f-int"><option>Consultoría</option><option>Diseño</option><option>Implementación</option><option>Desarrollo a la medida</option><option>Un producto de la biblioteca</option></select></label>
+      <label class="full">Mensaje<textarea name="message" id="f-msg" maxlength="1800"></textarea></label>
+      <input class="trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button class="btn full" type="submit" [disabled]="sending()">{{ sending() ? 'Enviando…' : 'Enviar' }}</button>
+      <p class="full msg" [class.bad]="msg() && !msg()!.ok" role="status">{{ msg()?.text }}</p>
+    </form>
+  </div>
+</section>

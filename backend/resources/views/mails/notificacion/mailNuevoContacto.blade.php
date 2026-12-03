@@ -1,6 +1,6 @@
 @php($contact = $object->contact)
 <x-mail::message>
-# Nuevo contacto desde la landing
+# Nuevo contacto desde {{ \App\Models\ContactRequest::SOURCES[$contact->source] ?? 'la landing' }}
 
 <x-mail::table>
 | | |

@@ -35,11 +35,24 @@ class ContactRequestTest extends TestCase
             'name' => 'Ana Torres',
             'employees' => 650,
             'status' => ContactRequest::NEW,
+            'source' => 'asistcontrol',
         ], 'central');
 
         // Aviso a soporte; al responder le llega al visitante
         Mail::assertSent(mailNuevoContacto::class, fn ($mail) => $mail->hasTo(config('legal.support_email'))
             && $mail->hasReplyTo('ana@logistica.mx'));
+    }
+
+    public function test_jaly_system_site_leaves_contacts_tagged_with_its_source(): void
+    {
+        Mail::fake();
+
+        $this->postJson('/api/contact', ['source' => 'jaly', 'name' => 'Luis Gómez', 'phone' => '5512345678', 'message' => 'Me interesa: Desarrollo'])
+            ->assertCreated();
+        $this->assertDatabaseHas('contact_requests', ['name' => 'Luis Gómez', 'source' => 'jaly'], 'central');
+
+        $this->postJson('/api/contact', ['source' => 'otro', 'name' => 'X', 'phone' => '5512345678'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['source']);
     }
 
     public function test_name_and_a_valid_phone_are_required(): void

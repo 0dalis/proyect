@@ -30,6 +30,9 @@ class ContactRequestsTable
                 TextColumn::make('employees')->label('Tamaño')
                     ->formatStateUsing(fn (ContactRequest $record) => self::size($record))
                     ->placeholder('—'),
+                TextColumn::make('source')->label('Sitio')->badge()
+                    ->formatStateUsing(fn (string $state) => ContactRequest::SOURCES[$state] ?? $state)
+                    ->color(fn (string $state) => $state === 'jaly' ? 'warning' : 'info'),
                 TextColumn::make('message')->label('Mensaje')->placeholder('Sin mensaje')->wrap()->limit(160),
                 TextColumn::make('status')->label('Estado')->badge()
                     ->formatStateUsing(fn (string $state) => ContactRequest::STATUSES[$state] ?? $state)
@@ -38,6 +41,7 @@ class ContactRequestsTable
             ])
             ->filters([
                 SelectFilter::make('status')->label('Estado')->options(ContactRequest::STATUSES),
+                SelectFilter::make('source')->label('Sitio')->options(ContactRequest::SOURCES),
             ])
             ->recordActions([
                 Action::make('whatsapp')

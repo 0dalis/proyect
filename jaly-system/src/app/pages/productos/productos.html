@@ -1,0 +1,38 @@
+<section class="band lib-hero">
+  <div class="wrap">
+    <h1>Biblioteca de productos</h1>
+    <p class="lead">Software listo para usar, construido por Jaly-System. Cada producto tiene su propio sitio con planes, registro y soporte.</p>
+    @if (categories.length > 2) {
+      <div class="chips" role="group" aria-label="Filtrar por categoría">
+        @for (c of categories; track c) { <button type="button" [class.on]="cat() === c" [attr.aria-pressed]="cat() === c" (click)="cat.set(c)">{{ c }}</button> }
+      </div>
+    }
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap lib">
+    @for (p of list(); track p.slug) {
+      <article class="pcard" [id]="p.slug">
+        <div class="ptop">
+          <span class="plogo" aria-hidden="true">{{ p.name[0] }}</span>
+          <div><h2>{{ p.name }}</h2><small>{{ p.category }}</small></div>
+        </div>
+        <p>{{ p.summary }}</p>
+        <ul class="pfeats">@for (f of p.features; track f) { <li>{{ f }}</li> }</ul>
+        <div class="psec">@for (s of p.sectors; track s) { <span>{{ s }}</span> }</div>
+        @if (p.url) {
+          <a class="btn or" [href]="p.url" target="_blank" rel="noopener">Visitar sitio <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+        } @else {
+          <span class="btn" aria-disabled="true">Próximamente</span>
+        }
+      </article>
+    }
+    <article class="pcard soon">
+      <span class="plogo" aria-hidden="true"><i class="bi bi-plus-lg"></i></span>
+      <h2>Más productos en camino</h2>
+      <p>Estamos construyendo nuevas herramientas para negocios, empresas y gobierno. ¿Necesitas algo que aún no existe? Lo podemos desarrollar contigo.</p>
+      <a class="btn" routerLink="/" fragment="contacto">Proponer un producto</a>
+    </article>
+  </div>
+</section>
