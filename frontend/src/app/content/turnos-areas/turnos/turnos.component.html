@@ -54,7 +54,7 @@
 
     <p class="text-sm text-neutral-500">
       Comida {{ shift.break_minutes }} min · Tolerancia {{ shift.tolerance_minutes }} min · Falta
-      {{ shift.absence_after_minutes }} min
+      {{ shift.absence_after_minutes }} min · Salida a tiempo desde {{ shift.early_leave_tolerance_minutes }} min antes
     </p>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -198,7 +198,7 @@
             </p>
           </div>
           <div>
-            <label class="label" for="shift-break">Comida (min)</label>
+            <span class="mb-1 flex items-center gap-1"><label class="label !mb-0" for="shift-break">Comida (min)</label><app-help-tip text="Tiempo de comida sin goce: se descuenta de las horas trabajadas. Ejemplo: de 9:00 a 18:00 con 60 min de comida son 8 horas trabajadas."></app-help-tip></span>
             <input
               id="shift-break"
               class="field"
@@ -325,7 +325,7 @@
       <div class="group grid gap-4">
         <div>
           <div class="flex items-baseline gap-2">
-            <label class="label mb-0 flex-1" for="shift-tolerance">Tolerancia</label>
+            <span class="flex flex-1 items-center gap-1"><label class="label mb-0" for="shift-tolerance">Tolerancia</label><app-help-tip text="Minutos después de la entrada en que todavía cuenta como a tiempo. Ejemplo: entrada {{ offsetClock('starts_at', 0) }} y {{ shiftForm.value.tolerance_minutes }} min: checar a las {{ clockAt(shiftForm.value.tolerance_minutes) }} es a tiempo; un minuto después ya es retardo."></app-help-tip></span>
             <span class="slider-value text-green-700 dark:text-green-400"
               >{{ shiftForm.value.tolerance_minutes }} min</span
             >
@@ -348,7 +348,7 @@
 
         <div>
           <div class="flex items-baseline gap-2">
-            <label class="label mb-0 flex-1" for="shift-absence">Falta después de</label>
+            <span class="flex flex-1 items-center gap-1"><label class="label mb-0" for="shift-absence">Falta después de</label><app-help-tip text="Desde este minuto la entrada ya no es retardo sino falta. Ejemplo: entrada {{ offsetClock('starts_at', 0) }} y {{ shiftForm.value.absence_after_minutes }} min: checar después de las {{ clockAt(shiftForm.value.absence_after_minutes) }} se registra como falta."></app-help-tip></span>
             <span class="slider-value text-amber-700 dark:text-amber-400"
               >{{ shiftForm.value.absence_after_minutes }} min</span
             >
@@ -414,11 +414,11 @@
 
     <!-- Ventana para checar: fuera de ella (o en descanso/festivo) solo RH registra a mano -->
     <section>
-      <h4 class="group-title">Horario para checar</h4>
+      <h4 class="group-title flex items-center gap-1">Horario para checar <app-help-tip text="Fuera de estas horas la app y el kiosko no aceptan checadas; solo RH puede registrarlas a mano. En días de descanso y festivos no se puede checar."></app-help-tip></h4>
       <div class="group grid gap-4">
         <div>
           <div class="flex items-baseline gap-2">
-            <label class="label mb-0 flex-1" for="shift-early">Entrada desde</label>
+            <span class="flex flex-1 items-center gap-1"><label class="label mb-0" for="shift-early">Entrada desde</label><app-help-tip text="Desde qué hora la app y el kiosko aceptan la entrada. Ejemplo: entrada {{ offsetClock('starts_at', 0) }} y {{ duration(shiftForm.value.early_checkin_minutes) }} antes: se puede checar desde las {{ offsetClock('starts_at', -shiftForm.value.early_checkin_minutes) }}; antes de esa hora el sistema dice que aún no es su horario."></app-help-tip></span>
             <span class="slider-value text-blue-700 dark:text-blue-400"
               >{{ duration(shiftForm.value.early_checkin_minutes) }} antes ·
               {{ offsetClock('starts_at', -shiftForm.value.early_checkin_minutes) }}</span
@@ -443,7 +443,32 @@
 
         <div>
           <div class="flex items-baseline gap-2">
-            <label class="label mb-0 flex-1" for="shift-late">Salida hasta</label>
+            <span class="flex flex-1 items-center gap-1"><label class="label mb-0" for="shift-early-leave">Salida a tiempo desde</label><app-help-tip text="Margen para salir unos minutos antes sin que cuente como salida anticipada (de 5 a 20 min). Ejemplo: salida {{ offsetClock('ends_at', 0) }} y {{ shiftForm.value.early_leave_tolerance_minutes }} min: checar a las {{ offsetClock('ends_at', -shiftForm.value.early_leave_tolerance_minutes) }} es a tiempo y se guarda la hora real; antes de eso es salida anticipada y el kiosko pide confirmarla."></app-help-tip></span>
+            <span class="slider-value text-blue-700 dark:text-blue-400"
+              >{{ shiftForm.value.early_leave_tolerance_minutes }} min antes ·
+              {{ offsetClock('ends_at', -shiftForm.value.early_leave_tolerance_minutes) }}</span
+            >
+          </div>
+          <input
+            id="shift-early-leave"
+            type="range"
+            min="5"
+            max="20"
+            step="1"
+            formControlName="early_leave_tolerance_minutes"
+            [style.--fill]="fill(shiftForm.value.early_leave_tolerance_minutes, 5, 20)"
+            [style.--range-fill]="'var(--color-blue-500)'"
+            aria-describedby="shift-early-leave-hint"
+          />
+          <p id="shift-early-leave-hint" class="text-xs text-neutral-500">
+            Salir unos minutos antes (por ejemplo, para alcanzar el transporte) cuenta como a tiempo; se
+            guarda la hora real. Antes de esto es salida anticipada y el kiosko pide confirmarla.
+          </p>
+        </div>
+
+        <div>
+          <div class="flex items-baseline gap-2">
+            <span class="flex flex-1 items-center gap-1"><label class="label mb-0" for="shift-late">Salida hasta</label><app-help-tip text="Hasta qué hora la app y el kiosko aceptan la salida. Ejemplo: salida {{ offsetClock('ends_at', 0) }} y {{ duration(shiftForm.value.late_checkout_minutes) }} después: se puede checar hasta las {{ offsetClock('ends_at', shiftForm.value.late_checkout_minutes) }}; lo que pase de {{ offsetClock('ends_at', 0) }} cuenta como tiempo extra. Más tarde, RH registra la salida a mano."></app-help-tip></span>
             <span class="slider-value text-blue-700 dark:text-blue-400"
               >{{ duration(shiftForm.value.late_checkout_minutes) }} después ·
               {{ offsetClock('ends_at', shiftForm.value.late_checkout_minutes) }}</span

@@ -70,6 +70,8 @@ class shiftController extends Controller{
             'absence_after_minutes' => [$required, 'integer', 'min:2', 'max:60', 'gt:tolerance_minutes'],
             // Ventana para checar: entrada desde N min antes del inicio, salida hasta N min después del fin
             'early_checkin_minutes' => ['sometimes', 'integer', 'min:0', 'max:240'],
+            // Salir hasta N min antes del fin cuenta como a tiempo
+            'early_leave_tolerance_minutes' => ['sometimes', 'integer', 'min:5', 'max:20'],
             'late_checkout_minutes' => ['sometimes', 'integer', 'min:30', 'max:480'],
             'requires_geofence' => ['sometimes', 'boolean'],
         ], [
@@ -79,6 +81,8 @@ class shiftController extends Controller{
             'absence_after_minutes.max' => 'El límite para falta puede ser de hasta 60 minutos.',
             'absence_after_minutes.gt' => 'El límite para falta debe ser mayor que la tolerancia.',
             'early_checkin_minutes.max' => 'La entrada se puede abrir hasta 4 horas antes.',
+            'early_leave_tolerance_minutes.min' => 'La tolerancia de salida debe ser de al menos 5 minutos.',
+            'early_leave_tolerance_minutes.max' => 'La tolerancia de salida puede ser de hasta 20 minutos.',
             'late_checkout_minutes.min' => 'La salida debe poder checarse al menos 30 minutos después.',
             'late_checkout_minutes.max' => 'La salida se puede checar hasta 8 horas después.',
         ]);

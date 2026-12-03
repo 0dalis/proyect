@@ -1,10 +1,9 @@
 import { NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { RecaptchaNoticeComponent } from '../content/shippets/recaptcha-notice/recaptcha-notice.component';
-import { ThemeToggleComponent } from '../content/shippets/theme-toggle/theme-toggle.component';
 import { AuthService } from '../services/auth.service';
 import { RecaptchaService } from '../services/recaptcha.service';
 import { ToastService } from '../services/toast.service';
@@ -13,11 +12,13 @@ import { errorMessage } from '../utils/error-message';
 @Component({
   selector: 'app-registro',
   standalone: true,
-  imports: [NgIf, ReactiveFormsModule, RouterLink, ThemeToggleComponent, RecaptchaNoticeComponent],
+  imports: [NgIf, ReactiveFormsModule, RouterLink, RecaptchaNoticeComponent],
   templateUrl: './registro.component.html',
-  host: { class: 'grid min-h-screen place-items-center px-4 py-10' },
 })
 export class RegistroComponent implements OnInit {
+  /** Pide a Acceso deslizar al otro formulario (login ↔ registro) sin recargar. */
+  @Output() switchTo = new EventEmitter<void>();
+  showPassword = false;
   form: FormGroup;
   loading = false;
   error: string | null = null;
@@ -39,6 +40,7 @@ export class RegistroComponent implements OnInit {
       password: ['', [Validators.required, Validators.minLength(8)]],
       password_confirmation: ['', Validators.required],
       accept_terms: [false, Validators.requiredTrue],
+      website: [''], // honeypot
     });
   }
 

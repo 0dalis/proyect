@@ -23,6 +23,7 @@ Route::post('contact', [contactRequestController::class,'store'])->middleware('t
 Route::prefix('auth')->group(function(){
     Route::post('register', [authController::class,'register'])->middleware('throttle:5,1')                   ->name('web.publico.auth.register');
     Route::post('login', [authController::class,'login'])->middleware('throttle:10,1')                        ->name('web.publico.auth.login');
+    Route::post('login/google', [authController::class,'loginWithGoogle'])->middleware('throttle:10,1')        ->name('web.publico.auth.login.google');
     Route::post('email/resend', [authController::class,'resendVerification'])->middleware('throttle:3,1')     ->name('web.publico.auth.resend');
     // Olvidé mi contraseña (panel y app)
     Route::post('password/forgot', [passwordResetController::class,'forgot'])->middleware('throttle:5,1')     ->name('web.publico.password.forgot');

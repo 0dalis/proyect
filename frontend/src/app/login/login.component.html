@@ -1,12 +1,4 @@
-<div class="fixed top-4 right-4"><app-theme-toggle></app-theme-toggle></div>
-
-<div class="card w-full max-w-md !p-8">
-  <a routerLink="/" class="mb-8 flex items-center gap-2 text-lg font-semibold !text-neutral-900 dark:!text-neutral-100">
-    <span class="grid size-9 place-items-center rounded-xl bg-blue-600 text-white">
-      <i class="bi bi-fingerprint" aria-hidden="true"></i>
-    </span>
-    AsistControl
-  </a>
+<div>
   <h1>Inicia sesión</h1>
   <p class="mb-6 text-sm text-neutral-500 dark:text-neutral-400">Panel de administración de tu empresa.</p>
 
@@ -21,6 +13,20 @@
     </button>
   </div>
 
+  <!-- "Continuar con Google": solo cuentas que ya existen; oculto si no hay ID de cliente -->
+  <div [hidden]="google === 'off'" class="mb-4">
+    <div class="relative h-10">
+      <!-- Mismo tamaño que el botón de Google, para que el formulario no salte al aparecer -->
+      <div *ngIf="google === 'loading'" class="absolute inset-0 animate-pulse rounded-full bg-neutral-100 dark:bg-neutral-800" aria-hidden="true"></div>
+      <div #googleButton class="flex h-10 justify-center overflow-hidden"></div>
+    </div>
+    <div class="mt-4 flex items-center gap-3 text-xs text-neutral-400">
+      <span class="h-px flex-1 bg-neutral-200 dark:bg-neutral-800"></span>
+      o con tu correo
+      <span class="h-px flex-1 bg-neutral-200 dark:bg-neutral-800"></span>
+    </div>
+  </div>
+
   <form [formGroup]="form" (ngSubmit)="login()" class="space-y-4">
     <div>
       <label class="label" for="email">Correo</label>
@@ -32,19 +38,27 @@
         <label class="label flex-1" for="password">Contraseña</label>
         <a routerLink="/olvide-contrasena" class="mb-1.5 text-xs font-medium">¿La olvidaste?</a>
       </div>
-      <input id="password" type="password" class="field" formControlName="password" autocomplete="current-password" [class.invalid]="isFieldInvalid('password')" />
+      <div class="relative">
+        <input id="password" [type]="showPassword ? 'text' : 'password'" class="field !pr-10" formControlName="password" autocomplete="current-password" [class.invalid]="isFieldInvalid('password')" />
+        <button
+          type="button"
+          class="absolute inset-y-0 right-0 grid w-10 cursor-pointer place-items-center text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+          [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+          [attr.aria-pressed]="showPassword"
+          (click)="showPassword = !showPassword"
+        >
+          <i class="bi" [class]="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+        </button>
+      </div>
       <p *ngIf="isFieldInvalid('password')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('password') }}</p>
     </div>
-    <button class="btn btn-primary w-full !py-2.5" type="submit" [disabled]="form.invalid || loading">
+    <button class="btn btn-primary btn-neon w-full !py-2.5" type="submit" [disabled]="form.invalid || loading">
       <ng-container *ngIf="loading; else idle">
         <i class="bi bi-arrow-repeat animate-spin" aria-hidden="true"></i> Entrando…
       </ng-container>
       <ng-template #idle><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Entrar</ng-template>
     </button>
   </form>
-  <p class="mt-5 text-center text-sm text-neutral-600 dark:text-neutral-400">
-    ¿Tu empresa aún no usa AsistControl? <a routerLink="/registro">Regístrala</a>
-  </p>
   <app-recaptcha-notice></app-recaptcha-notice>
   <p class="mt-4 text-center text-xs text-neutral-500">
     <a routerLink="/legal/terminos" class="!text-neutral-500">Términos</a> ·

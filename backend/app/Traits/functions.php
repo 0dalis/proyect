@@ -201,6 +201,13 @@ trait functions{
         ['status' => $status, 'minutes_late' => $minutesLate, 'minutes_early' => $minutesEarly, 'overtime_minutes' => $overtimeMinutes]
             = $this->punchMetrics($shift, $type, $shiftStart, $shiftEnd, $now);
 
+        // El kiosko pregunta antes de registrar una salida anticipada (un QR pasado por error)
+        if ($status === AttendanceStatus::EarlyLeave && ($context['confirm_early_leave'] ?? null) === false) {
+            throw ValidationException::withMessages([
+                'early_leave' => sprintf('Aún no es tu hora de salida (%s). ¿Quieres registrarla de todos modos?', $shiftEnd->format('H:i')),
+            ]);
+        }
+
         // Aviso de llegada tarde / salida anticipada aprobado antes de checar
         $hasApprovedNotice = fn () => EmployeeRequest::query()
             ->where('employee_id', $employee->id)
@@ -283,7 +290,7 @@ trait functions{
         $after = max(0, (int) floor($shiftEnd->diffInMinutes($at, false)));
 
         return [
-            'status' => $minutesEarly > 0 ? AttendanceStatus::EarlyLeave : AttendanceStatus::OnTime,
+            'status' => $minutesEarly > ($shift->early_leave_tolerance_minutes ?? 9) ? AttendanceStatus::EarlyLeave : AttendanceStatus::OnTime,
             'minutes_late' => 0,
             'minutes_early' => $minutesEarly,
             'overtime_minutes' => intdiv($after, $block) * $block,

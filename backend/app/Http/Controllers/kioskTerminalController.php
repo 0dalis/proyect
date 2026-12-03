@@ -45,6 +45,7 @@ class kioskTerminalController extends Controller{
             'employee_number' => ['required_if:method,pin', 'nullable', 'string', 'max:30'],
             'pin' => ['required_if:method,pin', 'nullable', 'digits:6'],
             'photo' => ['nullable', 'string'],
+            'confirm_early_leave' => ['sometimes', 'boolean'],
         ]);
 
         $employee = $this->employee($kiosk, $data);
@@ -61,14 +62,23 @@ class kioskTerminalController extends Controller{
             }
         }
 
-        $response = $this->registerOrDefer(
-            $employee,
-            $data['method'] === 'qr' ? AttendanceChannel::KioskQr : AttendanceChannel::KioskPin,
-            [
-                'kiosk_id' => $kiosk->id,
-                'photo_path' => $photoPath,
-            ],
-        );
+        try {
+            $response = $this->registerOrDefer(
+                $employee,
+                $data['method'] === 'qr' ? AttendanceChannel::KioskQr : AttendanceChannel::KioskPin,
+                [
+                    'kiosk_id' => $kiosk->id,
+                    'photo_path' => $photoPath,
+                    'confirm_early_leave' => $request->boolean('confirm_early_leave'),
+                ],
+            );
+        } catch (ValidationException $e) {
+            // Checada no registrada (o pendiente de confirmar): su foto no se queda
+            if ($photoPath) {
+                Storage::disk('local')->delete($photoPath);
+            }
+            throw $e;
+        }
 
         // Su foto en la pantalla de resultado, para que se vea quién checó
         $body = $response->getData(true);

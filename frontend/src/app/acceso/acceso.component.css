@@ -1,0 +1,237 @@
+/* Celular: solo el formulario activo, sin animación */
+.acceso-panel {
+  padding: 2rem;
+}
+.acceso:not(.is-registro) .acceso-registro,
+.acceso.is-registro .acceso-login {
+  display: none;
+}
+
+/* Escritorio: login a la derecha y registro a la izquierda; el panel azul cubre la otra mitad y se desliza */
+@media (min-width: 48rem) {
+  .acceso {
+    position: relative;
+    /* Cabe en una laptop sin scroll; en pantallas muy bajas el formulario se desplaza dentro */
+    height: clamp(28rem, calc(100dvh - 3rem), 36rem);
+    overflow: hidden;
+  }
+  .acceso-panel {
+    position: absolute;
+    inset: 0 0 0 auto; /* lado derecho; registro se desliza a la izquierda */
+    display: flex !important;
+    flex-direction: column;
+    justify-content: safe center; /* si no cabe, empieza arriba en vez de cortar el título */
+    width: 50%;
+    padding: 1.75rem 2.5rem;
+    overflow-y: auto;
+    transition:
+      transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 0.4s ease;
+  }
+  .acceso-login {
+    z-index: 2;
+  }
+  .acceso-registro {
+    z-index: 1;
+    opacity: 0;
+  }
+  .acceso.is-registro .acceso-login {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  .acceso.is-registro .acceso-registro {
+    transform: translateX(-100%);
+    z-index: 5;
+    opacity: 1;
+  }
+
+  .acceso-overlay {
+    position: absolute;
+    inset: 0 50% 0 0;
+    z-index: 10;
+    overflow: hidden;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .acceso.is-registro .acceso-overlay {
+    transform: translateX(100%);
+  }
+
+  /* Cada lado: imagen a sangre + degradado; la imagen solo se funde y el texto se desliza */
+  .acceso-overlay-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5rem;
+    padding-top: 4rem; /* espacio del logo */
+    background: linear-gradient(180deg, #eef3fc 0%, #e6edf9 100%);
+    transition: opacity 0.5s ease;
+  }
+  .acceso-overlay-to-login {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .acceso.is-registro .acceso-overlay-to-registro {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .acceso.is-registro .acceso-overlay-to-login {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .acceso-copy {
+    padding: 0 2.25rem 1.5rem;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .acceso-overlay-to-login .acceso-copy {
+    transform: translateX(20%);
+  }
+  .acceso.is-registro .acceso-overlay-to-registro .acceso-copy {
+    transform: translateX(-20%);
+  }
+  .acceso.is-registro .acceso-overlay-to-login .acceso-copy {
+    transform: none;
+  }
+
+}
+
+
+/* La imagen se ve completa a todo lo ancho (nunca se amplía ni recorta: se veía borrosa);
+   arriba y abajo queda el fondo del panel (claro, como las imágenes) y sus bordes se funden con él */
+.acceso-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  mask-image: linear-gradient(to bottom, transparent 0, #000 8%, #000 92%, transparent 100%);
+}
+
+/* Tarjeta de cristal: deja ver la aurora difuminada detrás */
+.acceso-glass {
+  background-color: rgb(255 255 255 / 0.72) !important;
+  border-color: rgb(255 255 255 / 0.7) !important;
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+:host-context(.dark) .acceso-glass {
+  /* Gris (no negro): se distingue del fondo oscuro */
+  background-color: rgb(39 39 42 / 0.84) !important;
+  border-color: rgb(255 255 255 / 0.08) !important;
+}
+:host-context(.dark) .acceso-overlay-text {
+  background: linear-gradient(180deg, #262a33 0%, #1f232b 100%);
+}
+
+.acceso-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0; /* con -1 queda detrás del fondo del body */
+  overflow: hidden;
+  pointer-events: none;
+  /* Azul del landing (#1e6ef4) muy aclarado, hacia lavanda: no blanco puro */
+  background: linear-gradient(135deg, #e3ecfd 0%, #ecf0fe 50%, #f1ecfd 100%);
+}
+:host-context(.dark) .acceso-aurora {
+  background: linear-gradient(135deg, #0b1324 0%, #0d1020 100%);
+}
+/* Manchas que cruzan la pantalla por rutas distintas y se encuentran entre sí.
+   Degradados radiales en vez de filter: blur, más baratos para la laptop */
+.acceso-aurora span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 34vmax;
+  height: 34vmax;
+  margin: -17vmax 0 0 -17vmax; /* el centro de la mancha sigue la ruta */
+  border-radius: 9999px;
+  opacity: 0.55;
+  animation: 18s ease-in-out infinite;
+}
+.acceso-aurora span:nth-child(1) {
+  background: radial-gradient(circle, #1e6ef4 0%, transparent 65%);
+  animation-name: ruta-1;
+}
+.acceso-aurora span:nth-child(2) {
+  background: radial-gradient(circle, #8b5cf6 0%, transparent 65%);
+  animation-name: ruta-2;
+  animation-duration: 21s;
+}
+.acceso-aurora span:nth-child(3) {
+  background: radial-gradient(circle, #06b6d4 0%, transparent 65%);
+  animation-name: ruta-3;
+  animation-duration: 16s;
+}
+.acceso-aurora span:nth-child(4) {
+  background: radial-gradient(circle, #ec4899 0%, transparent 65%);
+  opacity: 0.35;
+  animation-name: ruta-4;
+  animation-duration: 23s;
+}
+.acceso-aurora span:nth-child(5) {
+  width: 26vmax;
+  height: 26vmax;
+  margin: -13vmax 0 0 -13vmax;
+  background: radial-gradient(circle, #38bdf8 0%, transparent 65%);
+  animation-name: ruta-5;
+  animation-duration: 19s;
+}
+:host-context(.dark) .acceso-aurora span {
+  opacity: 0.32;
+}
+@keyframes ruta-1 {
+  0%, 100% { transform: translate(5vw, 10vh); }
+  25% { transform: translate(55vw, 45vh); }
+  50% { transform: translate(90vw, 85vh); }
+  75% { transform: translate(40vw, 70vh); }
+}
+@keyframes ruta-2 {
+  0%, 100% { transform: translate(95vw, 15vh); }
+  25% { transform: translate(50vw, 50vh); }
+  50% { transform: translate(10vw, 80vh); }
+  75% { transform: translate(60vw, 20vh); }
+}
+@keyframes ruta-3 {
+  0%, 100% { transform: translate(50vw, 100vh); }
+  33% { transform: translate(15vw, 40vh); }
+  66% { transform: translate(80vw, 30vh); }
+}
+@keyframes ruta-4 {
+  0%, 100% { transform: translate(85vw, 90vh); }
+  30% { transform: translate(45vw, 10vh); }
+  65% { transform: translate(5vw, 55vh); }
+}
+@keyframes ruta-5 {
+  0%, 100% { transform: translate(20vw, 95vh); }
+  35% { transform: translate(70vw, 60vh); }
+  70% { transform: translate(35vw, 5vh); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acceso-panel,
+  .acceso-overlay,
+  .acceso-overlay-text,
+  .acceso-copy {
+    transition: none;
+  }
+  .acceso-aurora span {
+    animation: none;
+  }
+}
+
+/* Tamaños compactos solo en esta pantalla: casi siempre se abre en laptop */
+:host ::ng-deep {
+  h1 {
+    font-size: 1.25rem;
+  }
+  .label {
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+  }
+  .field {
+    padding-block: 0.4375rem;
+    font-size: 0.8125rem;
+  }
+  .btn,
+  .text-sm {
+    font-size: 0.8125rem;
+  }
+}

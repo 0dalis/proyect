@@ -37,6 +37,11 @@ return [
 
     // Google reCAPTCHA v3 (invisible). Sin claves, la verificación se omite
     // (solo en local y pruebas; en producción debe configurarse).
+    // "Continuar con Google" en el login del panel (solo cuentas que ya existen). Basta el ID de cliente OAuth
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+    ],
+
     'recaptcha' => [
         'site_key' => env('RECAPTCHA_SITE_KEY'),
         'secret_key' => env('RECAPTCHA_SECRET_KEY'),

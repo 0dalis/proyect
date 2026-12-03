@@ -25,6 +25,7 @@ class Shift extends Model{
         'tolerance_minutes',
         'absence_after_minutes',
         'early_checkin_minutes',
+        'early_leave_tolerance_minutes',
         'late_checkout_minutes',
         // La app pide estar dentro de la geocerca de la oficina del turno
         'requires_geofence',
@@ -38,6 +39,7 @@ class Shift extends Model{
         'break_minutes' => 'integer',
         'absence_after_minutes' => 'integer',
         'early_checkin_minutes' => 'integer',
+        'early_leave_tolerance_minutes' => 'integer',
         'late_checkout_minutes' => 'integer',
         'requires_geofence' => 'boolean',
         'is_default' => 'boolean',

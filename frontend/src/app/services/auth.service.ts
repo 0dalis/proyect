@@ -23,6 +23,8 @@ export interface RegisterPayload {
   password: string;
   password_confirmation: string;
   accept_terms: boolean;
+  /** Honeypot: siempre vacío para una persona. */
+  website: string;
 }
 
 /** Estado del enlace de confirmación del correo. */
@@ -121,15 +123,25 @@ export class AuthService {
           ),
         ),
       ),
-      // Confirma que el usuario puede usar el panel web (el dueño puede limitarlo a la app)
-      switchMap(() =>
-        this.refreshUser().pipe(
-          catchError((error) =>
-            this.logout().pipe(
-              catchError(() => of(null)),
-              switchMap(() => throwError(() => error)),
-            ),
-          ),
+      switchMap(() => this.confirmPanelAccess()),
+    );
+  }
+
+  /** "Continuar con Google": `credential` es el token que Google firmó en el navegador. */
+  loginWithGoogle(credential: string): Observable<CurrentUser> {
+    return this.csrfCookie().pipe(
+      switchMap(() => this.http.post(`${this.api}/auth/login/google`, { credential })),
+      switchMap(() => this.confirmPanelAccess()),
+    );
+  }
+
+  /** Confirma que el usuario puede usar el panel web (el dueño puede limitarlo a la app). */
+  private confirmPanelAccess(): Observable<CurrentUser> {
+    return this.refreshUser().pipe(
+      catchError((error) =>
+        this.logout().pipe(
+          catchError(() => of(null)),
+          switchMap(() => throwError(() => error)),
         ),
       ),
     );

@@ -11,6 +11,7 @@ class publicConfigController extends Controller{
     public function index(){
         return response()->json([
             'recaptcha_site_key' => $this->recaptchaSiteKey(),
+            'google_client_id' => config('services.google.client_id') ?: null,
             'support_email' => config('legal.support_email'),
             'legal_version' => config('legal.version'),
             'whatsapp_number' => preg_replace('/\D+/', '', (string) config('legal.whatsapp_number')) ?: null,

@@ -170,4 +170,33 @@ class KioskTest extends TestCase
         app(TenantManager::class)->connect($this->company);
         $this->assertSame(1, AttendanceRecord::query()->where('employee_id', $this->employee->id)->whereNull('kiosk_id')->count());
     }
+
+    public function test_leaving_within_the_shift_tolerance_counts_as_on_time(): void
+    {
+        $qr = ['method' => 'qr', 'qr' => $this->employee->badge_token];
+        $this->kiosk()->postJson('/api/kiosk/punch', $qr)->assertCreated();
+
+        $this->travelTo(Carbon::parse('2026-09-28 17:52', 'America/Mexico_City'));
+        $this->kiosk()->postJson('/api/kiosk/punch', $qr)->assertCreated()
+            ->assertJsonPath('status', 'on_time')
+            ->assertJsonPath('minutes_early', 8); // se guarda lo que pasó
+    }
+
+    public function test_kiosk_asks_before_registering_an_early_leave(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $qr = ['method' => 'qr', 'qr' => $this->employee->badge_token];
+        $this->kiosk()->postJson('/api/kiosk/punch', $qr)->assertCreated();
+
+        $this->travelTo(Carbon::parse('2026-09-28 11:00', 'America/Mexico_City'));
+        $photo = 'data:image/png;base64,'.base64_encode('x');
+        $this->kiosk()->postJson('/api/kiosk/punch', [...$qr, 'photo' => $photo])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('early_leave');
+        $this->assertSame(1, $this->employee->attendanceRecords()->count());
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('local')->allFiles('attendance/'.$this->company->id));
+
+        $this->kiosk()->postJson('/api/kiosk/punch', [...$qr, 'confirm_early_leave' => true])->assertCreated()
+            ->assertJsonPath('status', 'early_leave');
+    }
 }

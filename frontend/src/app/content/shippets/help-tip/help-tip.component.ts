@@ -7,7 +7,7 @@ import { Component, Input } from '@angular/core';
 @Component({
   selector: 'app-help-tip',
   standalone: true,
-  host: { class: 'group relative inline-flex align-middle' },
+  host: { class: 'group/tip relative inline-flex align-middle' },
   template: `
     <button
       type="button"
@@ -18,7 +18,7 @@ import { Component, Input } from '@angular/core';
     </button>
     <span
       role="tooltip"
-      class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 w-64 -translate-x-1/2 rounded-lg bg-neutral-900 px-3 py-2 text-xs leading-snug font-normal tracking-normal text-white normal-case opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 dark:bg-neutral-700"
+      class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 w-64 -translate-x-1/2 rounded-lg bg-neutral-900 px-3 py-2 text-xs leading-snug font-normal tracking-normal text-white normal-case hidden shadow-lg group-focus-within/tip:block group-hover/tip:block dark:bg-neutral-700"
     >
       {{ text }}
     </span>

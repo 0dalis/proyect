@@ -12,17 +12,29 @@ use App\Traits\functions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class authController extends Controller{
+    private const REGISTER_MESSAGE = 'Te enviamos un correo para confirmar tu cuenta. Podrás entrar cuando lo confirmes.';
+
     use functions;
 
     // Alta desde la landing: la empresa queda pendiente hasta que se verifique el correo del dueño
     public function register(Request $request){
+        // Honeypot: "website" va oculto en el formulario; solo un bot lo llena. Se le responde
+        // igual que a un registro real para no darle pistas, sin crear nada.
+        if ($request->filled('website')) {
+            Log::warning('Registro descartado por honeypot', ['ip' => $request->ip()]);
+
+            return response()->json(['message' => self::REGISTER_MESSAGE], 201);
+        }
+
         $data = $request->validate([
             'company_name' => ['required', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:120'],
@@ -67,9 +79,7 @@ class authController extends Controller{
             'terms_version' => config('legal.version'),
         ]);
 
-        return response()->json([
-            'message' => 'Te enviamos un correo para confirmar tu cuenta. Podrás entrar cuando lo confirmes.',
-        ], 201);
+        return response()->json(['message' => self::REGISTER_MESSAGE], 201);
     }
 
     public function resendVerification(Request $request){
@@ -98,6 +108,42 @@ class authController extends Controller{
             throw ValidationException::withMessages(['email' => 'Correo o contraseña incorrectos.']);
         }
 
+        return $this->startWebSession($request, $user);
+    }
+
+    /**
+     * "Continuar con Google": solo para cuentas que ya existen (no registra empresas).
+     * El token lo firma Google en el navegador; se comprueba que sea para nuestra app y
+     * que Google haya verificado el correo, y luego se aplican las mismas reglas del login.
+     */
+    public function loginWithGoogle(Request $request){
+        $data = $request->validate(['credential' => ['required', 'string', 'max:4096']]);
+
+        $clientId = config('services.google.client_id');
+        abort_unless($clientId, 404);
+
+        $claims = Http::timeout(8)->get('https://oauth2.googleapis.com/tokeninfo', ['id_token' => $data['credential']]);
+        $valid = $claims->ok()
+            && $claims->json('aud') === $clientId
+            && in_array($claims->json('iss'), ['accounts.google.com', 'https://accounts.google.com'], true)
+            && in_array($claims->json('email_verified'), [true, 'true'], true)
+            && (int) $claims->json('exp') > now()->timestamp;
+        if (! $valid) {
+            throw ValidationException::withMessages(['credential' => 'Google no pudo confirmar tu cuenta. Inténtalo de nuevo.']);
+        }
+
+        $user = User::query()->where('email', strtolower((string) $claims->json('email')))->first();
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'credential' => 'No hay una cuenta de AsistControl con ese correo de Google. Entra con tu correo y contraseña o pide acceso a tu empresa.',
+            ]);
+        }
+
+        return $this->startWebSession($request, $user);
+    }
+
+    /** Lo que comparten el login con contraseña y el de Google una vez identificada la persona. */
+    private function startWebSession(Request $request, User $user){
         if ($denied = $this->checkLoginAccess($user)) {
             return $denied;
         }

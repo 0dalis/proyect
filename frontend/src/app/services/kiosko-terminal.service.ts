@@ -76,7 +76,7 @@ export class KioskoTerminalService {
     return this.http.get<KioskNews[]>(`${this.api}/kiosk/news`, { headers: this.headers(token) });
   }
 
-  punch(token: string, payload: Record<string, string | null>): Observable<PunchResult> {
+  punch(token: string, payload: Record<string, string | boolean | null>): Observable<PunchResult> {
     return this.http.post<PunchResult>(`${this.api}/kiosk/punch`, payload, { headers: this.headers(token) });
   }
 

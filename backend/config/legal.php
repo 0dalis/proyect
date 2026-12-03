@@ -3,7 +3,7 @@
 return [
 
     // Versión vigente de términos, privacidad y cookies. Súbela al cambiarlos.
-    'version' => '2026-11',
+    'version' => '2026-12',
 
     // Producto y empresa responsable (proveedor que lo diseña y da soporte)
     'product' => 'AsistControl',

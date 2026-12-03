@@ -2,6 +2,7 @@
 
 /* Modo oscuro con la clase .dark en <html> (ThemeService y el script de index.html) */
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant tall (@media (min-height: 50rem) and (min-width: 64rem));
 
 /* static: emite todas las variables aunque ninguna clase las use; las gráficas
    (Chart.js) y el CSS de los componentes las leen con var(--color-*) */
@@ -553,4 +554,49 @@ html.dark {
 /* reCAPTCHA v3: la insignia flotante se oculta; cada formulario muestra <app-recaptcha-notice> */
 .grecaptcha-badge {
   visibility: hidden;
+}
+
+/* Luz neón que recorre el borde de un botón en bucle ("Entrar" y "Crear cuenta").
+   Solo con el botón activo: deshabilitado (formulario incompleto) se ve gris como siempre.
+   Sin soporte de @property el degradado no gira y queda como un borde quieto. */
+@property --neon-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.btn-neon {
+  position: relative;
+  isolation: isolate;
+}
+.btn-neon:not(:disabled)::before,
+.btn-neon:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 3px;
+  /* Cian con centro casi blanco: el azul se confundía con el del botón */
+  background: conic-gradient(from var(--neon-angle), transparent 0 60%, #22d3ee 76%, #cffafe 86%, #22d3ee 95%, transparent 100%);
+  /* Solo el contorno: se recorta el centro */
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  animation: neon-spin 4s linear infinite;
+  pointer-events: none;
+}
+.btn-neon:not(:disabled)::after {
+  filter: blur(8px);
+  opacity: 0.9;
+}
+@keyframes neon-spin {
+  to {
+    --neon-angle: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-neon::before,
+  .btn-neon::after {
+    animation: none;
+  }
 }

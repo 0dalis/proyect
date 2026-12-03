@@ -28,3 +28,8 @@
     top: 50%;
   }
 }
+
+/* Punto verde de "listo para checar" */
+.kiosk-pulse { animation: kiosk-pulse 2s ease-in-out infinite; }
+@keyframes kiosk-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .kiosk-pulse { animation: none; } }

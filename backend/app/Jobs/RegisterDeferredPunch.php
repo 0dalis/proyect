@@ -88,7 +88,7 @@ class RegisterDeferredPunch implements ShouldQueue
             }
 
             try {
-                $record = $this->registerAttendance($employee, $this->channel, $this->context, Carbon::parse($this->recordedAt));
+                $record = $this->registerAttendance($employee, $this->channel, [...$this->context, 'confirm_early_leave' => null], Carbon::parse($this->recordedAt));
                 $this->attachPendingPhoto($record);
             } catch (ValidationException $e) {
                 // Mismas reglas que una checada normal; si no pasa, no hay a quién avisarle

@@ -7,6 +7,8 @@ import { RecaptchaService } from './recaptcha.service';
 
 export interface PublicConfig {
   recaptcha_site_key: string | null;
+  /** ID de cliente OAuth para "Continuar con Google"; null = botón oculto. */
+  google_client_id: string | null;
   support_email: string;
   legal_version: string;
   /** WhatsApp de ventas (solo dígitos); null si no está configurado. */

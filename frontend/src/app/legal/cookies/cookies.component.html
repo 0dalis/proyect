@@ -2,17 +2,17 @@
 <p class="meta">Última actualización: {{ legal.updatedAt }} · Versión {{ legal.version }}</p>
 
 <p>
-  Una cookie es un pequeño archivo que el sitio guarda en tu navegador. {{ legal.product }} usa
-  <strong>solo cookies necesarias</strong> para que puedas iniciar sesión de forma segura. No usamos
-  cookies de publicidad ni de rastreo entre sitios.
+  Una cookie es un pequeño archivo que un sitio web guarda en su navegador. {{ legal.product }}
+  utiliza <strong>únicamente cookies necesarias</strong> para el funcionamiento seguro del
+  servicio. No se utilizan cookies propias de publicidad ni de rastreo entre sitios.
 </p>
 
-<h2>Cookies necesarias</h2>
+<h2>1. Cookies propias necesarias</h2>
 <table>
   <thead>
     <tr>
       <th>Nombre</th>
-      <th>Para qué sirve</th>
+      <th>Finalidad</th>
       <th>Duración</th>
     </tr>
   </thead>
@@ -20,7 +20,7 @@
     <tr>
       <td><code>asistcontrol-session</code></td>
       <td>
-        Mantiene tu sesión iniciada. Está protegida (HttpOnly): el código de la página no puede
+        Mantiene la sesión iniciada. Está protegida (HttpOnly): el código de la página no puede
         leerla.
       </td>
       <td>2 horas de inactividad</td>
@@ -33,57 +33,120 @@
   </tbody>
 </table>
 <p>
-  Sin estas cookies no es posible iniciar sesión, por eso no se pueden desactivar desde el sitio.
+  Sin estas cookies no es posible iniciar sesión; por ello no pueden desactivarse desde el sitio.
 </p>
 
-<h2>Almacenamiento local del navegador</h2>
-<p>Además guardamos en tu navegador algunas preferencias que no se envían a ningún servidor:</p>
+<h2>2. Servicios de terceros</h2>
 <table>
   <thead>
     <tr>
-      <th>Clave</th>
-      <th>Para qué sirve</th>
+      <th>Servicio</th>
+      <th>Dónde se utiliza</th>
+      <th>Información que recibe</th>
     </tr>
   </thead>
   <tbody>
     <tr>
-      <td><code>asist.theme</code></td>
-      <td>Recordar si prefieres el modo claro u oscuro.</td>
+      <td><strong>Google reCAPTCHA</strong></td>
+      <td>Formularios de acceso, registro, recuperación de contraseña y contacto.</td>
+      <td>
+        Datos técnicos del navegador y de la interacción, para distinguir personas de programas
+        automatizados. Puede establecer sus propias cookies de seguridad. Se rige por la
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Política de privacidad de Google</a>.
+      </td>
     </tr>
     <tr>
-      <td><code>asist.cookie-consent</code></td>
-      <td>Recordar que ya leíste este aviso.</td>
+      <td><strong>Inicio de sesión con Google</strong></td>
+      <td>Botón "Continuar con Google" de la página de acceso.</td>
+      <td>
+        Google carga su botón y, si el usuario lo utiliza, gestiona la autenticación con sus propias
+        cookies, en su propio dominio.
+      </td>
     </tr>
     <tr>
-      <td><code>asist.kiosk-token</code></td>
-      <td>Solo en los kioskos: mantener activado el dispositivo de la entrada.</td>
+      <td><strong>Stripe</strong></td>
+      <td>Pago de suscripciones.</td>
+      <td>Datos de pago, conforme a su propia política de cookies.</td>
+    </tr>
+    <tr>
+      <td><strong>Google Fonts</strong></td>
+      <td>Tipografía de todas las páginas.</td>
+      <td>Dirección IP del navegador.</td>
+    </tr>
+    <tr>
+      <td><strong>OpenStreetMap</strong></td>
+      <td>Mapas de las oficinas y zonas autorizadas.</td>
+      <td>Dirección IP del navegador.</td>
+    </tr>
+    <tr>
+      <td><strong>Open-Meteo</strong></td>
+      <td>Clima en el panel y en los kioskos.</td>
+      <td>
+        Dirección IP y una ubicación aproximada (redondeada a cerca de un kilómetro) o la ubicación
+        de la oficina. No utiliza cookies.
+      </td>
     </tr>
   </tbody>
 </table>
 
-<h2>Servicios de terceros</h2>
-<ul>
-  <li>
-    <strong>Google Fonts</strong> sirve la tipografía de la página y puede recibir tu dirección IP.
-  </li>
-  <li>
-    <strong>OpenStreetMap</strong> sirve los mapas de las oficinas y puede recibir tu dirección IP.
-  </li>
-  <li>
-    <strong>Stripe</strong>, al pagar una suscripción, usa sus propias cookies según su política.
-  </li>
-</ul>
-
-<h2>Cómo gestionarlas</h2>
+<h2>3. Almacenamiento local del navegador</h2>
 <p>
-  Puedes borrar las cookies desde la configuración de tu navegador; al hacerlo se cerrará tu sesión.
-  Si en el futuro agregamos cookies opcionales (por ejemplo, de medición), te pediremos permiso
-  antes de usarlas.
+  Adicionalmente, se guardan en su navegador algunas preferencias que no se envían a ningún
+  servidor:
+</p>
+<table>
+  <thead>
+    <tr>
+      <th>Clave</th>
+      <th>Finalidad</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>asist.theme</code>, <code>asist.theme.landing</code></td>
+      <td>Recordar si se prefiere el modo claro u oscuro en el panel y en el sitio público.</td>
+    </tr>
+    <tr>
+      <td><code>asist.cookie-consent</code></td>
+      <td>Recordar la elección realizada en el aviso de cookies.</td>
+    </tr>
+    <tr>
+      <td><code>asist.sidebar.open</code></td>
+      <td>Recordar si el menú lateral del panel está abierto o cerrado.</td>
+    </tr>
+    <tr>
+      <td><code>asist.credencial.orientacion</code></td>
+      <td>Recordar la orientación elegida para visualizar la credencial.</td>
+    </tr>
+    <tr>
+      <td><code>asist.rating.snoozed_until</code></td>
+      <td>Posponer la invitación a calificar {{ legal.product }}.</td>
+    </tr>
+    <tr>
+      <td><code>ac-weather-cache-v3</code></td>
+      <td>Conservar el clima consultado durante unos minutos para no repetir la consulta.</td>
+    </tr>
+    <tr>
+      <td><code>asist.kiosk-token</code>, <code>asist.theme.kiosk</code></td>
+      <td>
+        Solo en los kioskos: mantener activado el equipo de la entrada y aplicar el tema elegido
+        desde el panel.
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4. Cómo gestionarlas</h2>
+<p>
+  Las cookies y el almacenamiento local pueden eliminarse desde la configuración del navegador; al
+  hacerlo se cerrará la sesión y se perderán las preferencias guardadas. Si en el futuro se
+  incorporan cookies opcionales (por ejemplo, de medición), se solicitará su consentimiento antes
+  de utilizarlas.
 </p>
 
 <p class="mt-6 flex flex-wrap items-center gap-3">
   <span class="text-sm">
-    Tu elección actual:
+    Su elección actual:
     <strong>{{
       consent.choice === 'all'
         ? 'Aceptar todas'

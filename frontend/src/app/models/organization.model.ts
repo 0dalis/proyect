@@ -25,6 +25,8 @@ export interface Shift {
   tolerance_minutes: number;
   absence_after_minutes: number;
   early_checkin_minutes: number;
+  /** Salir hasta N min (5 a 20) antes del fin cuenta como a tiempo. */
+  early_leave_tolerance_minutes: number;
   late_checkout_minutes: number;
   /** En la app, el empleado debe estar dentro de la geocerca de la oficina. */
   requires_geofence: boolean;

@@ -69,6 +69,8 @@ export class KioskoComponent implements OnInit, OnDestroy {
 
   /** Carrusel de avisos cuando nadie usa el kiosko. */
   showcase = false;
+  /** Salida antes de tiempo (más allá de la tolerancia del turno): se pide confirmar. */
+  earlyLeave: { payload: Record<string, string | boolean>; message: string } | null = null;
   slide = 0;
   online = navigator.onLine;
   resultSeconds = RESULT_SECONDS;
@@ -127,7 +129,10 @@ export class KioskoComponent implements OnInit, OnDestroy {
   /** Reloj, y tras IDLE_SECONDS sin actividad el carrusel de avisos (que avanza solo). */
   private tick(): void {
     this.now = new Date();
-    const busyScreen = this.keypadOpen || !!this.result || !!this.history || this.busy;
+    if (this.earlyLeave && Date.now() - this.lastActivity > 15_000) {
+      this.confirmEarlyLeave(false);
+    }
+    const busyScreen = this.keypadOpen || !!this.result || !!this.history || !!this.earlyLeave || this.busy;
     if (!this.showcase && this.news.length && !busyScreen && Date.now() - this.lastActivity > IDLE_SECONDS * 1000) {
       this.openShowcase();
     } else if (this.showcase && ++this.slideTick >= SLIDE_SECONDS) {
@@ -235,7 +240,7 @@ export class KioskoComponent implements OnInit, OnDestroy {
 
   private scan(): void {
     const video = this.video?.nativeElement;
-    if (!video || this.busy || this.result || this.history || this.keypadOpen || video.readyState < 2) {
+    if (!video || this.busy || this.result || this.history || this.keypadOpen || this.earlyLeave || video.readyState < 2) {
       return;
     }
     const frame = this.grabFrame(video, 480);
@@ -315,7 +320,7 @@ export class KioskoComponent implements OnInit, OnDestroy {
     this.keypadOpen = false;
   }
 
-  private punch(payload: Record<string, string>): void {
+  private punch(payload: Record<string, string | boolean>): void {
     this.busy = true;
     this.failure = null;
     this.terminal.punch(this.token!, { ...payload, photo: this.photo() }).subscribe({
@@ -329,6 +334,12 @@ export class KioskoComponent implements OnInit, OnDestroy {
         this.busy = false;
         if (this.isRevoked(e)) {
           this.revoked();
+          return;
+        }
+        const early = e instanceof HttpErrorResponse ? e.error?.errors?.early_leave?.[0] : null;
+        if (early) {
+          this.keypadOpen = false;
+          this.earlyLeave = { payload, message: early };
           return;
         }
         this.beep('bad');
@@ -361,6 +372,16 @@ export class KioskoComponent implements OnInit, OnDestroy {
         this.pin = '';
       },
     });
+  }
+
+  /** Sí registra la salida anticipada (o la descarta: un QR pasado por error). */
+  confirmEarlyLeave(confirm: boolean): void {
+    const pending = this.earlyLeave;
+    this.earlyLeave = null;
+    this.lastActivity = Date.now();
+    if (confirm && pending) {
+      this.punch({ ...pending.payload, confirm_early_leave: true });
+    }
   }
 
   closeHistory(): void {

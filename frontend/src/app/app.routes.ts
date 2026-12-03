@@ -16,13 +16,17 @@ export const routes: Routes = [
     path: 'registro',
     title: 'Crear cuenta',
     canActivate: [guestGuard],
-    loadComponent: () => import('./registro/registro.component').then((m) => m.RegistroComponent),
+    data: { mode: 'registro' },
+    // Login y registro comparten pantalla (panel deslizante)
+    loadComponent: () => import('./acceso/acceso.component').then((m) => m.AccesoComponent),
   },
   {
     path: 'login',
     title: 'Iniciar sesión',
     canActivate: [guestGuard],
-    loadComponent: () => import('./login/login.component').then((m) => m.LoginComponent),
+    data: { mode: 'login' },
+    // Login y registro comparten pantalla (panel deslizante)
+    loadComponent: () => import('./acceso/acceso.component').then((m) => m.AccesoComponent),
   },
   {
     path: 'olvide-contrasena',

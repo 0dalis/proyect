@@ -37,18 +37,15 @@
 
 <ng-template #kiosk>
   <!-- Todo cabe en la pantalla: en un kiosko lo importante nunca queda abajo -->
-  <div class="flex h-screen flex-col gap-4 overflow-hidden bg-neutral-50 p-4 dark:bg-neutral-950 lg:p-5">
+  <div class="flex h-dvh flex-col gap-3 overflow-hidden bg-gradient-to-br from-blue-50 via-neutral-50 to-violet-50 p-3 dark:from-neutral-950 dark:via-neutral-950 dark:to-[#141226] lg:p-4 tall:gap-4 tall:p-5">
     <!-- Encabezado: clima de la oficina (si tiene ubicación), empresa y conexión -->
     <app-weather-hero
       *ngIf="weatherAt; else plainHeader"
-      class="block shrink-0"
+      class="!mb-0 block shrink-0"
       [heading]="info!.company.name"
       [description]="info!.office.name + ' · ' + info!.kiosk.name"
       [location]="weatherAt"
     >
-      <span *ngIf="!online" class="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white">
-        <i class="bi bi-wifi-off" aria-hidden="true"></i> Sin conexión
-      </span>
     </app-weather-hero>
     <ng-template #plainHeader>
       <header class="card flex shrink-0 items-center gap-3 !px-6 !py-4">
@@ -56,27 +53,32 @@
           <div class="truncate text-xl font-semibold">{{ info!.company.name }}</div>
           <div class="text-sm text-neutral-500">{{ info!.office.name }} · {{ info!.kiosk.name }}</div>
         </div>
-        <span *ngIf="!online" class="rounded-full bg-red-600 px-3 py-1 text-xs font-semibold text-white">
-          <i class="bi bi-wifi-off" aria-hidden="true"></i> Sin conexión
-        </span>
       </header>
     </ng-template>
 
-    <main class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
+    <main class="grid min-h-0 flex-1 gap-3 lg:grid-cols-[1.45fr_1fr] tall:gap-4">
       <!-- Reloj de la oficina y cámara para el QR -->
-      <section class="card flex min-h-0 flex-col items-center !p-5">
-        <div class="text-7xl leading-none font-semibold tracking-tight tabular-nums xl:text-8xl">
-          {{ now | tzDate: 'time' : info?.office?.timezone }}<span class="text-3xl text-neutral-400">{{ now | date: ':ss' }}</span>
+      <section class="card flex min-h-0 flex-col !p-4 tall:!p-5">
+        <div class="mb-3 flex items-end justify-between gap-4">
+          <div>
+            <div class="text-5xl leading-none font-semibold tracking-tight tabular-nums tall:text-7xl">
+              {{ now | tzDate: 'time' : info?.office?.timezone }}<span class="text-2xl text-neutral-400 tall:text-3xl">{{ now | date: ':ss' }}</span>
+            </div>
+            <div class="mt-1 text-neutral-500 first-letter:uppercase tall:text-lg">{{ now | tzDate: 'long' : info?.office?.timezone }}</div>
+          </div>
+          <span class="flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold" [ngClass]="online ? 'bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400' : 'bg-red-600 text-white'">
+            <span class="size-2 rounded-full" [ngClass]="online ? 'bg-green-500 kiosk-pulse' : 'bg-white'"></span>
+            {{ online ? 'Listo para checar' : 'Sin conexión' }}
+          </span>
         </div>
-        <div class="mt-1 mb-4 text-lg text-neutral-500 first-letter:uppercase">{{ now | tzDate: 'long' : info?.office?.timezone }}</div>
 
-        <div class="relative min-h-0 w-full max-w-xl flex-1 overflow-hidden rounded-3xl border border-neutral-200 bg-neutral-100 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
+        <div class="relative min-h-0 w-full flex-1 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-900">
           <video #video playsinline muted class="size-full -scale-x-100 object-cover"></video>
           <ng-container *ngIf="cameraReady; else noCamera">
-            <div class="absolute inset-x-[24%] inset-y-[16%] rounded-2xl border-4 border-white/90 shadow-[0_0_0_999px_rgb(0_0_0/0.3)]">
+            <div class="absolute top-1/2 left-1/2 aspect-square h-[62%] -translate-1/2 rounded-2xl border-4 border-white/90 shadow-[0_0_0_999px_rgb(0_0_0/0.3)]">
               <span class="kiosk-scanline absolute inset-x-3 h-0.5 rounded-full bg-blue-400/90"></span>
             </div>
-            <div class="absolute inset-x-0 bottom-4 text-center text-lg font-semibold text-white drop-shadow">
+            <div class="absolute inset-x-0 bottom-3 text-center font-semibold text-white drop-shadow tall:text-lg">
               <i class="bi bi-qr-code-scan" aria-hidden="true"></i> Acerca el QR de tu credencial
             </div>
           </ng-container>
@@ -91,49 +93,66 @@
         </div>
       </section>
 
-      <!-- Acciones grandes y cómo checar -->
-      <section class="flex min-h-0 flex-col gap-4">
+      <!-- Acciones y avisos -->
+      <section class="flex min-h-0 flex-col gap-3 tall:gap-4">
         <button
           type="button"
-          class="card group flex items-center gap-5 !border-blue-600 !bg-blue-600 !p-6 text-left text-white transition active:scale-[0.98]"
+          class="card flex items-center gap-4 !border-blue-600 !bg-gradient-to-br from-blue-500 to-blue-700 !p-4 text-left text-white shadow-lg shadow-blue-600/25 transition active:scale-[0.98] tall:!p-6"
           (click)="openKeypad('punch')"
         >
-          <span class="grid size-16 shrink-0 place-items-center rounded-2xl bg-white/15 text-3xl"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i></span>
+          <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15 text-2xl tall:size-16 tall:text-3xl"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i></span>
           <span class="min-w-0 flex-1">
-            <span class="block text-2xl font-semibold">Checar con código y PIN</span>
-            <span class="block text-white/80">Si no traes tu credencial</span>
+            <span class="block text-xl font-semibold tall:text-2xl">Checar con código y PIN</span>
+            <span class="block text-sm text-white/80">Si no traes tu credencial</span>
           </span>
-          <i class="bi bi-chevron-right text-2xl text-white/70" aria-hidden="true"></i>
+          <i class="bi bi-chevron-right text-xl text-white/70" aria-hidden="true"></i>
         </button>
 
-        <button type="button" class="card flex items-center gap-5 !p-6 text-left transition active:scale-[0.98]" (click)="openKeypad('history')">
-          <span class="grid size-16 shrink-0 place-items-center rounded-2xl bg-violet-50 text-3xl text-violet-600 dark:bg-violet-950 dark:text-violet-400"><i class="bi bi-calendar-week" aria-hidden="true"></i></span>
+        <button type="button" class="card flex items-center gap-4 !p-4 text-left transition active:scale-[0.98] tall:!p-6" (click)="openKeypad('history')">
+          <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-violet-50 text-2xl text-violet-600 dark:bg-violet-950 dark:text-violet-400 tall:size-16 tall:text-3xl"><i class="bi bi-calendar-week" aria-hidden="true"></i></span>
           <span class="min-w-0 flex-1">
-            <span class="block text-2xl font-semibold">Consultar mi asistencia</span>
-            <span class="block text-neutral-500">Tus últimos 14 días</span>
+            <span class="block text-xl font-semibold tall:text-2xl">Consultar mi asistencia</span>
+            <span class="block text-sm text-neutral-500">Tus últimos 14 días</span>
           </span>
-          <i class="bi bi-chevron-right text-2xl text-neutral-400" aria-hidden="true"></i>
+          <i class="bi bi-chevron-right text-xl text-neutral-400" aria-hidden="true"></i>
         </button>
 
-        <div class="card min-h-0 flex-1 overflow-hidden !p-6">
-          <div class="mb-4 flex items-center gap-2">
-            <h2 class="flex-1 text-lg">¿Cómo checo?</h2>
-            <button *ngIf="news.length" type="button" class="btn !px-3 !py-1.5 text-sm" (click)="openShowcase()">
-              <i class="bi bi-megaphone" aria-hidden="true"></i> Avisos ({{ news.length }})
-            </button>
+        <!-- Avisos recientes: dan vida a la pantalla y abren el carrusel -->
+        <div *ngIf="news.length" class="card hidden min-h-0 flex-col overflow-hidden !p-4 [@media(min-height:38rem)]:flex tall:!p-5">
+          <div class="mb-2 flex items-center gap-2">
+            <i class="bi bi-megaphone text-amber-500" aria-hidden="true"></i>
+            <h2 class="flex-1 text-base">Avisos</h2>
+            <button type="button" class="text-sm font-semibold text-blue-600 dark:text-blue-400" (click)="openShowcase()">Ver todos ({{ news.length }})</button>
           </div>
-          <ol class="grid gap-4">
-            <li class="flex items-start gap-3">
-              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-xl text-blue-600 dark:bg-blue-950 dark:text-blue-400"><i class="bi bi-qr-code" aria-hidden="true"></i></span>
-              <span><strong class="block">Con tu credencial</strong><span class="text-sm text-neutral-500">Acerca el QR a la cámara y espera el tono.</span></span>
+          <button
+            *ngFor="let item of news.slice(0, 2); let i = index"
+            type="button"
+            class="-mx-2 flex items-start gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-neutral-50 dark:hover:bg-neutral-800"
+            (click)="openShowcase(); goToSlide(i)"
+          >
+            <span class="mt-0.5 shrink-0 rounded-md bg-amber-50 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-amber-700 dark:bg-amber-950 dark:text-amber-400">{{ item.created_at | date: 'd MMM' }}</span>
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-semibold">{{ item.title }}</span>
+              <span class="line-clamp-1 text-xs text-neutral-500">{{ item.body }}</span>
+            </span>
+          </button>
+        </div>
+
+        <!-- Cómo checar: pasos cortos, en fila -->
+        <div class="card mt-auto !p-4 tall:!p-5">
+          <h2 class="mb-3 text-base">¿Cómo checo?</h2>
+          <ol class="grid grid-cols-3 gap-2 text-center">
+            <li class="rounded-xl bg-neutral-50 p-2.5 dark:bg-neutral-800/60">
+              <i class="bi bi-qr-code mb-1 block text-xl text-blue-600 dark:text-blue-400" aria-hidden="true"></i>
+              <strong class="block text-sm">Credencial</strong><span class="text-xs text-neutral-500">Acerca el QR a la cámara</span>
             </li>
-            <li class="flex items-start gap-3">
-              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-xl text-blue-600 dark:bg-blue-950 dark:text-blue-400"><i class="bi bi-123" aria-hidden="true"></i></span>
-              <span><strong class="block">Con tu código y PIN</strong><span class="text-sm text-neutral-500">Las cifras de tu credencial y tu PIN de 6 dígitos.</span></span>
+            <li class="rounded-xl bg-neutral-50 p-2.5 dark:bg-neutral-800/60">
+              <i class="bi bi-123 mb-1 block text-xl text-blue-600 dark:text-blue-400" aria-hidden="true"></i>
+              <strong class="block text-sm">Código y PIN</strong><span class="text-xs text-neutral-500">Cifras de tu credencial y PIN</span>
             </li>
-            <li class="flex items-start gap-3">
-              <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-green-50 text-xl text-green-600 dark:bg-green-950 dark:text-green-400"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
-              <span><strong class="block">Listo</strong><span class="text-sm text-neutral-500">Verás tu nombre y la hora. La primera del día es tu entrada.</span></span>
+            <li class="rounded-xl bg-neutral-50 p-2.5 dark:bg-neutral-800/60">
+              <i class="bi bi-check2-circle mb-1 block text-xl text-green-600 dark:text-green-400" aria-hidden="true"></i>
+              <strong class="block text-sm">Listo</strong><span class="text-xs text-neutral-500">La primera del día es tu entrada</span>
             </li>
           </ol>
         </div>
@@ -179,13 +198,13 @@
     </div>
 
     <!-- Teclado: número de empleado y luego PIN -->
-    <div *ngIf="keypadOpen" class="fixed inset-0 z-[2000] grid place-items-center bg-neutral-900/40 p-4 backdrop-blur-sm" (click)="closeKeypad()">
-      <div class="card w-full max-w-md !p-7 text-center" (click)="$event.stopPropagation()">
-        <p class="mb-3 text-sm font-semibold" [ngClass]="keypadPurpose === 'history' ? 'text-violet-600' : 'text-blue-600'">
+    <div *ngIf="keypadOpen" class="fixed inset-0 z-[2000] grid place-items-center overflow-y-auto bg-neutral-900/40 p-3 backdrop-blur-sm" (click)="closeKeypad()">
+      <div class="card w-full max-w-sm !p-5 text-center tall:max-w-md tall:!p-7" (click)="$event.stopPropagation()">
+        <p class="mb-2 text-sm font-semibold" [ngClass]="keypadPurpose === 'history' ? 'text-violet-600' : 'text-blue-600'">
           {{ keypadPurpose === 'history' ? 'Consultar mi asistencia' : 'Checar' }}
         </p>
         <!-- Pasos: 1 código → 2 PIN -->
-        <div class="mb-4 flex items-center justify-center gap-2 text-sm">
+        <div class="mb-3 flex items-center justify-center gap-2 text-sm">
           <span class="flex items-center gap-1.5" [ngClass]="keypadStep === 'number' ? 'font-semibold text-neutral-900 dark:text-neutral-100' : 'text-green-600'">
             <span
               class="grid size-6 place-items-center rounded-full text-xs text-white"
@@ -200,22 +219,22 @@
             PIN
           </span>
         </div>
-        <h2 class="text-2xl">{{ keypadStep === 'number' ? 'Tu código de empleado' : 'Tu PIN de 6 dígitos' }}</h2>
+        <h2 class="text-xl tall:text-2xl">{{ keypadStep === 'number' ? 'Tu código de empleado' : 'Tu PIN de 6 dígitos' }}</h2>
         <p class="mt-1 text-sm text-neutral-500">
           {{ keypadStep === 'number' ? 'Las cifras de tu credencial, sin las letras (ALDE-0006 → 0006)' : 'Código ' + employeeNumber }}
         </p>
-        <div class="my-4 grid min-h-18 place-items-center rounded-2xl bg-neutral-100 p-3 text-4xl dark:bg-neutral-800 font-semibold tracking-[0.25em]">
+        <div class="my-3 grid min-h-14 place-items-center rounded-2xl bg-neutral-100 p-2 text-3xl tall:my-4 tall:min-h-18 tall:text-4xl dark:bg-neutral-800 font-semibold tracking-[0.25em]">
           <ng-container *ngIf="keypadStep === 'number'">{{ employeeNumber || '—' }}</ng-container>
           <div *ngIf="keypadStep === 'pin'" class="flex gap-3">
             <span *ngFor="let d of [0, 1, 2, 3, 4, 5]" class="size-4 rounded-full" [ngClass]="d < pin.length ? 'bg-neutral-900 dark:bg-neutral-100' : 'bg-neutral-300 dark:bg-neutral-600'"></span>
           </div>
         </div>
         <p *ngIf="failure" class="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-400">{{ failure }}</p>
-        <div class="mb-3 grid grid-cols-3 gap-3">
+        <div class="mb-2 grid grid-cols-3 gap-2 tall:mb-3 tall:gap-3">
           <button
             *ngFor="let key of keys"
             type="button"
-            class="cursor-pointer rounded-2xl border py-5 text-3xl font-semibold shadow-sm transition active:scale-95 disabled:opacity-50"
+            class="cursor-pointer rounded-2xl border py-3 text-2xl font-semibold tall:py-5 tall:text-3xl shadow-sm transition active:scale-95 disabled:opacity-50"
             [ngClass]="key === 'ok' ? 'border-blue-600 bg-blue-600 !text-lg text-white' : 'border-neutral-200 bg-white hover:bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800'"
             [disabled]="busy"
             (click)="pressKey(key)"
@@ -227,7 +246,23 @@
             <ng-container *ngIf="key !== 'ok' && key !== 'borrar'">{{ key }}</ng-container>
           </button>
         </div>
-        <button class="btn btn-ghost !px-6 !py-3" type="button" (click)="closeKeypad()">Cancelar</button>
+        <button class="btn btn-ghost !px-6 !py-2 tall:!py-3" type="button" (click)="closeKeypad()">Cancelar</button>
+      </div>
+    </div>
+
+    <!-- Salida antes de su hora: confirmar o descartar (un QR pasado por error) -->
+    <div *ngIf="earlyLeave as el" class="fixed inset-0 z-[2500] grid place-items-center bg-neutral-900/40 p-4 backdrop-blur-sm" (click)="confirmEarlyLeave(false)">
+      <div class="card w-full max-w-md !p-6 text-center tall:!p-8" role="alertdialog" aria-labelledby="early-title" (click)="$event.stopPropagation()">
+        <span class="mx-auto mb-4 grid size-16 place-items-center rounded-full bg-amber-50 text-3xl text-amber-600 dark:bg-amber-950 dark:text-amber-400">
+          <i class="bi bi-clock-history" aria-hidden="true"></i>
+        </span>
+        <h2 id="early-title" class="text-2xl">¿Registrar tu salida?</h2>
+        <p class="mt-2 text-neutral-600 dark:text-neutral-300">{{ el.message }}</p>
+        <p class="mt-1 text-sm text-neutral-500">Quedará como salida anticipada.</p>
+        <div class="mt-6 grid grid-cols-2 gap-3">
+          <button type="button" class="btn !py-3 text-base" (click)="confirmEarlyLeave(false)">No, cancelar</button>
+          <button type="button" class="btn btn-primary !py-3 text-base" (click)="confirmEarlyLeave(true)">Sí, registrar salida</button>
+        </div>
       </div>
     </div>
 
@@ -238,11 +273,11 @@
       [ngClass]="{ 'bg-green-50/90 dark:bg-green-950/90': tone(r) === 'good', 'bg-red-50/90 dark:bg-red-950/90': tone(r) === 'bad', 'bg-amber-50/90 dark:bg-amber-950/90': tone(r) === 'warn' }"
     >
       <div class="card w-full max-w-xl overflow-hidden !p-0 text-center">
-        <div class="px-12 pt-10 pb-8">
-          <div class="relative mx-auto mb-5 size-32">
-            <img *ngIf="r.employee.photo; else iniciales" [src]="r.employee.photo" alt="" class="size-32 rounded-full object-cover shadow-md" />
+        <div class="px-8 pt-6 pb-5 tall:px-12 tall:pt-10 tall:pb-8">
+          <div class="relative mx-auto mb-4 size-24 tall:mb-5 tall:size-32">
+            <img *ngIf="r.employee.photo; else iniciales" [src]="r.employee.photo" alt="" class="size-full rounded-full object-cover shadow-md" />
             <ng-template #iniciales>
-              <span class="grid size-32 place-items-center rounded-full bg-neutral-100 text-4xl font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ initials(r.employee.name) }}</span>
+              <span class="grid size-full place-items-center rounded-full bg-neutral-100 text-3xl tall:text-4xl font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ initials(r.employee.name) }}</span>
             </ng-template>
             <span
               class="absolute -right-1 -bottom-1 grid size-12 place-items-center rounded-full border-4 border-white text-2xl text-white dark:border-neutral-900"
@@ -251,7 +286,7 @@
               <i class="bi" [ngClass]="tone(r) === 'good' ? 'bi-check-lg' : 'bi-exclamation-lg'" aria-hidden="true"></i>
             </span>
           </div>
-          <h2 class="text-4xl">{{ r.employee.name }}</h2>
+          <h2 class="text-3xl tall:text-4xl">{{ r.employee.name }}</h2>
           <!-- Mantenimiento programado: la checada se registra al terminar, con su hora real -->
           <ng-container *ngIf="r.deferred; else normal">
             <p class="mt-2 text-3xl font-semibold">Checada recibida</p>
@@ -259,7 +294,7 @@
           </ng-container>
           <ng-template #normal>
             <p class="mt-3 text-neutral-500">{{ r.type === 'check_in' ? 'Entrada' : 'Salida' }}</p>
-            <p class="text-6xl font-semibold tabular-nums">{{ r.local_time }}</p>
+            <p class="text-5xl font-semibold tabular-nums tall:text-6xl">{{ r.local_time }}</p>
             <p class="mt-3 inline-flex items-center gap-2 text-xl">
               <span class="badge !text-base" [ngClass]="r.status">{{ labels[r.status] }}</span>
               <ng-container *ngIf="r.minutes_late">{{ r.minutes_late }} min</ng-container>

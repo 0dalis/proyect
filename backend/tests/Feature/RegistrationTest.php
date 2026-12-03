@@ -249,4 +249,19 @@ class RegistrationTest extends TestCase
         $this->assertFalse($basico->officeLimitReached(500));
         $this->assertSame('', $basico->upgradeHint('offices'));
     }
+
+    public function test_honeypot_fakes_success_without_creating_anything(): void
+    {
+        Mail::fake();
+
+        $this->postJson('/api/auth/register', [
+            'company_name' => 'Bot SA',
+            'email' => 'bot@spam.test',
+            'website' => 'https://spam.test',
+        ])->assertCreated()->assertJsonStructure(['message']);
+
+        $this->assertFalse(User::query()->where('email', 'bot@spam.test')->exists());
+        $this->assertFalse(Company::query()->where('name', 'Bot SA')->exists());
+        Mail::assertNothingSent();
+    }
 }

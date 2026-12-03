@@ -3,157 +3,229 @@
 
 <p>
   <strong>{{ legal.provider }}</strong> ("{{ legal.providerShort }}"), con domicilio en
-  {{ legal.address }}, es la empresa que diseña, opera y da soporte a
-  <strong>{{ legal.product }}</strong
-  >. Este aviso explica qué datos personales tratamos, para qué y cómo puedes ejercer tus derechos,
-  conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y
-  demás normativa aplicable en México.
+  {{ legal.address }}, es la empresa que diseña, opera y brinda soporte a
+  <strong>{{ legal.product }}</strong>. El presente aviso describe qué datos personales se tratan,
+  con qué finalidades y cómo puede ejercer sus derechos, de conformidad con la Ley Federal de
+  Protección de Datos Personales en Posesión de los Particulares, su Reglamento y demás normativa
+  aplicable en los Estados Unidos Mexicanos.
 </p>
 
-<h2>1. ¿Quién es responsable de tus datos?</h2>
+<h2>1. Identidad del responsable</h2>
 <ul>
   <li>
     <strong>Datos de las empresas cliente y de sus usuarios administradores</strong> (nombre,
-    correo, datos de facturación): {{ legal.providerShort }} es el <strong>responsable</strong>.
+    correo electrónico y datos de facturación): {{ legal.providerShort }} actúa como
+    <strong>responsable</strong>.
   </li>
   <li>
     <strong>Datos de los empleados</strong> que cada empresa registra en {{ legal.product }}: la
     <strong>empresa empleadora es la responsable</strong> y {{ legal.providerShort }} actúa como
-    <strong>encargado</strong>, tratándolos solo para prestar el servicio y según sus instrucciones.
-    Si eres empleado, dirige tus solicitudes primero a tu empleador.
+    <strong>encargado</strong>, tratándolos únicamente para prestar el servicio y conforme a sus
+    instrucciones. Si usted es empleado de una empresa cliente, le recomendamos dirigir sus
+    solicitudes en primer lugar a su empleador.
   </li>
 </ul>
 
-<h2>2. Datos que tratamos</h2>
+<h2>2. Datos personales que se tratan</h2>
 <ul>
   <li>
-    <strong>Identificación y contacto:</strong> nombre, correo, teléfono, puesto, número de
-    empleado.
+    <strong>Identificación y contacto:</strong> nombre, correo electrónico, teléfono, puesto,
+    número de empleado y, en su caso, fotografía de perfil para la credencial.
   </li>
   <li>
     <strong>Laborales:</strong> área, oficina, turno, fecha de ingreso, tipo de contrato y, si la
-    empresa activa el módulo, sueldo.
+    empresa activa el módulo correspondiente, sueldo.
   </li>
   <li>
-    <strong>Asistencia:</strong> fecha y hora de cada checada;
-    <strong>ubicación GPS únicamente en el momento de checar</strong>
-    desde la app (no hay rastreo continuo); fotografía tomada por el kiosko al checar; solicitudes
-    de permisos y vacaciones.
+    <strong>Asistencia:</strong> fecha y hora de cada registro de entrada y salida, el medio
+    utilizado (aplicación, kiosko o registro manual) y las solicitudes de permisos, vacaciones,
+    justificaciones y trabajo remoto.
   </li>
   <li>
-    <strong>Dispositivo:</strong> identificador del celular registrado y una llave pública
-    criptográfica. En el plan Free, la app usa además el identificador de publicidad del celular
-    para mostrar anuncios.
+    <strong>Validación de ubicación:</strong> al registrar asistencia desde la aplicación, la
+    ubicación del celular se utiliza <strong>únicamente en ese momento</strong> para comprobar si
+    la persona se encuentra dentro de la zona autorizada de su oficina.
+    <strong>Las coordenadas no se almacenan</strong>: solo se conserva la distancia aproximada a la
+    oficina y el resultado de la validación. No existe rastreo continuo.
   </li>
   <li>
-    <strong>Técnicos:</strong> navegador y la bitácora de acciones realizadas en el sistema (quién
-    hizo qué y cuándo). No guardamos la dirección IP en la bitácora.
+    <strong>Fotografía de evidencia en kioskos:</strong> cuando el kiosko cuenta con cámara, toma
+    una fotografía al momento del registro como evidencia de quién lo realizó.
   </li>
   <li>
-    <strong>Facturación:</strong> los datos de tarjeta los procesa directamente Stripe; nosotros no
-    los almacenamos.
+    <strong>Dispositivos:</strong> identificador del celular con el que se inicia sesión en la
+    aplicación y una llave pública criptográfica. En el plan Free, la aplicación utiliza además el
+    identificador de publicidad del celular para mostrar anuncios.
+  </li>
+  <li>
+    <strong>Técnicos y de seguridad:</strong> tipo de navegador, la bitácora de acciones
+    realizadas en el sistema (quién hizo qué y cuándo, sin dirección IP) y registros técnicos de
+    seguridad, que pueden incluir la dirección IP cuando se detecta un intento automatizado o un
+    abuso.
+  </li>
+  <li>
+    <strong>Facturación:</strong> los datos de tarjeta los procesa directamente Stripe;
+    {{ legal.providerShort }} no los almacena.
   </li>
 </ul>
 
 <div class="callout">
-  <strong>No recabamos datos biométricos.</strong> La huella, el Face ID o el PIN del celular se
-  verifican exclusivamente dentro del teléfono del empleado; {{ legal.product }} solo recibe una
-  firma digital que confirma la verificación. Ninguna huella ni imagen facial llega a nuestros
-  servidores.
+  <strong>No se recaban datos biométricos.</strong> La huella digital, el reconocimiento facial o el
+  PIN del celular se verifican exclusivamente dentro del teléfono del empleado; {{ legal.product }}
+  solo recibe una firma digital que confirma dicha verificación. Ninguna huella ni plantilla facial
+  llega a nuestros servidores.
 </div>
 
 <p>
-  La ubicación y la fotografía pueden considerarse datos de mayor riesgo. La empresa empleadora debe
-  informar a sus empleados y, cuando la ley lo requiera, obtener su consentimiento antes de usar
-  estas funciones.
+  La validación de ubicación y la fotografía de evidencia pueden considerarse datos de mayor
+  sensibilidad. La empresa empleadora es responsable de informar a sus empleados y, cuando la ley
+  lo requiera, de obtener su consentimiento antes de utilizar estas funciones.
 </p>
 
-<h2>3. Finalidades</h2>
-<h3>Necesarias para el servicio</h3>
+<h2>3. Kioskos de registro</h2>
+<p>
+  Los kioskos son pantallas que la empresa instala en sus accesos. Al registrar asistencia en un
+  kiosko, la pantalla muestra durante unos segundos el nombre, la fotografía de perfil y la hora
+  del registro de la persona. La consulta del historial de asistencia en el kiosko requiere el
+  número de empleado y su PIN, y se cierra automáticamente. La empresa decide la ubicación física
+  del kiosko y los avisos que se muestran en él.
+</p>
+
+<h2>4. Inicio de sesión con Google</h2>
+<p>
+  De manera opcional, los usuarios del panel pueden iniciar sesión con su cuenta de Google. En ese
+  caso, Google nos comparte su nombre, su correo electrónico y la confirmación de que dicho correo
+  está verificado. Esta información se utiliza <strong>exclusivamente para identificar una cuenta
+  existente</strong> en {{ legal.product }}; no se crean cuentas nuevas por este medio, no se
+  recibe ni se almacena la contraseña de Google y no se accede a ninguna otra información de su
+  cuenta.
+</p>
+
+<h2>5. Clima en el panel</h2>
+<p>
+  El panel muestra el clima del lugar donde se encuentra el usuario. Para ello, el navegador puede
+  solicitar permiso de ubicación; si se concede, la ubicación se redondea a aproximadamente un
+  kilómetro y se consulta directamente al servicio Open-Meteo, <strong>sin enviarse a nuestros
+  servidores ni almacenarse</strong>. Si el permiso se niega, se utiliza la ubicación registrada de
+  la oficina.
+</p>
+
+<h2>6. Finalidades del tratamiento</h2>
+<h3>Finalidades necesarias para la prestación del servicio</h3>
 <ul>
-  <li>Crear y administrar la cuenta de la empresa y sus usuarios.</li>
-  <li>Registrar y validar la asistencia (turnos, tolerancias, geocerca, kiosko).</li>
-  <li>Gestionar permisos, vacaciones, avisos, reportes, pre-nómina y bonos.</li>
-  <li>Seguridad: autenticación, prevención de fraudes y bitácora de actividad.</li>
+  <li>Crear y administrar la cuenta de la empresa y de sus usuarios.</li>
+  <li>Registrar y validar la asistencia conforme a turnos, tolerancias, zonas autorizadas y kioskos.</li>
+  <li>Gestionar permisos, vacaciones, avisos, eventos, reportes, pre-nómina y bonos.</li>
+  <li>
+    Seguridad: autenticación, control de sesiones, prevención de fraudes y de registros
+    automatizados, y bitácora de actividad.
+  </li>
   <li>Soporte técnico, facturación y cumplimiento de obligaciones legales.</li>
 </ul>
-<h3>Secundarias (puedes negarte)</h3>
+<h3>Finalidades secundarias</h3>
 <ul>
   <li>Enviar novedades del producto y encuestas de satisfacción a los administradores.</li>
 </ul>
 <p>
-  Si no deseas las finalidades secundarias, escribe a {{ legal.privacyEmail }}. Negarte no afecta el
-  servicio.
+  Si no desea que sus datos se traten para las finalidades secundarias, puede solicitarlo en
+  cualquier momento a {{ legal.privacyEmail }}. Su negativa no afectará la prestación del servicio.
 </p>
 
-<h2>4. Con quién compartimos los datos</h2>
+<h2>7. Transferencias y proveedores</h2>
 <p>
-  No vendemos datos personales. Solo los compartimos con proveedores que nos ayudan a prestar el
-  servicio:
+  {{ legal.providerShort }} no vende datos personales. Únicamente los comparte con proveedores que
+  intervienen en la prestación del servicio, en la medida estrictamente necesaria:
 </p>
 <ul>
   <li>Infraestructura y hospedaje de servidores y bases de datos.</li>
-  <li>Envío de correos (verificación de cuenta, avisos).</li>
+  <li>Envío de correos electrónicos (verificación de cuenta, notificaciones y reportes).</li>
   <li>Stripe, para el cobro de suscripciones.</li>
-  <li>Firebase Cloud Messaging, para enviar notificaciones al celular.</li>
+  <li>Firebase Cloud Messaging (Google), para enviar notificaciones al celular.</li>
   <li>
-    Google AdMob, solo en el plan Free, para mostrar anuncios en la app de los empleados. Google
-    puede usar el identificador de publicidad del celular para personalizarlos; puedes
-    restablecerlo o limitarlo en la configuración de tu teléfono. Consulta
-    <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">cómo usa Google la información</a>.
+    Google reCAPTCHA, para distinguir personas de programas automatizados en los formularios de
+    acceso, registro y contacto.
   </li>
+  <li>Google, cuando el usuario elige iniciar sesión con su cuenta de Google.</li>
+  <li>
+    Google AdMob, solo en el plan Free, para mostrar anuncios en la aplicación de los empleados.
+    Google puede utilizar el identificador de publicidad del celular para personalizarlos; este
+    puede restablecerse o limitarse desde la configuración del teléfono. Consulte
+    <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener">cómo utiliza Google la información</a>.
+  </li>
+  <li>Open-Meteo, para consultar el clima con una ubicación aproximada.</li>
 </ul>
-<p>También podemos entregar datos cuando una autoridad competente lo requiera conforme a la ley.</p>
-
-<h2>5. Derechos ARCO y revocación del consentimiento</h2>
 <p>
-  Puedes solicitar el <strong>acceso, rectificación, cancelación u oposición</strong> al tratamiento
-  de tus datos, así como revocar tu consentimiento, escribiendo a
-  <strong>{{ legal.privacyEmail }}</strong> con tu nombre, la empresa, una copia de tu
-  identificación y la descripción de lo que solicitas. Responderemos en un plazo máximo de 20 días
-  hábiles. Si eres empleado de una empresa cliente, canalizaremos tu solicitud con ella como
-  responsable.
+  Asimismo, los datos podrán entregarse a las autoridades competentes cuando así lo requieran
+  conforme a la ley.
 </p>
 
-<h2>6. Conservación y eliminación</h2>
+<h2>8. Derechos ARCO y revocación del consentimiento</h2>
 <p>
-  Conservamos los datos mientras la empresa mantenga su cuenta. Los registros cuyo correo no se
-  confirma se eliminan a los 30 días.
-</p>
-<p>
-  Cuando el dueño solicita eliminar la empresa, los datos se bloquean de inmediato: nadie puede
-  consultarlos ni usarlos. Durante los 30 días siguientes el dueño puede descargar una copia (el
-  enlace dura 48 horas y soporte puede enviar uno nuevo en ese plazo). Al terminar los 30 días
-  eliminamos de forma definitiva la información de la empresa, de sus usuarios y de sus empleados.
-  Los respaldos que aún la contengan se eliminan en su ciclo normal de rotación.
-</p>
-<p>
-  Solo conservamos lo que la ley nos obliga: los comprobantes fiscales de los pagos (5 años, Código
-  Fiscal de la Federación) y un registro de la baja sin datos personales (nombre de la empresa,
-  último plan, tiempo de uso y motivo).
+  Usted puede solicitar el <strong>acceso, rectificación, cancelación u oposición</strong> al
+  tratamiento de sus datos, así como revocar su consentimiento, mediante un correo electrónico a
+  <strong>{{ legal.privacyEmail }}</strong> que incluya su nombre, la empresa, una copia de su
+  identificación oficial y la descripción clara de lo que solicita. La respuesta se emitirá en un
+  plazo máximo de 20 días hábiles. Si usted es empleado de una empresa cliente, su solicitud se
+  canalizará a dicha empresa en su carácter de responsable.
 </p>
 
-<h2>7. Seguridad</h2>
+<h2>9. Conservación y eliminación</h2>
+<p>
+  Los datos se conservan mientras la empresa mantenga su cuenta activa, incluidos los registros de
+  asistencia y las fotografías de evidencia de los kioskos. Si la empresa elimina un kiosko, los
+  registros realizados en él se conservan. Las cuentas cuyo correo no se confirma se eliminan a los
+  30 días de su registro.
+</p>
+<p>
+  Cuando el dueño solicita eliminar la empresa, los datos se bloquean de inmediato y nadie puede
+  consultarlos ni utilizarlos. Durante los 30 días siguientes el dueño puede descargar una copia
+  (el enlace tiene una vigencia de 48 horas y soporte puede emitir uno nuevo dentro de ese plazo).
+  Transcurridos los 30 días, se elimina de forma definitiva la información de la empresa, de sus
+  usuarios y de sus empleados. Los respaldos que aún la contengan se eliminan en su ciclo normal de
+  rotación.
+</p>
+<p>
+  Solo se conserva la información que la ley obliga a mantener: los comprobantes fiscales de los
+  pagos (5 años, conforme al Código Fiscal de la Federación) y un registro de la baja sin datos
+  personales (nombre de la empresa, último plan, tiempo de uso y motivo).
+</p>
+
+<h2>10. Medidas de seguridad</h2>
 <ul>
   <li>
     Cifrado en tránsito (HTTPS) y sesiones en cookies protegidas que el código del navegador no
     puede leer.
   </li>
+  <li>
+    Cierre automático de sesión por inactividad: 2 horas en el panel web y 15 días en la
+    aplicación.
+  </li>
+  <li>
+    Un máximo de 2 celulares con sesión por usuario; al iniciar sesión en un tercero se cierra la
+    del más antiguo. El administrador puede bloquear un celular y cerrar su sesión en cualquier
+    momento.
+  </li>
   <li>Protección contra falsificación de peticiones (CSRF) y control de origen (CORS).</li>
+  <li>
+    Límites de intentos y mecanismos de detección de programas automatizados en el acceso y el
+    registro.
+  </li>
   <li>
     Aislamiento de la información de cada empresa y bases de datos dedicadas en el plan Premium.
   </li>
-  <li>Permisos por rol y bitácora de quién hizo cada acción.</li>
+  <li>Permisos por rol y bitácora de quién realizó cada acción.</li>
 </ul>
 
-<h2>8. Cookies</h2>
+<h2>11. Cookies y tecnologías similares</h2>
 <p>
-  Usamos solo cookies necesarias para mantener tu sesión segura. Consulta la
+  {{ legal.product }} utiliza cookies necesarias para mantener la sesión segura y almacena algunas
+  preferencias en el navegador. Para conocer el detalle, consulte la
   <a routerLink="/legal/cookies">Política de cookies</a>.
 </p>
 
-<h2>9. Cambios a este aviso</h2>
+<h2>12. Cambios a este aviso</h2>
 <p>
-  Publicaremos cualquier cambio en esta página e indicaremos la fecha de actualización. Si el cambio
-  es relevante, lo notificaremos por correo al usuario dueño de cada empresa.
+  Cualquier modificación a este aviso se publicará en esta página, indicando la fecha de
+  actualización y la versión vigente. Cuando el cambio sea relevante, se notificará por correo
+  electrónico al usuario dueño de cada empresa.
 </p>

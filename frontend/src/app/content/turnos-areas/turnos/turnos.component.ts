@@ -1,3 +1,4 @@
+import { HelpTipComponent } from '../../shippets/help-tip/help-tip.component';
 import { NgFor, NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
@@ -33,6 +34,8 @@ const DEFAULT_ABSENCE_AFTER = 60;
 // Ventana para checar (el backend rechaza fuera de ella)
 const DEFAULT_EARLY_CHECKIN = 120;
 const DEFAULT_LATE_CHECKOUT = 240;
+// Salir hasta N min antes del fin cuenta como a tiempo (el backend acepta de 5 a 20)
+const DEFAULT_EARLY_LEAVE = 9;
 /** Tramo de "Falta" que se dibuja después del límite en la barra de tiempo. */
 const ABSENT_TAIL = 15;
 
@@ -62,6 +65,7 @@ const toMinutes = (time: string): number => {
     ModalComponent,
     PageHeaderComponent,
     SkeletonComponent,
+    HelpTipComponent,
   ],
   templateUrl: './turnos.component.html',
   styleUrl: './turnos.component.css',
@@ -110,6 +114,10 @@ export class TurnosComponent implements OnInit {
       early_checkin_minutes: [
         DEFAULT_EARLY_CHECKIN,
         [Validators.required, Validators.min(0), Validators.max(240)],
+      ],
+      early_leave_tolerance_minutes: [
+        DEFAULT_EARLY_LEAVE,
+        [Validators.required, Validators.min(5), Validators.max(20)],
       ],
       late_checkout_minutes: [
         DEFAULT_LATE_CHECKOUT,
@@ -193,6 +201,7 @@ export class TurnosComponent implements OnInit {
       weekdays: [...(shift?.weekdays ?? [1, 2, 3, 4, 5])],
       early_checkin_minutes: shift?.early_checkin_minutes ?? DEFAULT_EARLY_CHECKIN,
       late_checkout_minutes: shift?.late_checkout_minutes ?? DEFAULT_LATE_CHECKOUT,
+      early_leave_tolerance_minutes: shift?.early_leave_tolerance_minutes ?? DEFAULT_EARLY_LEAVE,
       requires_geofence: shift?.requires_geofence ?? false,
     });
     this.syncGeofenceControl();
