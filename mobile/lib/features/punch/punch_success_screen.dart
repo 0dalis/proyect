@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
@@ -69,7 +70,7 @@ class _PunchSuccessScreenState extends State<PunchSuccessScreen> {
                   ],
                 ),
                 child: Icon(
-                  r.deferred ? Icons.schedule : Icons.check_rounded,
+                  r.deferred ? LucideIcons.clock : LucideIcons.check,
                   color: Colors.white,
                   size: 72,
                 ),
@@ -140,7 +141,7 @@ class _PunchSuccessScreenState extends State<PunchSuccessScreen> {
                       setState(() => _photoSent = true);
                     }
                   },
-                  icon: const Icon(Icons.photo_camera_outlined),
+                  icon: const Icon(LucideIcons.camera),
                   label: const Text('Agregar foto (opcional)'),
                 ),
               if (_photoSent) const Text('Foto agregada.'),

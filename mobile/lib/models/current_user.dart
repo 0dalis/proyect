@@ -83,7 +83,10 @@ class CurrentUser {
       companyCode: company['code'] as String?,
       logoUrl: company['logo_url'] as String?,
       brandColor: company['brand_color'] as String?,
-      bonusesEnabled: company['bonuses_enabled'] as bool? ?? false,
+      // Además del módulo, que haya algún bono que este empleado pueda ver
+      bonusesEnabled:
+          (company['bonuses_enabled'] as bool? ?? false) &&
+          (employee?['has_visible_bonuses'] as bool? ?? true),
       avatarUrl: json['avatar_url'] as String?,
       showAds: json['show_ads'] as bool? ?? false,
       adFreeUntil: DateTime.tryParse('${json['ad_free_until'] ?? ''}')

@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maqueta · Rediseño app AsistControl</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  /* Maqueta de dirección visual: no es código de la app. Los colores de marca
+     (--brand, --on-brand, --brand-ink) los calcula el script de abajo. */
+  :root {
+    --brand: #4CE66B;
+    --on-brand: #0B1220;
+    --brand-ink: #15803D;
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --line: #E5E7EB;
+    --text: #0F172A;
+    --muted: #64748B;
+    --key: #F1F3F6;
+    --ok: #15803D;   --ok-bg: #DCFCE7;
+    --late: #B45309; --late-bg: #FEF3C7;
+    --bad: #DC2626;  --bad-bg: #FEE2E2;
+    --r-card: 12px;
+    --r-ctrl: 10px;
+  }
+  .dark {
+    --bg: #0B0F17;
+    --surface: #141A24;
+    --line: #253041;
+    --text: #E5E7EB;
+    --muted: #94A3B8;
+    --key: #1C2431;
+    --ok: #4ADE80;   --ok-bg: rgb(74 222 128 / .12);
+    --late: #FBBF24; --late-bg: rgb(251 191 36 / .12);
+    --bad: #F87171;  --bad-bg: rgb(248 113 113 / .12);
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: 'Outfit', system-ui, sans-serif;
+    background: #E9ECF1;
+    color: #0F172A;
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+  body.dark-page { background: #05070B; color: #E5E7EB; }
+  svg.lucide { width: 20px; height: 20px; stroke-width: 1.75; flex: none; }
+
+  /* ---------- Barra de controles de la maqueta ---------- */
+  .controls {
+    max-width: 860px; margin: 0 auto 28px;
+    display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .controls h1 { width: 100%; text-align: center; font-size: 22px; font-weight: 700; }
+  .controls p { width: 100%; text-align: center; color: #64748B; margin-top: -8px; }
+  .group { display: flex; align-items: center; gap: 10px; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 8px; border: 2px solid transparent;
+    cursor: pointer; outline-offset: 2px;
+  }
+  .swatch[aria-pressed="true"] { border-color: #0F172A; }
+  body.dark-page .swatch[aria-pressed="true"] { border-color: #fff; }
+  .toggle {
+    font: inherit; font-weight: 600; padding: 7px 14px; border-radius: 10px;
+    border: 1px solid #CBD5E1; background: #fff; color: #0F172A; cursor: pointer;
+    display: inline-flex; gap: 6px; align-items: center;
+  }
+  body.dark-page .toggle { background: #141A24; color: #E5E7EB; border-color: #253041; }
+  input[type=color] { width: 32px; height: 32px; border: 0; padding: 0; background: none; cursor: pointer; }
+
+  .phones { display: flex; flex-wrap: wrap; gap: 40px; justify-content: center; }
+  .label { text-align: center; font-weight: 600; margin-bottom: 10px; color: #64748B; }
+
+  /* ---------- Celular ---------- */
+  .phone {
+    width: 390px; height: 844px; border-radius: 44px; padding: 10px;
+    background: #0B0F17; box-shadow: 0 30px 60px -20px rgb(15 23 42 / .35);
+  }
+  .screen {
+    position: relative; height: 100%; border-radius: 36px; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column;
+  }
+  .statusbar {
+    height: 40px; padding: 0 26px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 14px; font-weight: 600; flex: none;
+  }
+  .statusbar .icons { display: flex; gap: 6px; }
+  .statusbar svg.lucide { width: 16px; height: 16px; }
+  .scroll { flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .scroll::-webkit-scrollbar { display: none; }
+
+  .icon-btn {
+    width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-ctrl);
+    border: 0; background: transparent; color: inherit; cursor: pointer; position: relative;
+  }
+  .badge {
+    position: absolute; top: 7px; right: 7px; min-width: 16px; height: 16px; padding: 0 4px;
+    border-radius: 5px; background: var(--bad); color: #fff; font-size: 10px; font-weight: 700;
+    display: grid; place-items: center; border: 2px solid var(--brand);
+  }
+
+  /* ---------- Barra inferior: línea arriba del activo, sin burbuja ---------- */
+  .tabbar {
+    flex: none; display: grid; grid-template-columns: repeat(3, 1fr);
+    background: var(--surface); border-top: 1px solid var(--line); padding-bottom: 18px;
+  }
+  .tab {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 12px 0 6px; font-size: 12px; font-weight: 500; color: var(--muted);
+  }
+  .tab.active { color: var(--text); font-weight: 600; }
+  .tab.active::before {
+    content: ""; position: absolute; top: -1px; left: 30%; right: 30%; height: 2px;
+    background: var(--brand-ink); border-radius: 0 0 2px 2px;
+  }
+  .tab.active svg.lucide { color: var(--brand-ink); }
+
+  /* ---------- Etiquetas de estado: rectángulo con punto ---------- */
+  .tag {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px;
+    font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .tag::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: currentColor; }
+  .tag.ok { color: var(--ok); background: var(--ok-bg); }
+  .tag.bad { color: var(--bad); background: var(--bad-bg); }
+
+  /* =========================================================
+     CHECAR
+     ========================================================= */
+  .hero {
+    background: var(--brand); color: var(--on-brand); padding-bottom: 40px; flex: none;
+  }
+  .hero .top { display: flex; align-items: center; gap: 4px; padding: 0 10px; }
+  .hero .company { flex: 1; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .logo {
+    width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--on-brand) 14%, transparent); font-size: 13px; font-weight: 800;
+  }
+  .hero .body { padding: 18px 24px 0; }
+  .hero .hello { font-size: 15px; opacity: .8; }
+  .hero .date { font-size: 15px; opacity: .8; }
+  .hero .time {
+    font-size: 76px; font-weight: 700; line-height: 1; letter-spacing: -2px; margin: 6px 0 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hero .time small { font-size: 28px; font-weight: 500; opacity: .6; letter-spacing: 0; }
+  .shift {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500;
+    padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--on-brand) 12%, transparent);
+  }
+  .shift svg.lucide { width: 15px; height: 15px; }
+
+  .sheet {
+    flex: 1; margin-top: -24px; background: var(--surface); border-radius: 16px 16px 0 0;
+    padding: 22px 20px 12px; display: flex; flex-direction: column;
+  }
+  .sheet h2 { font-size: 15px; font-weight: 600; text-align: center; }
+  .sheet .hint { font-size: 13px; color: var(--muted); text-align: center; margin-top: 2px; }
+  .pin { display: flex; justify-content: center; gap: 10px; margin: 18px 0 20px; }
+  .pin span { width: 30px; height: 4px; border-radius: 2px; background: var(--line); }
+  .pin span.filled { background: var(--text); }
+
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .key {
+    height: 60px; border-radius: var(--r-card); border: 1px solid var(--line); background: var(--key);
+    font: inherit; font-size: 26px; font-weight: 500; color: var(--text); cursor: pointer;
+    display: grid; place-items: center; transition: transform .08s, background .15s;
+  }
+  .key:active { transform: scale(.97); }
+  .key.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .key.primary { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  .key.primary svg.lucide { width: 28px; height: 28px; }
+  .done {
+    margin-top: 16px; display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px; border-radius: var(--r-card); border: 1px solid var(--line); font-size: 14px;
+  }
+  .done b { font-weight: 600; }
+  .done .muted { color: var(--muted); font-size: 12px; }
+
+  /* =========================================================
+     PERFIL
+     ========================================================= */
+  .appbar { display: flex; align-items: center; padding: 4px 10px 4px 20px; flex: none; }
+  .appbar h1 { flex: 1; font-size: 26px; font-weight: 700; letter-spacing: -.5px; }
+  .appbar .badge { border-color: var(--bg); }
+
+  .me { display: flex; gap: 14px; align-items: center; padding: 14px 20px 22px; }
+  .avatar {
+    width: 64px; height: 64px; border-radius: var(--r-card); display: grid; place-items: center;
+    background: color-mix(in srgb, var(--brand) 18%, var(--surface)); color: var(--brand-ink);
+    font-size: 22px; font-weight: 700; flex: none; position: relative;
+  }
+  .avatar .cam {
+    position: absolute; right: -6px; bottom: -6px; width: 26px; height: 26px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; color: var(--text);
+  }
+  .avatar .cam svg.lucide { width: 14px; height: 14px; }
+  .me .name { font-size: 20px; font-weight: 700; }
+  .me .sub { font-size: 13px; color: var(--muted); }
+
+  .section { padding: 0 20px; margin-bottom: 26px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .section-head h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .3px; }
+  .link { font-size: 13px; font-weight: 600; color: var(--brand-ink); display: inline-flex; gap: 4px; align-items: center; }
+  .link svg.lucide { width: 15px; height: 15px; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .stat { padding: 14px 14px 12px; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat .num { font-size: 30px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.5px; }
+  .stat .lbl { font-size: 12px; color: var(--muted); font-weight: 500; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; margin: 0 14px 14px; overflow: hidden; }
+  .bar span { display: block; height: 100%; border-radius: 2px; }
+  .alert {
+    display: flex; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line);
+    font-size: 13px; line-height: 1.4; color: var(--text);
+  }
+  .alert svg.lucide { color: var(--bad); width: 18px; height: 18px; margin-top: 1px; }
+
+  .row { display: flex; align-items: center; gap: 12px; padding: 14px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .title { font-weight: 600; font-size: 15px; }
+  .row .desc { font-size: 13px; color: var(--muted); }
+  .row .chev { color: var(--muted); width: 18px; height: 18px; }
+  .row.danger { color: var(--bad); }
+  .row-icon {
+    width: 36px; height: 36px; border-radius: var(--r-ctrl); display: grid; place-items: center;
+    background: var(--key); color: var(--text); flex: none;
+  }
+  .row.danger .row-icon { background: var(--bad-bg); color: var(--bad); }
+
+  .datebox {
+    width: 48px; height: 52px; border-radius: var(--r-ctrl); border: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none;
+  }
+  .datebox b { font-size: 20px; font-weight: 700; line-height: 1; }
+  .datebox span { font-size: 10px; font-weight: 600; color: var(--bad); letter-spacing: .5px; }
+
+  .big { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .muted-num { color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <h1>Maqueta · Rediseño de la app</h1>
+  <p>Dirección visual de Checar y Perfil. Cambia el color de la empresa y el modo para ver cómo se adapta.</p>
+  <div class="group" role="group" aria-label="Color de la empresa">
+    <span>Color de la empresa:</span>
+    <button class="swatch" style="background:#4CE66B" data-color="#4CE66B" aria-pressed="true" title="Verde (demo)"></button>
+    <button class="swatch" style="background:#1E6EF4" data-color="#1E6EF4" aria-pressed="false" title="Azul del panel web"></button>
+    <button class="swatch" style="background:#6D28D9" data-color="#6D28D9" aria-pressed="false" title="Morado"></button>
+    <button class="swatch" style="background:#111827" data-color="#111827" aria-pressed="false" title="Oscuro"></button>
+    <input type="color" id="custom" value="#4CE66B" aria-label="Otro color">
+  </div>
+  <button class="toggle" id="mode"><i data-lucide="moon"></i><span>Modo oscuro</span></button>
+</div>
+
+<div class="phones">
+
+  <!-- ===================== CHECAR ===================== -->
+  <div>
+    <div class="label">Checar</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="hero">
+          <div class="statusbar"><span>14:37</span><span class="icons"><i data-lucide="wifi"></i><i data-lucide="battery-full"></i></span></div>
+          <div class="top">
+            <button class="icon-btn" aria-label="Menú"><i data-lucide="menu"></i></button>
+            <div class="company"><span class="logo">AD</span>Almacenes Demostración</div>
+            <button class="icon-btn" aria-label="Notificaciones"><i data-lucide="bell"></i><span class="badge">2</span></button>
+          </div>
+          <div class="body">
+            <div class="hello">Buenas tardes, Ana</div>
+            <div class="time">14:37<small>:05</small></div>
+            <div class="date" style="margin:-8px 0 14px">Jueves 3 de diciembre</div>
+            <span class="shift"><i data-lucide="clock"></i>Entrada 09:00 · Oficina principal</span>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <h2>Ingresa tu PIN</h2>
+          <div class="hint">o usa tu huella para checar</div>
+          <div class="pin" aria-label="PIN, 2 de 6 dígitos">
+            <span class="filled"></span><span class="filled"></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="keypad">
+            <button class="key">1</button><button class="key">2</button><button class="key">3</button>
+            <button class="key">4</button><button class="key">5</button><button class="key">6</button>
+            <button class="key">7</button><button class="key">8</button><button class="key">9</button>
+            <button class="key ghost" aria-label="Borrar"><i data-lucide="delete"></i></button>
+            <button class="key">0</button>
+            <button class="key primary" aria-label="Checar con huella"><i data-lucide="fingerprint"></i></button>
+          </div>
+          <div class="done">
+            <div><b>Entrada registrada</b><div class="muted">Hoy a las 09:14</div></div>
+            <span class="tag ok">Puntual</span>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <div class="tab active"><i data-lucide="fingerprint"></i>Checar</div>
+          <div class="tab"><i data-lucide="file-text"></i>Solicitudes</div>
+          <div class="tab"><i data-lucide="user"></i>Perfil</div>
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PERFIL ===================== -->
+  <div>
+    <div class="label">Perfil</div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span>14:38</span><span class="icons"><i data-lucide="wifi"></i><i data-lucide="battery-full"></i></span></div>
+        <div class="appbar">
+          <h1>Perfil</h1>
+          <button class="icon-btn" aria-label="Notificaciones"><i data-lucide="bell"></i><span class="badge">2</span></button>
+        </div>
+
+        <div class="scroll">
+          <div class="me">
+            <div class="avatar">AL<span class="cam"><i data-lucide="camera"></i></span></div>
+            <div>
+              <div class="name">Ana López Pérez</div>
+              <div class="sub">Auxiliar de almacén · Turno matutino</div>
+              <div class="sub">Almacenes Demostración</div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head">
+              <h3>DICIEMBRE</h3>
+              <span class="link">Ver historial <i data-lucide="arrow-right"></i></span>
+            </div>
+            <div class="card">
+              <div class="stats">
+                <div class="stat"><div class="num" style="color:var(--bad)">33%</div><div class="lbl">Asistencia</div></div>
+                <div class="stat"><div class="num">0</div><div class="lbl">Retardos</div></div>
+                <div class="stat"><div class="num" style="color:var(--bad)">2</div><div class="lbl">Faltas</div></div>
+              </div>
+              <div class="bar"><span style="width:33%; background:var(--bad)"></span></div>
+              <div class="alert"><i data-lucide="circle-alert"></i><span>Contacta a tu administrador para justificar tus 2 faltas.</span></div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head"><h3>VACACIONES</h3><span class="link">Ver <i data-lucide="arrow-right"></i></span></div>
+            <div class="card row">
+              <div class="grow">
+                <div><span class="big muted-num">0</span> <span class="desc">días disponibles</span></div>
+                <div class="desc">No tienes días disponibles. Consulta con RH.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head"><h3>PRÓXIMO EVENTO</h3><span class="link">Ver eventos <i data-lucide="arrow-right"></i></span></div>
+            <div class="card row">
+              <div class="datebox"><b>17</b><span>DIC</span></div>
+              <div class="grow"><div class="title">Posada</div><div class="desc">Jueves · 14:00 · Oficina</div></div>
+              <span class="tag ok">Asistirás</span>
+            </div>
+          </div>
+
+          <div class="section">
+            <div class="section-head"><h3>CUENTA</h3></div>
+            <div class="card">
+              <div class="row"><span class="row-icon"><i data-lucide="id-card"></i></span><div class="grow"><div class="title">Mis datos</div><div class="desc">Puesto, turno y contacto</div></div><i data-lucide="chevron-right" class="chev"></i></div>
+              <div class="row"><span class="row-icon"><i data-lucide="rectangle-ellipsis"></i></span><div class="grow title">Cambiar PIN</div><i data-lucide="chevron-right" class="chev"></i></div>
+              <div class="row"><span class="row-icon"><i data-lucide="pencil"></i></span><div class="grow title">Editar perfil</div><i data-lucide="chevron-right" class="chev"></i></div>
+              <div class="row"><span class="row-icon"><i data-lucide="settings"></i></span><div class="grow title">Configuración</div><i data-lucide="chevron-right" class="chev"></i></div>
+              <div class="row danger"><span class="row-icon"><i data-lucide="log-out"></i></span><div class="grow title">Cerrar sesión</div></div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="tabbar">
+          <div class="tab"><i data-lucide="fingerprint"></i>Checar</div>
+          <div class="tab"><i data-lucide="file-text"></i>Solicitudes</div>
+          <div class="tab active"><i data-lucide="user"></i>Perfil</div>
+        </nav>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Colores derivados del color de la empresa, para que cualquier color se lea:
+  //  --on-brand: texto sobre el color (blanco u oscuro, el que contraste más)
+  //  --brand-ink: el color oscurecido (o aclarado en modo oscuro) hasta 4.5:1 sobre la tarjeta
+  const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const rgbToHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const lum = c => {
+    const [r, g, b] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+
+  const root = document.documentElement;
+  let brand = '#4CE66B';
+  let dark = false;
+
+  function apply() {
+    const c = hexToRgb(brand);
+    const surface = dark ? hexToRgb('#141A24') : [255, 255, 255];
+    const ink = dark ? [255, 255, 255] : [0, 0, 0];
+    let t = 0, out = c;
+    while (contrast(out, surface) < 4.5 && t < 1) { t += .05; out = mix(c, ink, t); }
+    root.style.setProperty('--brand', brand);
+    root.style.setProperty('--brand-ink', rgbToHex(out));
+    root.style.setProperty('--on-brand', contrast(c, [255, 255, 255]) >= contrast(c, [11, 18, 32]) ? '#FFFFFF' : '#0B1220');
+  }
+
+  document.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach(s => s.setAttribute('aria-pressed', s === b));
+    brand = b.dataset.color;
+    document.getElementById('custom').value = brand;
+    apply();
+  }));
+  document.getElementById('custom').addEventListener('input', e => {
+    document.querySelectorAll('.swatch').forEach(s => s.setAttribute('aria-pressed', 'false'));
+    brand = e.target.value.toUpperCase();
+    apply();
+  });
+  document.getElementById('mode').addEventListener('click', e => {
+    dark = !dark;
+    root.classList.toggle('dark', dark);
+    document.body.classList.toggle('dark-page', dark);
+    e.currentTarget.querySelector('span').textContent = dark ? 'Modo claro' : 'Modo oscuro';
+    apply();
+  });
+
+  apply();
+  lucide.createIcons();
+</script>
+</body>
+</html>

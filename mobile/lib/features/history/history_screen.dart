@@ -1,13 +1,14 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 import 'history_api.dart';
 
-/// 12. Historial: semana o mes, conteos, anillo de puntualidad y tabla de días.
+/// 12. Historial mes a mes: conteos, anillo de asistencia y tabla de días.
 /// 13. Botón para descargar el reporte PDF del periodo.
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, required this.api, this.showBack = false});
@@ -20,37 +21,22 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  String _period = 'month';
   DateTime _date = DateTime.now();
   bool _downloading = false;
 
-  String get _label {
-    if (_period == 'month') {
-      return capitalize(DateFormat('MMMM y', 'es_MX').format(_date));
-    }
-    final start = _date.subtract(Duration(days: _date.weekday - 1));
-    final end = start.add(const Duration(days: 6));
-    return '${DateFormat('d MMM', 'es_MX').format(start)} – ${DateFormat('d MMM', 'es_MX').format(end)}';
-  }
+  String get _label => capitalize(DateFormat('MMMM y', 'es_MX').format(_date));
 
-  bool get _canGoNext {
-    final next = _period == 'month'
-        ? DateTime(_date.year, _date.month + 1, 1)
-        : _date.add(const Duration(days: 7));
-    return !next.isAfter(DateTime.now());
-  }
+  bool get _canGoNext =>
+      !DateTime(_date.year, _date.month + 1, 1).isAfter(DateTime.now());
 
-  void _move(int step) => setState(() {
-    _date = _period == 'month'
-        ? DateTime(_date.year, _date.month + step, 1)
-        : _date.add(Duration(days: 7 * step));
-  });
+  void _move(int step) =>
+      setState(() => _date = DateTime(_date.year, _date.month + step, 1));
 
   Future<void> _download() async {
     setState(() => _downloading = true);
     await runAction(
       context,
-      () => HistoryApi(widget.api).openReport(_period, _date),
+      () => HistoryApi(widget.api).openReport('month', _date),
     );
     if (mounted) setState(() => _downloading = false);
   }
@@ -62,10 +48,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
       automaticallyImplyLeading: widget.showBack,
     ),
     body: AsyncBody<AttendanceStats>(
-      key: ValueKey('$_period-${ymd(_date)}'),
-      load: () => HistoryApi(widget.api).stats(_period, _date),
+      key: ValueKey(ymd(_date)),
+      load: () => HistoryApi(widget.api).stats('month', _date),
       builder: (context, stats, _) {
-        final punctuality = stats.punctuality;
+        final attendance = stats.attendance;
+        final ringColor = stats.metric('unjustified_absences') > 0
+            ? StatusColors.absent
+            : StatusColors.onTime;
         final days = stats.days
             .where((d) => d.checkIn != null || d.status == 'absent')
             .toList()
@@ -75,26 +64,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Center(
-              child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'week', label: Text('Semana')),
-                  ButtonSegment(value: 'month', label: Text('Mes')),
-                ],
-                selected: {_period},
-                onSelectionChanged: (s) => setState(() {
-                  _period = s.first;
-                  _date = DateTime.now();
-                }),
-              ),
-            ),
-            const SizedBox(height: 8),
             Row(
               children: [
                 IconButton(
                   tooltip: 'Anterior',
                   onPressed: () => _move(-1),
-                  icon: const Icon(Icons.chevron_left),
+                  icon: const Icon(LucideIcons.chevronLeft),
                 ),
                 Expanded(
                   child: Text(
@@ -106,7 +81,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 IconButton(
                   tooltip: 'Siguiente',
                   onPressed: _canGoNext ? () => _move(1) : null,
-                  icon: const Icon(Icons.chevron_right),
+                  icon: const Icon(LucideIcons.chevronRight),
                 ),
               ],
             ),
@@ -148,13 +123,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             centerSpaceRadius: 44,
                             sections: [
                               PieChartSectionData(
-                                value: punctuality ?? 0,
-                                color: StatusColors.onTime,
+                                value: attendance ?? 0,
+                                color: ringColor,
                                 radius: 14,
                                 showTitle: false,
                               ),
                               PieChartSectionData(
-                                value: 100 - (punctuality ?? 0),
+                                value: 100 - (attendance ?? 0),
                                 color: Theme.of(context)
                                     .colorScheme
                                     .outlineVariant,
@@ -168,16 +143,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              punctuality == null
+                              attendance == null
                                   ? '—'
-                                  : '${punctuality.round()}%',
+                                  : '${attendance.round()}%',
                               style: const TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                             const Text(
-                              'Puntualidad',
+                              'Asistencia',
                               style: TextStyle(fontSize: 11),
                             ),
                           ],
@@ -186,15 +161,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Expanded(
-                    child: Text(
-                      punctuality == null
-                          ? 'Aún no hay registros en este periodo.'
-                          : punctuality >= 90
-                          ? '¡Excelente! Llevas ${punctuality.round()}% de llegadas puntuales. Sigue así.'
-                          : 'Llevas ${punctuality.round()}% de llegadas puntuales. ¡Tú puedes mejorar!',
-                    ),
-                  ),
+                  Expanded(child: Text(stats.attendanceMessage)),
                 ],
               ),
             ),
@@ -242,7 +209,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       dimension: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.picture_as_pdf_outlined),
+                  : const Icon(LucideIcons.fileDown),
               label: const Text('Descargar reporte PDF'),
             ),
           ],

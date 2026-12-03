@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ads.dart';
 import '../../core/theme.dart';
@@ -30,45 +31,40 @@ List<AppModule> modulesFor(CurrentUser user) {
 
   return [
     if (isEmployee) ...const [
-      AppModule('Vacaciones', Icons.beach_access_outlined, '/vacations'),
-      AppModule('Permisos', Icons.assignment_outlined, '/leaves'),
+      AppModule('Vacaciones', LucideIcons.palmtree, '/vacations'),
+      AppModule('Permisos', LucideIcons.clipboardList, '/leaves'),
       AppModule(
         'Justificaciones',
-        Icons.fact_check_outlined,
+        LucideIcons.clipboardCheck,
         '/justifications',
       ),
-      AppModule('Home Office', Icons.home_work_outlined, '/home-office'),
-      AppModule('Historial', Icons.history, '/history'),
-      AppModule('Eventos', Icons.event_outlined, '/events'),
+      AppModule('Home Office', LucideIcons.house, '/home-office'),
+      AppModule('Historial', LucideIcons.history, '/history'),
+      AppModule('Eventos', LucideIcons.calendarDays, '/events'),
     ],
     if (isEmployee && user.bonusesEnabled)
-      const AppModule('Bonos', Icons.emoji_events_outlined, '/bonuses'),
+      const AppModule('Bonos', LucideIcons.trophy, '/bonuses'),
     if (user.canApprove)
       const AppModule(
         'Aprobaciones',
-        Icons.approval_outlined,
+        LucideIcons.stamp,
         '/approvals',
         team: true,
       ),
     // Sin ficha, el equipo de hoy ya es su pantalla principal
     if (user.canSeeTeam && isEmployee)
-      const AppModule(
-        'Equipo de hoy',
-        Icons.groups_outlined,
-        '/team',
-        team: true,
-      ),
+      const AppModule('Equipo de hoy', LucideIcons.users, '/team', team: true),
     if (user.canSeeCharts)
       const AppModule(
         'Gráficas',
-        Icons.insert_chart_outlined,
+        LucideIcons.chartColumn,
         '/charts',
         team: true,
       ),
     if (user.canUseKiosk)
       const AppModule(
         'Modo kiosko',
-        Icons.qr_code_scanner,
+        LucideIcons.scanQrCode,
         '/kiosk',
         team: true,
       ),
@@ -90,6 +86,7 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
   int _unread = 0;
+  final _opened = {0};
   Timer? _poll;
 
   @override
@@ -134,36 +131,46 @@ class _HomeShellState extends State<HomeShell> {
     final tabs = <(String, IconData, IconData, Widget)>[
       (
         'Checar',
-        Icons.fingerprint,
-        Icons.fingerprint,
+        LucideIcons.fingerprint,
+        LucideIcons.fingerprint,
         PunchScreen(session: session),
       ),
       (
         'Solicitudes',
-        Icons.description_outlined,
-        Icons.description,
+        LucideIcons.fileText,
+        LucideIcons.fileText,
         MyRequestsTab(api: api),
       ),
       (
         'Perfil',
-        Icons.person_outline,
-        Icons.person,
+        LucideIcons.user,
+        LucideIcons.user,
         ProfileScreen(session: session),
       ),
     ];
     final index = _index.clamp(0, tabs.length - 1);
+    // En Checar la barra es del color de la empresa y se une al encabezado de la hora
+    final onPunch = isEmployee && index == 0;
+    final brand = BrandColors.of(context);
 
     return Scaffold(
       drawer: AppDrawer(session: session),
       appBar: AppBar(
+        backgroundColor: onPunch ? brand.brand : null,
+        foregroundColor: onPunch ? brand.onBrand : null,
+        titleSpacing: 4,
+        titleTextStyle: isEmployee && !onPunch
+            ? Theme.of(context).appBarTheme.titleTextStyle
+                  ?.copyWith(fontSize: 24, letterSpacing: -0.5)
+            : null,
         leading: Builder(
           builder: (context) => IconButton(
             tooltip: 'Menú',
-            icon: const Icon(Icons.menu),
+            icon: const Icon(LucideIcons.menu),
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),
-        title: isEmployee && index != 0
+        title: isEmployee && !onPunch
             ? Text(tabs[index].$1)
             : _CompanyTitle(session: session),
         actions: [
@@ -174,7 +181,7 @@ class _HomeShellState extends State<HomeShell> {
             icon: Badge(
               isLabelVisible: _unread > 0,
               label: Text('$_unread'),
-              child: const Icon(Icons.notifications_none),
+              child: const Icon(LucideIcons.bell),
             ),
             onPressed: () async {
               await context.push('/notifications');
@@ -192,26 +199,24 @@ class _HomeShellState extends State<HomeShell> {
                 Expanded(
                   child: IndexedStack(
                     index: index,
-                    children: [for (final t in tabs) t.$4],
+                    // Una pestaña carga sus datos hasta que se abre por primera vez
+                    children: [
+                      for (final (i, t) in tabs.indexed)
+                        _opened.contains(i) ? t.$4 : const SizedBox.shrink(),
+                    ],
                   ),
                 ),
               ],
             ),
       bottomNavigationBar: !isEmployee
           ? null
-          : NavigationBar(
-              selectedIndex: index,
-              height: 68,
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              onDestinationSelected: (i) => setState(() => _index = i),
-              destinations: [
-                for (final t in tabs)
-                  NavigationDestination(
-                    icon: Icon(t.$2),
-                    selectedIcon: Icon(t.$3),
-                    label: t.$1,
-                  ),
-              ],
+          : _TabBar(
+              index: index,
+              tabs: [for (final t in tabs) (t.$1, t.$2)],
+              onSelected: (i) => setState(() {
+                _index = i;
+                _opened.add(i);
+              }),
             ),
     );
   }
@@ -226,15 +231,138 @@ class _CompanyTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = session.user!;
-    final name = Text(user.companyName, overflow: TextOverflow.ellipsis);
-    if (user.logoUrl == null) return name;
-    return SizedBox(
-      height: 32,
-      child: AuthImage(
-        api: session.api,
-        url: user.logoUrl,
-        fit: BoxFit.contain,
-        fallback: name,
+    final color = DefaultTextStyle.of(context).style.color ?? Colors.black;
+    final initials = user.companyName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .take(2)
+        .map((p) => p.isEmpty ? '' : p[0])
+        .join()
+        .toUpperCase();
+    final badge = Container(
+      width: 30,
+      height: 30,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        initials,
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+      ),
+    );
+    return Row(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: user.logoUrl == null
+              ? badge
+              : SizedBox.square(
+                  dimension: 30,
+                  child: AuthImage(
+                    api: session.api,
+                    url: user.logoUrl,
+                    fit: BoxFit.contain,
+                    fallback: badge,
+                  ),
+                ),
+        ),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            user.companyName,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Barra inferior: línea fina arriba de la pestaña activa, sin burbuja.
+class _TabBar extends StatelessWidget {
+  const _TabBar({
+    required this.index,
+    required this.tabs,
+    required this.onSelected,
+  });
+
+  final int index;
+  final List<(String, IconData)> tabs;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final n = BrandColors.of(context).neutrals;
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: n.surface,
+        border: Border(top: BorderSide(color: n.line)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            for (final (i, (label, icon)) in tabs.indexed)
+              Expanded(
+                child: Semantics(
+                  selected: i == index,
+                  button: true,
+                  child: InkWell(
+                    onTap: () => onSelected(i),
+                    child: Stack(
+                      alignment: Alignment.topCenter,
+                      children: [
+                        if (i == index)
+                          FractionallySizedBox(
+                            widthFactor: 0.4,
+                            child: Container(
+                              height: 2,
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
+                                borderRadius: const BorderRadius.vertical(
+                                  bottom: Radius.circular(2),
+                                ),
+                              ),
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 12, 0, 10),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                icon,
+                                size: 22,
+                                color: i == index ? scheme.primary : n.muted,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: i == index
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                  color: i == index
+                                      ? scheme.onSurface
+                                      : n.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -327,13 +455,16 @@ class AppDrawer extends StatelessWidget {
             item(
               const AppModule(
                 'Configuración',
-                Icons.settings_outlined,
+                LucideIcons.settings,
                 '/settings',
               ),
             ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-              leading: const Icon(Icons.logout, color: StatusColors.absent),
+              leading: const Icon(
+                LucideIcons.logOut,
+                color: StatusColors.absent,
+              ),
               title: const Text(
                 'Cerrar sesión',
                 style: TextStyle(color: StatusColors.absent),

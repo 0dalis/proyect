@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'api/api_client.dart';
 import 'api/api_exception.dart';
@@ -78,14 +79,35 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(Radii.tag),
     ),
-    child: Text(
-      label,
-      style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 12),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w600,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -176,7 +198,7 @@ class _AsyncBodyState<T> extends State<AsyncBody<T>> {
       if (snapshot.hasError) {
         final error = snapshot.error;
         return EmptyState(
-          icon: Icons.cloud_off_outlined,
+          icon: LucideIcons.cloudOff,
           message: error is ApiException
               ? error.message
               : 'No se pudo cargar. Revisa tu conexión.',
@@ -295,12 +317,16 @@ class UserAvatar extends StatelessWidget {
     required this.name,
     this.url,
     this.radius = 24,
+    this.square = false,
   });
 
   final ApiClient api;
   final String name;
   final String? url;
   final double radius;
+
+  /// Cuadrado de esquinas de 12 px (encabezado de Perfil) en vez de círculo.
+  final bool square;
 
   @override
   Widget build(BuildContext context) {
@@ -311,20 +337,29 @@ class UserAvatar extends StatelessWidget {
         .map((p) => p.isEmpty ? '' : p[0])
         .join()
         .toUpperCase();
-    final fallback = CircleAvatar(
-      radius: radius,
-      backgroundColor: Theme.of(context).colorScheme.primary
-          .withValues(alpha: 0.15),
+    final scheme = Theme.of(context).colorScheme;
+    final shape = square
+        ? RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.card),
+          )
+        : const CircleBorder();
+    final fallback = Container(
+      width: radius * 2,
+      height: radius * 2,
+      alignment: Alignment.center,
+      decoration: ShapeDecoration(color: scheme.primaryContainer, shape: shape),
       child: Text(
         initials,
         style: TextStyle(
-          color: Theme.of(context).colorScheme.primary,
+          color: scheme.primary,
           fontWeight: FontWeight.w700,
+          fontSize: radius * 0.65,
         ),
       ),
     );
     if (url == null) return fallback;
-    return ClipOval(
+    return ClipPath(
+      clipper: ShapeBorderClipper(shape: shape),
       child: SizedBox.square(
         dimension: radius * 2,
         child: AuthImage(api: api, url: url, fallback: fallback),
@@ -378,7 +413,7 @@ class MonthCalendar extends StatelessWidget {
           children: [
             IconButton(
               tooltip: 'Mes anterior',
-              icon: const Icon(Icons.chevron_left),
+              icon: const Icon(LucideIcons.chevronLeft),
               onPressed: () =>
                   onMonthChanged(DateTime(month.year, month.month - 1, 1)),
             ),
@@ -394,7 +429,7 @@ class MonthCalendar extends StatelessWidget {
             ),
             IconButton(
               tooltip: 'Mes siguiente',
-              icon: const Icon(Icons.chevron_right),
+              icon: const Icon(LucideIcons.chevronRight),
               onPressed: canGoNext
                   ? () =>
                         onMonthChanged(DateTime(month.year, month.month + 1, 1))
@@ -453,7 +488,7 @@ class MonthCalendar extends StatelessWidget {
                       height: 8,
                       decoration: BoxDecoration(
                         color: color,
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -491,15 +526,15 @@ class _DayCell extends StatelessWidget {
       button: onTap != null,
       label: DateFormat("d 'de' MMMM", 'es_MX').format(day),
       child: InkWell(
-        borderRadius: BorderRadius.circular(40),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap == null ? null : () => onTap!(day),
         child: Container(
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: filled ? color.withValues(alpha: 0.18) : null,
+            borderRadius: BorderRadius.circular(8),
+            color: filled ? color.withValues(alpha: 0.16) : null,
             border: isToday
-                ? Border.all(color: scheme.primary, width: 2)
+                ? Border.all(color: scheme.onSurface, width: 1.5)
                 : (color != null && !filled ? Border.all(color: color) : null),
           ),
           child: Text(

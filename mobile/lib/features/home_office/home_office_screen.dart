@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/theme.dart';
@@ -70,6 +71,7 @@ class _HomeOfficeScreenState extends State<HomeOfficeScreen> {
                 value: quota == 0
                     ? 'Sin cupo'
                     : '${data['available']} de $quota días',
+                muted: quota == 0,
                 progress: quota == 0 ? null : used / quota,
                 subtitle: quota == 0
                     ? 'Pide a RH que te asigne días de home office.'
@@ -114,6 +116,7 @@ class _HomeOfficeScreenState extends State<HomeOfficeScreen> {
                   if (mode == 'hybrid') ('Oficina', _office),
                   if (mode == 'onsite') ('En revisión', StatusColors.pending),
                   ('Te citan en oficina', StatusColors.absent),
+                  ('Festivo', StatusColors.rest),
                 ],
               ),
             ),
@@ -128,8 +131,8 @@ class _HomeOfficeScreenState extends State<HomeOfficeScreen> {
                         contentPadding: EdgeInsets.zero,
                         leading: Icon(
                           s['mode'] == 'remote'
-                              ? Icons.home_work_outlined
-                              : Icons.apartment,
+                              ? LucideIcons.house
+                              : LucideIcons.building2,
                           color: s['mode'] == 'remote'
                               ? _home
                               : StatusColors.absent,
@@ -186,7 +189,7 @@ class _HomeOfficeScreenState extends State<HomeOfficeScreen> {
                         }
                       }
                     : null,
-                icon: const Icon(Icons.add),
+                icon: const Icon(LucideIcons.plus),
                 label: const Text('Solicitar home office'),
               ),
             ],

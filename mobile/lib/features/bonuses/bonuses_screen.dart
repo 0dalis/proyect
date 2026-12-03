@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/theme.dart';
@@ -26,7 +27,7 @@ class BonusesScreen extends StatelessWidget {
           return ListView(
             children: const [
               EmptyState(
-                icon: Icons.emoji_events_outlined,
+                icon: LucideIcons.trophy,
                 message: 'Tu empresa aún no tiene bonos visibles para ti.',
               ),
             ],
@@ -67,7 +68,7 @@ class BonusesScreen extends StatelessWidget {
                       ),
                     ),
                     const Icon(
-                      Icons.emoji_events,
+                      LucideIcons.trophy,
                       color: Colors.amberAccent,
                       size: 48,
                     ),

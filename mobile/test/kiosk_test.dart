@@ -18,13 +18,23 @@ class _FakeKiosk extends KioskService {
   @override
   Future<PunchResult> punchWithPin(String employeeNumber, String pin) async {
     calls.add('pin:$employeeNumber:$pin');
-    return PunchResult(employeeName: 'Ana López', deferred: false, type: 'check_in', localTime: '09:00');
+    return PunchResult(
+      employeeName: 'Ana López',
+      deferred: false,
+      type: 'check_in',
+      localTime: '09:00',
+    );
   }
 
   @override
   Future<PunchResult> punchWithQr(String qr) async {
     calls.add('qr:$qr');
-    return PunchResult(employeeName: 'Ana López', deferred: false, type: 'check_in', localTime: '09:00');
+    return PunchResult(
+      employeeName: 'Ana López',
+      deferred: false,
+      type: 'check_in',
+      localTime: '09:00',
+    );
   }
 }
 
@@ -36,7 +46,11 @@ void main() {
       'role_label': 'Administrador',
       'permissions': ['employees.view', 'kiosk.operate'],
     });
-    final employee = CurrentUser.fromJson({'id': 2, 'role': 'employee', 'permissions': []});
+    final employee = CurrentUser.fromJson({
+      'id': 2,
+      'role': 'employee',
+      'permissions': [],
+    });
 
     expect(admin.role, 'admin');
     expect(admin.canUseKiosk, isTrue);
@@ -46,20 +60,27 @@ void main() {
   testWidgets('el modo kiosko checa con QR y con número + PIN', (tester) async {
     final store = SecureStore();
     final api = ApiClient(store);
-    final session = SessionController(store: store, api: api, device: DeviceIdentity(store), push: PushTokens());
+    final session = SessionController(
+      store: store,
+      api: api,
+      device: DeviceIdentity(store),
+      push: PushTokens(),
+    );
     final kiosk = _FakeKiosk(api);
     late ValueChanged<String> scan;
 
-    await tester.pumpWidget(MaterialApp(
-      home: KioskScreen(
-        session: session,
-        service: kiosk,
-        scanner: (onCode) {
-          scan = onCode;
-          return const SizedBox();
-        },
+    await tester.pumpWidget(
+      MaterialApp(
+        home: KioskScreen(
+          session: session,
+          service: kiosk,
+          scanner: (onCode) {
+            scan = onCode;
+            return const SizedBox();
+          },
+        ),
       ),
-    ));
+    );
 
     scan('badge-token-123');
     await tester.pump();
@@ -69,7 +90,10 @@ void main() {
 
     await tester.tap(find.text('Número + PIN'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('kiosk-employee-number')), '42');
+    await tester.enterText(
+      find.byKey(const Key('kiosk-employee-number')),
+      '42',
+    );
     for (final digit in ['1', '3', '5', '7', '9', '0']) {
       await tester.tap(find.text(digit));
       await tester.pump();

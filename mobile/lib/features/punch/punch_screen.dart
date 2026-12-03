@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/ads.dart';
 import '../../core/api/api_exception.dart';
@@ -215,58 +216,151 @@ class _PunchScreenState extends State<PunchScreen> {
       );
     }
 
+    final brand = BrandColors.of(context);
+    final n = brand.neutrals;
+    final onBrand = brand.onBrand;
+    final soft = onBrand.withValues(alpha: 0.78);
+
     return Stack(
       children: [
-        Center(
+        // El fondo blanco llena lo que la hoja no cubre al subir 24 px
+        ColoredBox(
+          color: n.surface,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  '${greeting(_now)}, ${user?.firstName ?? ''}!',
-                  style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  dateLabel,
-                  style: text.bodyMedium?.copyWith(color: outline),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  DateFormat('HH:mm').format(_now),
-                  style: text.displayLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    height: 1.1,
-                  ),
-                ),
-                Text(
-                  [
-                    if (_shiftToday != null)
-                      'Entrada $_shiftToday'
-                    else if (_today == null)
-                      'Hoy no tienes turno',
-                    ?employee.officeName,
-                  ].join(' · '),
-                  style: text.bodyMedium?.copyWith(color: outline),
-                ),
-                const SizedBox(height: 24),
-                PinPad(
-                  enabled: !_busy,
-                  trailing: BiometricButton(
-                    gate: _gate,
-                    onPressed: _busy
-                        ? null
-                        : () => _punchWithDevice(employee.id),
-                  ),
-                  onCompleted: (pin) => _punch(
-                    (uuid, location) => _service.punchWithPin(
-                      pin,
-                      clientUuid: uuid,
-                      location: location,
+                // Encabezado del color de la empresa, unido a la barra superior
+                Container(
+                  color: brand.brand,
+                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 44),
+                  child: DefaultTextStyle.merge(
+                    style: TextStyle(color: onBrand),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${greeting(_now)}, ${user?.firstName ?? ''}',
+                          style: TextStyle(fontSize: 15, color: soft),
+                        ),
+                        const SizedBox(height: 2),
+                        Text.rich(
+                          TextSpan(
+                            text: DateFormat('HH:mm').format(_now),
+                            children: [
+                              TextSpan(
+                                text: DateFormat(':ss').format(_now),
+                                style: TextStyle(
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w500,
+                                  letterSpacing: 0,
+                                  color: onBrand.withValues(alpha: 0.55),
+                                ),
+                              ),
+                            ],
+                          ),
+                          style: const TextStyle(
+                            fontSize: 72,
+                            fontWeight: FontWeight.w700,
+                            height: 1.05,
+                            letterSpacing: -2,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        Text(
+                          dateLabel,
+                          style: TextStyle(fontSize: 15, color: soft),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: onBrand.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(LucideIcons.clock, size: 15, color: onBrand),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  [
+                                    if (_shiftToday != null)
+                                      'Entrada $_shiftToday'
+                                    else if (_today == null)
+                                      'Hoy no tienes turno',
+                                    ?employee.officeName,
+                                  ].join(' · '),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                _TodayStatus(today: _today),
+                // Hoja blanca que sube sobre el encabezado
+                Transform.translate(
+                  offset: const Offset(0, -24),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: n.surface,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(16),
+                      ),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 8),
+                    child: Column(
+                      children: [
+                        Text(
+                          'Ingresa tu PIN',
+                          style: text.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 15,
+                          ),
+                        ),
+                        Text(
+                          'o usa tu huella para checar',
+                          style: text.bodySmall?.copyWith(
+                            color: outline,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        PinPad(
+                          enabled: !_busy,
+                          trailing: BiometricButton(
+                            gate: _gate,
+                            onPressed: _busy
+                                ? null
+                                : () => _punchWithDevice(employee.id),
+                          ),
+                          onCompleted: (pin) => _punch(
+                            (uuid, location) => _service.punchWithPin(
+                              pin,
+                              clientUuid: uuid,
+                              location: location,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 360),
+                          child: _TodayStatus(today: _today),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -281,7 +375,7 @@ class _PunchScreenState extends State<PunchScreen> {
   }
 }
 
-/// Línea discreta bajo el teclado: lo que ya registró hoy.
+/// Lo que ya registró hoy, bajo el teclado; nada si aún no checa.
 class _TodayStatus extends StatelessWidget {
   const _TodayStatus({required this.today});
 
@@ -289,29 +383,44 @@ class _TodayStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final outline = Theme.of(context).colorScheme.outline;
     final day = today;
-    if (day == null || day.checkIn == null) {
-      return Text(
-        'Ingresa tu PIN o usa tu huella para registrar',
-        style: TextStyle(color: outline),
-      );
-    }
-    final color = day.status == 'late'
-        ? StatusColors.late
-        : StatusColors.onTime;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.check_circle, size: 18, color: color),
-        const SizedBox(width: 6),
-        Text(
-          day.checkOut != null
-              ? 'Entrada ${day.checkIn} · Salida ${day.checkOut}'
-              : 'Entrada registrada ${day.checkIn}',
-          style: TextStyle(color: color, fontWeight: FontWeight.w600),
-        ),
-      ],
+    if (day == null || day.checkIn == null) return const SizedBox.shrink();
+    final outline = Theme.of(context).colorScheme.outline;
+    final late = day.status == 'late';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: BrandColors.of(context).neutrals.line),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  day.checkOut != null
+                      ? 'Jornada registrada'
+                      : 'Entrada registrada',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  day.checkOut != null
+                      ? 'Entrada ${day.checkIn} · Salida ${day.checkOut}'
+                      : 'Hoy a las ${day.checkIn}',
+                  style: TextStyle(fontSize: 12, color: outline),
+                ),
+              ],
+            ),
+          ),
+          StatusBadge(
+            late ? 'Tarde' : 'Puntual',
+            late ? StatusColors.late : StatusColors.onTime,
+          ),
+        ],
+      ),
     );
   }
 }

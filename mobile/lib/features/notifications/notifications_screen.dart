@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/theme.dart';
@@ -79,7 +80,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ? ListView(
                     children: const [
                       EmptyState(
-                        icon: Icons.notifications_none,
+                        icon: LucideIcons.bell,
                         message: 'No tienes notificaciones.',
                       ),
                     ],
@@ -127,11 +128,11 @@ class _NotificationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (icon, color) = switch (item['type']) {
-      'request_approved' => (Icons.check_circle, StatusColors.onTime),
-      'request_rejected' => (Icons.cancel, StatusColors.absent),
-      'request_submitted' => (Icons.pending_actions, StatusColors.pending),
-      'event' => (Icons.event, StatusColors.excused),
-      _ => (Icons.campaign, Theme.of(context).colorScheme.primary),
+      'request_approved' => (LucideIcons.circleCheck, StatusColors.onTime),
+      'request_rejected' => (LucideIcons.circleX, StatusColors.absent),
+      'request_submitted' => (LucideIcons.clock, StatusColors.pending),
+      'event' => (LucideIcons.calendar, StatusColors.excused),
+      _ => (LucideIcons.megaphone, Theme.of(context).colorScheme.primary),
     };
     final unread = item['read_at'] == null;
     final created = DateTime.tryParse('${item['created_at']}')?.toLocal();

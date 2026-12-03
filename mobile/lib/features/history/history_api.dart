@@ -59,10 +59,31 @@ class AttendanceStats {
 
   int metric(String key) => (metrics[key] as num?)?.toInt() ?? 0;
 
-  /// % de entradas a tiempo sobre los días trabajados; null si no trabajó.
-  double? get punctuality {
+  /// % de días laborables del periodo (hasta hoy) en que sí vino; las faltas
+  /// justificadas no cuentan en contra. null si aún no hay días que contar.
+  double? get attendance {
     final worked = metric('worked_days');
-    return worked == 0 ? null : metric('on_time') / worked * 100;
+    final absences = metric('unjustified_absences');
+    final total = worked + absences;
+    return total == 0 ? null : worked / total * 100;
+  }
+
+  /// Mensaje bajo el anillo de asistencia.
+  String get attendanceMessage {
+    final value = attendance;
+    final absences = metric('unjustified_absences');
+    final lates = metric('lates');
+    if (value == null) return 'Aún no hay registros este mes.';
+    if (absences > 0) {
+      return 'Tienes ${value.round()}% de asistencia este mes. '
+          'Contacta a tu administrador para justificar '
+          '${absences == 1 ? 'tu falta' : 'tus $absences faltas'}.';
+    }
+    if (lates > 0) {
+      return 'Has venido todos los días, con '
+          '${lates == 1 ? '1 retardo' : '$lates retardos'}. ¡Cuida tu hora de entrada!';
+    }
+    return '¡Excelente! Asistencia perfecta y puntual este mes.';
   }
 }
 

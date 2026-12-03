@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/config.dart';
+import '../../core/theme.dart';
 
-/// Teclado numérico grande para checar con el PIN de 6 dígitos.
+/// Teclado numérico para checar con el PIN de 6 dígitos: teclas cuadradas
+/// en cuadrícula y el avance del PIN como rayitas.
 class PinPad extends StatefulWidget {
   const PinPad({
     super.key,
@@ -45,97 +48,133 @@ class _PinPadState extends State<PinPad> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final scheme = Theme.of(context).colorScheme;
+    final n = BrandColors.of(context).neutrals;
 
-    Widget key(String digit) => _PadButton(
-      label: Text(digit, style: Theme.of(context).textTheme.headlineMedium),
+    Widget key(String digit) => PadKey(
       semantics: digit,
       onPressed: widget.enabled ? () => _tap(digit) : null,
+      child: Text(
+        digit,
+        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w500),
+      ),
     );
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    Widget row(List<Widget> keys) => Row(
       children: [
-        Semantics(
-          label: 'PIN: ${_pin.length} de ${AppConfig.pinLength} dígitos',
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < AppConfig.pinLength; i++)
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                  width: 16,
-                  height: 16,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i < _pin.length
-                        ? colors.primary
-                        : Colors.transparent,
-                    border: Border.all(color: colors.primary, width: 2),
+        for (final (i, k) in keys.indexed) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(child: k),
+        ],
+      ],
+    );
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 360),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            label: 'PIN: ${_pin.length} de ${AppConfig.pinLength} dígitos',
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < AppConfig.pinLength; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    margin: const EdgeInsets.symmetric(horizontal: 5),
+                    width: 30,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: i < _pin.length ? scheme.onSurface : n.line,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 24),
-        for (final row in const [
-          ['1', '2', '3'],
-          ['4', '5', '6'],
-          ['7', '8', '9'],
-        ])
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [for (final d in row) key(d)],
-          ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Borrar a la izquierda; la huella / Face ID abajo a la derecha
-            _PadButton(
-              label: const Icon(Icons.backspace_outlined),
+          const SizedBox(height: 20),
+          for (final digits in const [
+            ['1', '2', '3'],
+            ['4', '5', '6'],
+            ['7', '8', '9'],
+          ]) ...[
+            row([for (final d in digits) key(d)]),
+            const SizedBox(height: 8),
+          ],
+          // Borrar a la izquierda; la huella / Face ID abajo a la derecha
+          row([
+            PadKey(
               semantics: 'Borrar',
+              ghost: true,
               onPressed: widget.enabled ? _delete : null,
+              child: const Icon(LucideIcons.delete),
             ),
             key('0'),
-            widget.trailing ?? const SizedBox(width: _PadButton.size + 16),
-          ],
-        ),
-      ],
+            widget.trailing ?? const SizedBox(height: PadKey.height),
+          ]),
+        ],
+      ),
     );
   }
 }
 
-class _PadButton extends StatelessWidget {
-  const _PadButton({
-    required this.label,
+/// Tecla del teclado: rectángulo de esquinas de 12 px. [color] la rellena
+/// (la huella); [ghost] la deja sin fondo (borrar).
+class PadKey extends StatelessWidget {
+  const PadKey({
+    super.key,
     required this.semantics,
     required this.onPressed,
+    required this.child,
+    this.ghost = false,
+    this.color,
+    this.foreground,
   });
 
-  static const size = 76.0;
+  static const height = 60.0;
 
-  final Widget label;
   final String semantics;
   final VoidCallback? onPressed;
+  final Widget child;
+  final bool ghost;
+  final Color? color;
+  final Color? foreground;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: Semantics(
-          button: true,
-          label: semantics,
-          excludeSemantics: true,
-          child: FilledButton.tonal(
-            style: FilledButton.styleFrom(
-              shape: const CircleBorder(),
-              padding: EdgeInsets.zero,
+    final scheme = Theme.of(context).colorScheme;
+    final n = BrandColors.of(context).neutrals;
+    final fill = color ?? (ghost ? Colors.transparent : n.key);
+
+    return SizedBox(
+      height: height,
+      child: Semantics(
+        button: true,
+        label: semantics,
+        excludeSemantics: true,
+        child: Material(
+          color: fill,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.card),
+            side: ghost || color != null
+                ? BorderSide.none
+                : BorderSide(color: n.line),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onPressed,
+            child: Center(
+              child: IconTheme.merge(
+                data: IconThemeData(
+                  color: foreground ?? (ghost ? n.muted : scheme.onSurface),
+                ),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(color: foreground ?? scheme.onSurface),
+                  child: child,
+                ),
+              ),
             ),
-            onPressed: onPressed,
-            child: label,
           ),
         ),
       ),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../features/auth/session_controller.dart';
 
@@ -292,7 +293,7 @@ class _RewardedOfferButtonState extends State<RewardedOfferButton> {
             visualDensity: VisualDensity.compact,
             textStyle: const TextStyle(fontSize: 12),
           ),
-          icon: const Icon(Icons.play_circle_outline, size: 16),
+          icon: const Icon(LucideIcons.circlePlay, size: 16),
           label: const Text('Quitar anuncios 2 días'),
         )
       : TextButton(

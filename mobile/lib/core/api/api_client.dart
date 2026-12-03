@@ -47,7 +47,15 @@ class ApiClient {
 
   void Function(ApiException error)? onUnauthorized;
 
-  Future<Response<dynamic>> get(String path) => _send(() => _dio.get(path));
+  /// GETs en vuelo: dos pantallas que piden lo mismo a la vez comparten una sola petición.
+  final _inflight = <String, Future<Response<dynamic>>>{};
+
+  Future<Response<dynamic>> get(String path) =>
+      _inflight[path] ??= _send(() => _dio.get(path))
+          // Con llaves: remove() devuelve este mismo Future y whenComplete se esperaría a sí mismo
+          .whenComplete(() {
+            _inflight.remove(path);
+          });
 
   Future<Response<dynamic>> post(String path, [Object? data]) =>
       _send(() => _dio.post(path, data: data));

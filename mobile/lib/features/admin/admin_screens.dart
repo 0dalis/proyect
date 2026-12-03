@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'dart:io';
 
@@ -111,7 +112,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
                 ? ListView(
                     children: const [
                       EmptyState(
-                        icon: Icons.inbox_outlined,
+                        icon: LucideIcons.inbox,
                         message: 'No hay solicitudes aquí.',
                       ),
                     ],
@@ -149,7 +150,7 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
                             if (item.attachmentUrl != null)
                               TextButton.icon(
                                 onPressed: () => _openAttachment(item),
-                                icon: const Icon(Icons.attach_file),
+                                icon: const Icon(LucideIcons.paperclip),
                                 label: const Text('Ver adjunto'),
                               ),
                             if (item.status == 'pending' && item.canReview) ...[

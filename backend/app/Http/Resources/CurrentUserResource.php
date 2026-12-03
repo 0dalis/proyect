@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Enums\CompanyStatus;
 use App\Enums\Permission;
 use App\Enums\Role;
+use App\Models\BonusRule;
 use App\Models\Employee;
 use App\Models\Office;
 use App\Models\User;
@@ -52,6 +53,13 @@ class CurrentUserResource extends JsonResource
                 'office' => $employee->office?->only(['id', 'name', 'timezone']),
                 'shift_id' => $employee->shift_id,
                 'has_pin' => $employee->pin_hash !== null,
+                // La app oculta "Bonos" si no hay ninguno que pueda ver
+                'has_visible_bonuses' => $company->moduleAvailable('bonuses') && BonusRule::query()
+                    ->where('kind', BonusRule::KIND_BONUS)
+                    ->where('is_active', true)
+                    ->where('visible_to_employees', true)
+                    ->get()
+                    ->contains(fn (BonusRule $rule) => $rule->appliesTo($employee->id)),
             ] : null,
             'company' => [
                 'id' => $company->id,

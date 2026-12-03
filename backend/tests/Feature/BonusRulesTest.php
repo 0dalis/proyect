@@ -205,6 +205,19 @@ class BonusRulesTest extends TestCase
             ->assertJsonPath('rules.0.status', 'lost');
     }
 
+    public function test_me_tells_the_app_if_the_employee_has_visible_bonuses(): void
+    {
+        $user = $this->createUserFor($this->company, $this->twoLates);
+        $this->rule(['name' => 'Bono secreto', 'amount' => 100, 'visible_to_employees' => false]);
+        $this->as($user)->getJson('/api/me')->assertJsonPath('employee.has_visible_bonuses', false);
+
+        $this->rule(['name' => 'De otro', 'amount' => 100, 'visible_to_employees' => true, 'employee_ids' => [$this->perfect->id]]);
+        $this->as($user)->getJson('/api/me')->assertJsonPath('employee.has_visible_bonuses', false);
+
+        $this->rule(['name' => 'Puntualidad', 'amount' => 100, 'visible_to_employees' => true]);
+        $this->as($user)->getJson('/api/me')->assertJsonPath('employee.has_visible_bonuses', true);
+    }
+
     public function test_linked_bonuses_cannot_require_each_other(): void
     {
         $owner = $this->ownerOf($this->company);

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/config.dart';
 import '../../models/punch_result.dart';
@@ -78,7 +79,7 @@ class _ResultView extends StatelessWidget {
 
     return AlertDialog(
       icon: Icon(
-        result.deferred ? Icons.schedule : Icons.check_circle,
+        result.deferred ? LucideIcons.clock : LucideIcons.circleCheck,
         size: 64,
         color: result.deferred ? colors.secondary : colors.primary,
       ),

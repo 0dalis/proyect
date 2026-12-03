@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_exception.dart';
 import 'device_limit_dialog.dart';
@@ -149,7 +150,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderRadius: BorderRadius.circular(22),
                           ),
                           child: const Icon(
-                            Icons.fingerprint,
+                            LucideIcons.fingerprint,
                             size: 48,
                             color: Colors.white,
                           ),
@@ -179,7 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         autofillHints: const [AutofillHints.email],
                         decoration: const InputDecoration(
                           labelText: 'Correo',
-                          prefixIcon: Icon(Icons.mail_outline),
+                          prefixIcon: Icon(LucideIcons.mail),
                           border: OutlineInputBorder(),
                         ),
                         validator: (v) => (v ?? '').contains('@')
@@ -195,7 +196,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         onFieldSubmitted: (_) => _submit(),
                         decoration: InputDecoration(
                           labelText: 'Contraseña',
-                          prefixIcon: const Icon(Icons.lock_outline),
+                          prefixIcon: const Icon(LucideIcons.lock),
                           border: const OutlineInputBorder(),
                           suffixIcon: IconButton(
                             tooltip: _hidePassword
@@ -203,8 +204,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                 : 'Ocultar contraseña',
                             icon: Icon(
                               _hidePassword
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
+                                  ? LucideIcons.eye
+                                  : LucideIcons.eyeOff,
                             ),
                             onPressed: () =>
                                 setState(() => _hidePassword = !_hidePassword),
@@ -227,7 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         inputFormatters: [_UpperCase()],
                         decoration: const InputDecoration(
                           labelText: 'Código de empresa',
-                          prefixIcon: Icon(Icons.business),
+                          prefixIcon: Icon(LucideIcons.building),
                           border: OutlineInputBorder(),
                         ),
                         validator: (v) => (v ?? '').trim().isEmpty

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'session_controller.dart';
 
@@ -26,7 +27,7 @@ class DeviceLimitDialog extends StatelessWidget {
     final format = DateFormat("d 'de' MMMM, HH:mm", 'es_MX');
 
     return AlertDialog(
-      icon: const Icon(Icons.devices_other),
+      icon: const Icon(LucideIcons.monitorSmartphone),
       title: const Text('Tienes tu sesión abierta en 2 dispositivos'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -37,8 +38,8 @@ class DeviceLimitDialog extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               leading: Icon(
                 device.platform == 'ios'
-                    ? Icons.phone_iphone
-                    : Icons.phone_android,
+                    ? LucideIcons.smartphone
+                    : LucideIcons.smartphone,
               ),
               title: Text(device.name),
               subtitle: device.lastUsedAt == null

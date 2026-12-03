@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Foto opcional que complementa la checada. Omitirla no afecta el registro.
 Future<void> showOptionalPhoto(
@@ -9,13 +10,13 @@ Future<void> showOptionalPhoto(
   final take = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
-      icon: const Icon(Icons.photo_camera_outlined, size: 48),
+      icon: const Icon(LucideIcons.camera, size: 48),
       title: Row(
         children: [
           const Expanded(child: Text('¿Agregar una foto a tu registro?')),
           IconButton(
             tooltip: 'Cerrar',
-            icon: const Icon(Icons.close),
+            icon: const Icon(LucideIcons.x),
             onPressed: () => Navigator.of(dialogContext).pop(false),
           ),
         ],
@@ -30,7 +31,7 @@ Future<void> showOptionalPhoto(
         ),
         FilledButton.icon(
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          icon: const Icon(Icons.camera_alt),
+          icon: const Icon(LucideIcons.camera),
           label: const Text('Tomar foto'),
         ),
       ],

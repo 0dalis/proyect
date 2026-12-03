@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_exception.dart';
 import 'session_controller.dart';
@@ -77,7 +78,7 @@ class _FirstAccessScreenState extends State<FirstAccessScreen> {
     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
     decoration: InputDecoration(
       labelText: label,
-      prefixIcon: const Icon(Icons.dialpad),
+      prefixIcon: const Icon(LucideIcons.grid3x3),
       border: const OutlineInputBorder(),
     ),
     validator: validator,
@@ -118,7 +119,7 @@ class _FirstAccessScreenState extends State<FirstAccessScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Contraseña nueva',
                     helperText: 'Mínimo 8 caracteres, con letras y números',
-                    prefixIcon: Icon(Icons.lock_outline),
+                    prefixIcon: Icon(LucideIcons.lock),
                     border: OutlineInputBorder(),
                   ),
                   validator: _validatePassword,
@@ -130,7 +131,7 @@ class _FirstAccessScreenState extends State<FirstAccessScreen> {
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: 'Confirma la contraseña',
-                    prefixIcon: Icon(Icons.lock_outline),
+                    prefixIcon: Icon(LucideIcons.lock),
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) => v == _password.text

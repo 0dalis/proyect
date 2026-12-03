@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/theme.dart';
@@ -115,12 +116,19 @@ class _VacationsScreenState extends State<VacationsScreen> {
   DateTime _month = DateTime.now();
   int _version = 0;
 
+  /// Días disponibles; null mientras carga. Con 0 no se muestra el botón de solicitar.
+  int? _available;
+
   Future<(Map<String, dynamic>, List<EmployeeRequestItem>)> _load() async {
     final api = RequestsApi(widget.api);
     final results = await Future.wait([
       api.summary(),
       api.list(type: 'vacation'),
     ]);
+    final vacation = (results[0] as Map<String, dynamic>)['vacation'] as Map?;
+    if (mounted) {
+      setState(() => _available = (vacation?['available'] as num?)?.toInt());
+    }
     return (
       results[0] as Map<String, dynamic>,
       results[1] as List<EmployeeRequestItem>,
@@ -130,17 +138,19 @@ class _VacationsScreenState extends State<VacationsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Vacaciones')),
-    floatingActionButton: FloatingActionButton(
-      tooltip: 'Solicitar vacaciones',
-      onPressed: () async {
-        if (await openRequestForm(context, widget.api, [
-          'vacation',
-        ], title: 'Solicitar vacaciones')) {
-          setState(() => _version++);
-        }
-      },
-      child: const Icon(Icons.add),
-    ),
+    floatingActionButton: _available == 0
+        ? null
+        : FloatingActionButton(
+            tooltip: 'Solicitar vacaciones',
+            onPressed: () async {
+              if (await openRequestForm(context, widget.api, [
+                'vacation',
+              ], title: 'Solicitar vacaciones')) {
+                setState(() => _version++);
+              }
+            },
+            child: const Icon(LucideIcons.plus),
+          ),
     body: AsyncBody<(Map<String, dynamic>, List<EmployeeRequestItem>)>(
       key: ValueKey(_version),
       load: _load,
@@ -165,8 +175,10 @@ class _VacationsScreenState extends State<VacationsScreen> {
             HeroCard(
               title: 'Días disponibles',
               value: '${vacation['available'] ?? 0} días',
-              subtitle:
-                  'De ${vacation['entitled'] ?? 0} en tu año de servicio · ${vacation['pending'] ?? 0} en revisión',
+              muted: (vacation['available'] ?? 0) == 0,
+              subtitle: (vacation['available'] ?? 0) == 0
+                  ? 'No tienes días disponibles. Consulta con RH. · ${vacation['pending'] ?? 0} en revisión'
+                  : 'De ${vacation['entitled'] ?? 0} en tu año de servicio · ${vacation['pending'] ?? 0} en revisión',
             ),
             const SizedBox(height: 16),
             SectionCard(
@@ -208,6 +220,7 @@ class HeroCard extends StatelessWidget {
     required this.value,
     this.subtitle,
     this.progress,
+    this.muted = false,
   });
 
   final String title;
@@ -215,9 +228,15 @@ class HeroCard extends StatelessWidget {
   final String? subtitle;
   final double? progress;
 
+  /// Gris en vez del color de la marca: no hay nada disponible (sin cupo, 0 días).
+  final bool muted;
+
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    // Gris pizarra 500: el texto blanco sigue leyéndose (4.7:1)
+    final primary = muted
+        ? const Color(0xFF64748B)
+        : Theme.of(context).colorScheme.primary;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -304,10 +323,10 @@ class _LeavesScreenState extends State<LeavesScreen> {
   @override
   Widget build(BuildContext context) {
     const icons = {
-      'leave': (Icons.event_available, StatusColors.onTime),
-      'leave_unpaid': (Icons.event_busy, StatusColors.absent),
-      'late_arrival': (Icons.schedule, StatusColors.late),
-      'early_departure': (Icons.logout, StatusColors.excused),
+      'leave': (LucideIcons.calendarCheck, StatusColors.onTime),
+      'leave_unpaid': (LucideIcons.calendarX, StatusColors.absent),
+      'late_arrival': (LucideIcons.clock, StatusColors.late),
+      'early_departure': (LucideIcons.logOut, StatusColors.excused),
     };
 
     return Scaffold(
@@ -324,7 +343,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
             setState(() => _version++);
           }
         },
-        child: const Icon(Icons.add),
+        child: const Icon(LucideIcons.plus),
       ),
       body: AsyncBody<List<EmployeeRequestItem>>(
         key: ValueKey(_version),
@@ -348,7 +367,7 @@ class _LeavesScreenState extends State<LeavesScreen> {
                         child: Icon(icons[type]!.$1, color: icons[type]!.$2),
                       ),
                       title: Text(requestTypeLabels[type]!),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(LucideIcons.chevronRight),
                       onTap: () => _new(type),
                     ),
                 ],
@@ -514,14 +533,14 @@ class _MyRequestsTabState extends State<MyRequestsTab> {
   /// Hoja inferior con los tipos agrupados; cada uno abre su formulario.
   Future<void> _newRequest() async {
     const groups = [
-      ('Vacaciones', Icons.beach_access_outlined, ['vacation']),
-      ('Permiso', Icons.assignment_outlined, leaveTypes),
+      ('Vacaciones', LucideIcons.palmtree, ['vacation']),
+      ('Permiso', LucideIcons.clipboardList, leaveTypes),
       (
         'Justificar falta o retardo',
-        Icons.fact_check_outlined,
+        LucideIcons.clipboardCheck,
         ['justification'],
       ),
-      ('Home office', Icons.home_work_outlined, ['home_office']),
+      ('Home office', LucideIcons.house, ['home_office']),
     ];
     final picked = await showModalBottomSheet<(String, List<String>)>(
       context: context,
@@ -534,7 +553,7 @@ class _MyRequestsTabState extends State<MyRequestsTab> {
               ListTile(
                 leading: Icon(icon),
                 title: Text(label),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icon(LucideIcons.chevronRight),
                 onTap: () => Navigator.pop(context, (label, types)),
               ),
             const SizedBox(height: 8),
@@ -561,7 +580,7 @@ class _MyRequestsTabState extends State<MyRequestsTab> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton.icon(
             onPressed: _newRequest,
-            icon: const Icon(Icons.add),
+            icon: const Icon(LucideIcons.plus),
             label: const Text('Nueva solicitud'),
           ),
         ),

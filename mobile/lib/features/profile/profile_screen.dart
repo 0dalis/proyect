@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/theme.dart';
@@ -82,34 +83,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onRefresh: () async => setState(() => _version++),
       child: ListView(
         key: ValueKey(_version),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          // Encabezado compacto
+          // Encabezado sin tarjeta: avatar cuadrado, nombre grande y empresa
           Row(
             children: [
               Stack(
+                clipBehavior: Clip.none,
                 children: [
                   UserAvatar(
                     api: _api,
                     name: user.name,
                     url: user.avatarUrl,
-                    radius: 34,
+                    radius: 32,
+                    square: true,
                   ),
                   Positioned(
                     right: -6,
                     bottom: -6,
-                    child: IconButton(
-                      tooltip: 'Cambiar foto',
-                      visualDensity: VisualDensity.compact,
-                      style: IconButton.styleFrom(
-                        backgroundColor: scheme.surface,
+                    child: Tooltip(
+                      message: 'Cambiar foto',
+                      child: Material(
+                        color: scheme.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          side: BorderSide(color: scheme.outlineVariant),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: _changePhoto,
+                          child: const SizedBox.square(
+                            dimension: 28,
+                            child: Icon(LucideIcons.camera, size: 14),
+                          ),
+                        ),
                       ),
-                      icon: Icon(
-                        Icons.photo_camera_outlined,
-                        size: 16,
-                        color: scheme.primary,
-                      ),
-                      onPressed: _changePhoto,
                     ),
                   ),
                 ],
@@ -123,13 +131,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       user.name,
                       style: const TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(user.email, style: TextStyle(color: scheme.outline)),
+                    Text(
+                      user.email,
+                      style: TextStyle(color: scheme.outline, fontSize: 13),
+                    ),
                     Text(
                       user.companyName,
-                      style: TextStyle(color: scheme.outline, fontSize: 12),
+                      style: TextStyle(color: scheme.outline, fontSize: 13),
                     ),
                   ],
                 ),
@@ -142,15 +153,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _HomeOfficeSection(api: _api),
             if (user.bonusesEnabled) _BonusSection(api: _api),
             _EventSection(api: _api),
-            _InfoSection(session: widget.session),
           ],
           const _Label('Cuenta'),
           Card(
+            clipBehavior: Clip.antiAlias,
             child: Column(
-              children: [
-                if (user.employee != null)
+              children: _withDividers([
+                if (user.employee != null) ...[
                   _Action(
-                    icon: Icons.pin_outlined,
+                    icon: LucideIcons.idCard,
+                    label: 'Mis datos',
+                    subtitle: 'Puesto, turno y oficina',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => MyDataScreen(session: widget.session),
+                      ),
+                    ),
+                  ),
+                  _Action(
+                    icon: LucideIcons.rectangleEllipsis,
                     label: 'Cambiar PIN',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
@@ -159,8 +180,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ),
+                ],
                 _Action(
-                  icon: Icons.edit_outlined,
+                  icon: LucideIcons.pencil,
                   label: 'Editar perfil',
                   onTap: () async {
                     final profile =
@@ -179,17 +201,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   },
                 ),
                 _Action(
-                  icon: Icons.settings_outlined,
+                  icon: LucideIcons.settings,
                   label: 'Configuración',
                   onTap: () => context.push('/settings'),
                 ),
                 _Action(
-                  icon: Icons.logout,
+                  icon: LucideIcons.logOut,
                   label: 'Cerrar sesión',
-                  color: StatusColors.absent,
+                  danger: true,
                   onTap: () => confirmLogout(context, widget.session),
                 ),
-              ],
+              ]),
             ),
           ),
         ],
@@ -210,43 +232,92 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
+    padding: const EdgeInsets.fromLTRB(0, 26, 0, 10),
     child: Text(
       text.toUpperCase(),
       style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.8,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.3,
         color: Theme.of(context).colorScheme.outline,
       ),
     ),
   );
 }
 
+/// Fila de la tarjeta Cuenta: icono en caja, texto y flecha; separadas por línea.
 class _Action extends StatelessWidget {
   const _Action({
     required this.icon,
     required this.label,
     required this.onTap,
-    this.color,
+    this.subtitle,
+    this.danger = false,
   });
 
   final IconData icon;
   final String label;
+  final String? subtitle;
   final VoidCallback onTap;
-  final Color? color;
+  final bool danger;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(
-      icon,
-      color: color ?? Theme.of(context).colorScheme.onSurfaceVariant,
-    ),
-    title: Text(label, style: TextStyle(color: color)),
-    trailing: color == null ? const Icon(Icons.chevron_right) : null,
-    onTap: onTap,
-  );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final n = BrandColors.of(context).neutrals;
+    final color = danger ? StatusColors.absent : scheme.onSurface;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: danger
+                    ? StatusColors.absent.withValues(alpha: 0.1)
+                    : n.key,
+                borderRadius: BorderRadius.circular(Radii.control),
+              ),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: TextStyle(fontSize: 13, color: n.muted),
+                    ),
+                ],
+              ),
+            ),
+            if (!danger)
+              Icon(LucideIcons.chevronRight, size: 18, color: n.muted),
+          ],
+        ),
+      ),
+    );
+  }
 }
+
+/// Filas separadas por una línea fina.
+List<Widget> _withDividers(List<Widget> rows) => [
+  for (final (i, row) in rows.indexed) ...[if (i > 0) const Divider(), row],
+];
 
 /// Sección que carga sus datos y se oculta si falla o si [build] devuelve null (no aplica).
 class _Section<T> extends StatefulWidget {
@@ -255,9 +326,11 @@ class _Section<T> extends StatefulWidget {
     required this.load,
     required this.build,
     this.action,
+    this.padding = const EdgeInsets.all(16),
   });
 
   final String title;
+  final EdgeInsets padding;
   final Future<T> Function() load;
   final Widget? Function(BuildContext context, T data) build;
 
@@ -268,11 +341,21 @@ class _Section<T> extends StatefulWidget {
   State<_Section<T>> createState() => _SectionState<T>();
 }
 
-class _SectionState<T> extends State<_Section<T>> {
+class _SectionState<T> extends State<_Section<T>>
+    with AutomaticKeepAliveClientMixin {
   late final Future<T> _future = widget.load();
 
+  // Sin esto el ListView la desecha al salir de pantalla y vuelve a pedirla al regresar
   @override
-  Widget build(BuildContext context) => FutureBuilder<T>(
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return _content(context);
+  }
+
+  Widget _content(BuildContext context) => FutureBuilder<T>(
     future: _future,
     builder: (context, snapshot) {
       if (!snapshot.hasData) return const SizedBox.shrink();
@@ -282,20 +365,33 @@ class _SectionState<T> extends State<_Section<T>> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(child: _Label(widget.title)),
               if (widget.action != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: TextButton(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      textStyle: const TextStyle(
+                        fontFamily: 'Outfit',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    iconAlignment: IconAlignment.end,
                     onPressed: () => context.push(widget.action!.$2),
-                    child: Text(widget.action!.$1),
+                    icon: const Icon(LucideIcons.arrowRight, size: 15),
+                    label: Text(widget.action!.$1),
                   ),
                 ),
             ],
           ),
           Card(
-            child: Padding(padding: const EdgeInsets.all(16), child: body),
+            clipBehavior: Clip.antiAlias,
+            child: Padding(padding: widget.padding, child: body),
           ),
         ],
       );
@@ -310,60 +406,120 @@ class _MonthSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Section<AttendanceStats>(
-    title: 'Este mes',
+    title: DateFormat('MMMM', 'es_MX').format(DateTime.now()),
     action: ('Ver historial', '/history'),
+    padding: EdgeInsets.zero,
     load: () => HistoryApi(api).stats('month', DateTime.now()),
     build: (context, stats) {
-      final punctuality = stats.punctuality;
-      Widget count(String label, int value, Color color) => Expanded(
-        child: Column(
-          children: [
-            Text(
-              '$value',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: color,
+      final scheme = Theme.of(context).colorScheme;
+      final n = BrandColors.of(context).neutrals;
+      final attendance = stats.attendance;
+      final absences = stats.metric('unjustified_absences');
+      final lates = stats.metric('lates');
+      final ring = absences > 0 ? StatusColors.absent : StatusColors.onTime;
+
+      Widget stat(
+        String label,
+        String value,
+        Color color, {
+        bool first = false,
+      }) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+          decoration: BoxDecoration(
+            border: first ? null : Border(left: BorderSide(color: n.line)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 30,
+                  height: 1.1,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                  color: color,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
-            ),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.outline,
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: n.muted,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
-      return Row(
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox.square(
-            dimension: 64,
-            child: Stack(
-              alignment: Alignment.center,
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                CircularProgressIndicator(
-                  value: (punctuality ?? 0) / 100,
-                  strokeWidth: 6,
-                  color: StatusColors.onTime,
-                  backgroundColor: Theme.of(context).colorScheme.outlineVariant,
+                stat(
+                  'Asistencia',
+                  attendance == null ? '—' : '${attendance.round()}%',
+                  attendance == null ? scheme.onSurface : ring,
+                  first: true,
                 ),
-                Text(
-                  punctuality == null ? '—' : '${punctuality.round()}%',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                stat(
+                  'Retardos',
+                  '$lates',
+                  lates > 0 ? StatusColors.late : scheme.onSurface,
+                ),
+                stat(
+                  'Faltas',
+                  '$absences',
+                  absences > 0 ? StatusColors.absent : scheme.onSurface,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          count('Puntuales', stats.metric('on_time'), StatusColors.onTime),
-          count('Tardes', stats.metric('lates'), StatusColors.late),
-          count(
-            'Faltas',
-            stats.metric('unjustified_absences'),
-            StatusColors.absent,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(
+                value: (attendance ?? 0) / 100,
+                minHeight: 4,
+                color: ring,
+                backgroundColor: n.line,
+              ),
+            ),
           ),
+          if (absences > 0 || lates > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: n.line)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    LucideIcons.circleAlert,
+                    size: 18,
+                    color: absences > 0
+                        ? StatusColors.absent
+                        : StatusColors.late,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      stats.attendanceMessage,
+                      style: const TextStyle(fontSize: 13, height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       );
     },
@@ -393,36 +549,46 @@ class _VacationSection extends StatelessWidget {
               children: [
                 TextSpan(
                   text: '$available',
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: available == 0
+                        ? Theme.of(context).colorScheme.outline
+                        : null,
                   ),
                 ),
                 TextSpan(
                   text: entitled == 0
-                      ? ' días disponibles'
-                      : ' de $entitled días disponibles',
+                      ? '  días disponibles'
+                      : '  de $entitled días disponibles',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                 ),
               ],
             ),
           ),
           if (entitled > 0) ...[
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: LinearProgressIndicator(
-                value: available / entitled,
-                minHeight: 6,
-              ),
-            ),
+            LinearProgressIndicator(value: available / entitled, minHeight: 4),
           ],
           const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: () => openRequestForm(context, api, [
-              'vacation',
-            ], title: 'Solicitar vacaciones'),
-            child: const Text('Solicitar vacaciones'),
-          ),
+          if (available == 0)
+            Text(
+              'No tienes días disponibles. Consulta con RH.',
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.outline,
+              ),
+            )
+          else
+            OutlinedButton(
+              onPressed: () => openRequestForm(context, api, [
+                'vacation',
+              ], title: 'Solicitar vacaciones'),
+              child: const Text('Solicitar vacaciones'),
+            ),
         ],
       );
     },
@@ -528,6 +694,12 @@ class _EventSection extends StatelessWidget {
           .firstOrNull;
       if (next == null) return null;
       final starts = DateTime.parse(next['starts_at'] as String).toLocal();
+      final n = BrandColors.of(context).neutrals;
+      final (label, color) = switch (next['response']) {
+        'going' => ('Asistirás', StatusColors.onTime),
+        'not_going' => ('No asistirás', StatusColors.rest),
+        _ => ('Confirma', StatusColors.pending),
+      };
       return InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
@@ -536,28 +708,64 @@ class _EventSection extends StatelessWidget {
         ),
         child: Row(
           children: [
+            Container(
+              width: 48,
+              height: 52,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Radii.control),
+                border: Border.all(color: n.line),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${starts.day}',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    DateFormat(
+                      'MMM',
+                      'es_MX',
+                    ).format(starts).replaceAll('.', '').toUpperCase(),
+                    style: const TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.5,
+                      color: StatusColors.absent,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '${next['title']}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(
-                    capitalize(
-                      DateFormat("EEE d MMM, HH:mm", 'es_MX').format(starts),
-                    ),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.outline,
-                    ),
+                    [
+                      capitalize(DateFormat('EEEE', 'es_MX').format(starts)),
+                      DateFormat('HH:mm').format(starts),
+                      if (next['location'] != null) '${next['location']}',
+                    ].join(' · '),
+                    style: TextStyle(fontSize: 13, color: n.muted),
                   ),
                 ],
               ),
             ),
-            if (next['response'] == null)
-              const StatusBadge('Confirma', StatusColors.pending),
+            const SizedBox(width: 8),
+            StatusBadge(label, color),
           ],
         ),
       );
@@ -565,73 +773,68 @@ class _EventSection extends StatelessWidget {
   );
 }
 
-/// Turno, horario, días, oficina y código, plegados para no saturar.
-class _InfoSection extends StatelessWidget {
-  const _InfoSection({required this.session});
+/// Mis datos: puesto, turno, horario, días, oficina y código.
+class MyDataScreen extends StatelessWidget {
+  const MyDataScreen({super.key, required this.session});
 
   final SessionController session;
 
   @override
-  Widget build(
-    BuildContext context,
-  ) => _Section<(Map<String, dynamic>, Map<String, dynamic>)>(
-    title: 'Mi información',
-    load: () async {
-      final results = await Future.wait([
-        session.api.get('me/summary'),
-        session.api.get('me/profile'),
-      ]);
-      return (
-        results[0].data as Map<String, dynamic>,
-        results[1].data as Map<String, dynamic>,
-      );
-    },
-    build: (context, data) {
-      final (summary, profile) = data;
-      final shift = summary['shift'] as Map<String, dynamic>?;
-      final user = session.user!;
-      return Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          childrenPadding: EdgeInsets.zero,
-          title: Text(
-            [
-              if (profile['position'] != null) profile['position'],
-              if (shift != null) shift['name'],
-            ].join(' · ').ifEmptyThen('Ver mis datos'),
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Mis datos')),
+    body: AsyncBody<(Map<String, dynamic>, Map<String, dynamic>)>(
+      load: () async {
+        final results = await Future.wait([
+          session.api.get('me/summary'),
+          session.api.get('me/profile'),
+        ]);
+        return (
+          results[0].data as Map<String, dynamic>,
+          results[1].data as Map<String, dynamic>,
+        );
+      },
+      builder: (context, data, _) {
+        final (summary, profile) = data;
+        final shift = summary['shift'] as Map<String, dynamic>?;
+        final user = session.user!;
+        return ListView(
+          padding: const EdgeInsets.all(20),
           children: [
-            if (user.employee?.employeeCode != null)
-              InfoRow('Código de empleado', user.employee!.employeeCode!),
-            if (summary['area'] != null) InfoRow('Área', '${summary['area']}'),
-            if (shift != null)
-              InfoRow(
-                'Horario',
-                '${'${shift['starts_at']}'.substring(0, 5)} – ${'${shift['ends_at']}'.substring(0, 5)}',
+            SectionCard(
+              child: Column(
+                children: [
+                  if (profile['position'] != null)
+                    InfoRow('Puesto', '${profile['position']}'),
+                  if (user.employee?.employeeCode != null)
+                    InfoRow('Código de empleado', user.employee!.employeeCode!),
+                  if (summary['area'] != null)
+                    InfoRow('Área', '${summary['area']}'),
+                  if (shift != null) InfoRow('Turno', '${shift['name']}'),
+                  if (shift != null)
+                    InfoRow(
+                      'Horario',
+                      '${'${shift['starts_at']}'.substring(0, 5)} – ${'${shift['ends_at']}'.substring(0, 5)}',
+                    ),
+                  if (shift != null)
+                    InfoRow(
+                      'Días laborales',
+                      workdaysLabel(
+                        (shift['weekdays'] as List)
+                            .map((d) => (d as num).toInt())
+                            .toList(),
+                      ),
+                    ),
+                  if (summary['office'] != null)
+                    InfoRow('Oficina', '${summary['office']}'),
+                  InfoRow('Rol', user.roleLabel),
+                ],
               ),
-            if (shift != null)
-              InfoRow(
-                'Días laborales',
-                workdaysLabel(
-                  (shift['weekdays'] as List)
-                      .map((d) => (d as num).toInt())
-                      .toList(),
-                ),
-              ),
-            if (summary['office'] != null)
-              InfoRow('Oficina', '${summary['office']}'),
-            InfoRow('Rol', user.roleLabel),
+            ),
           ],
-        ),
-      );
-    },
+        );
+      },
+    ),
   );
-}
-
-extension on String {
-  String ifEmptyThen(String fallback) => isEmpty ? fallback : this;
 }
 
 Future<void> confirmLogout(

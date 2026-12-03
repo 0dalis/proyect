@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/widgets.dart';
@@ -50,12 +51,8 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   }.contains(_type);
   bool get _usesTime =>
       const {'late_arrival', 'early_departure'}.contains(_type);
-  bool get _allowsAttachment => const {
-    'vacation',
-    'leave',
-    'leave_unpaid',
-    'justification',
-  }.contains(_type);
+  bool get _allowsAttachment =>
+      const {'leave', 'leave_unpaid', 'justification'}.contains(_type);
 
   int get _days =>
       _from == null ? 0 : (_to ?? _from!).difference(_from!).inDays + 1;
@@ -202,7 +199,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                     ? 'Hora a la que llegarás'
                     : 'Hora a la que saldrás',
                 value: _time?.format(context),
-                icon: Icons.schedule,
+                icon: LucideIcons.clock,
                 onTap: () async {
                   final picked = await showTimePicker(
                     context: context,
@@ -234,7 +231,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
             if (_allowsAttachment) ...[
               OutlinedButton.icon(
                 onPressed: _pickFile,
-                icon: const Icon(Icons.attach_file),
+                icon: const Icon(LucideIcons.paperclip),
                 label: Text(
                   _file == null ? 'Adjuntar archivo (opcional)' : _file!.name,
                   overflow: TextOverflow.ellipsis,
@@ -276,7 +273,7 @@ class _DateField extends StatelessWidget {
     required this.label,
     required this.value,
     required this.onTap,
-    this.icon = Icons.calendar_today_outlined,
+    this.icon = LucideIcons.calendar,
   });
 
   final String label;

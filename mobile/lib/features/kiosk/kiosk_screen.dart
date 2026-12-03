@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_exception.dart';
 import '../../models/punch_result.dart';
@@ -91,7 +92,7 @@ class _KioskScreenState extends State<KioskScreen> {
           leading: standalone
               ? null
               : IconButton(
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const Icon(LucideIcons.arrowLeft),
                   onPressed: () => context.go('/'),
                 ),
           title: Text('Modo kiosko · ${user?.companyName ?? ''}'),
@@ -106,8 +107,8 @@ class _KioskScreenState extends State<KioskScreen> {
           ],
           bottom: const TabBar(
             tabs: [
-              Tab(icon: Icon(Icons.qr_code_scanner), text: 'Credencial QR'),
-              Tab(icon: Icon(Icons.dialpad), text: 'Número + PIN'),
+              Tab(icon: Icon(LucideIcons.scanQrCode), text: 'Credencial QR'),
+              Tab(icon: Icon(LucideIcons.grid3x3), text: 'Número + PIN'),
             ],
           ),
         ),

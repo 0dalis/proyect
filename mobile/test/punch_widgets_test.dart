@@ -5,6 +5,7 @@ import 'package:asistcontrol/features/punch/punch_result_dialog.dart';
 import 'package:asistcontrol/models/punch_result.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class _FakeGate implements BiometricGate {
   _FakeGate(this.available);
@@ -18,10 +19,14 @@ class _FakeGate implements BiometricGate {
   Future<bool> unlock() async => true;
 }
 
-Widget _app(Widget child) => MaterialApp(home: Scaffold(body: Center(child: child)));
+Widget _app(Widget child) => MaterialApp(
+  home: Scaffold(body: Center(child: child)),
+);
 
 void main() {
-  testWidgets('el teclado entrega el PIN al completar 6 dígitos', (tester) async {
+  testWidgets('el teclado entrega el PIN al completar 6 dígitos', (
+    tester,
+  ) async {
     String? pin;
     await tester.pumpWidget(_app(PinPad(onCompleted: (value) => pin = value)));
 
@@ -33,16 +38,27 @@ void main() {
     expect(pin, '123456');
   });
 
-  testWidgets('el resultado muestra nombre y hora y se cierra solo a los 3 s', (tester) async {
-    await tester.pumpWidget(_app(Builder(
-      builder: (context) => TextButton(
-        onPressed: () => showPunchResult(
-          context,
-          PunchResult(employeeName: 'Ana López', deferred: false, type: 'check_in', localTime: '09:00'),
+  testWidgets('el resultado muestra nombre y hora y se cierra solo a los 3 s', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showPunchResult(
+              context,
+              PunchResult(
+                employeeName: 'Ana López',
+                deferred: false,
+                type: 'check_in',
+                localTime: '09:00',
+              ),
+            ),
+            child: const Text('abrir'),
+          ),
         ),
-        child: const Text('abrir'),
       ),
-    )));
+    );
 
     await tester.tap(find.text('abrir'));
     await tester.pump();
@@ -54,13 +70,25 @@ void main() {
     expect(find.text('Ana López'), findsNothing);
   });
 
-  testWidgets('el botón de huella solo aparece si el celular lo soporta', (tester) async {
-    await tester.pumpWidget(_app(BiometricButton(gate: _FakeGate(false), onPressed: () {})));
+  testWidgets('el botón de huella solo aparece si el celular lo soporta', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(BiometricButton(gate: _FakeGate(false), onPressed: () {})),
+    );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.fingerprint), findsNothing);
+    expect(find.byIcon(LucideIcons.fingerprint), findsNothing);
 
-    await tester.pumpWidget(_app(BiometricButton(key: UniqueKey(), gate: _FakeGate(true), onPressed: () {})));
+    await tester.pumpWidget(
+      _app(
+        BiometricButton(
+          key: UniqueKey(),
+          gate: _FakeGate(true),
+          onPressed: () {},
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.fingerprint), findsOneWidget);
+    expect(find.byIcon(LucideIcons.fingerprint), findsOneWidget);
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/theme.dart';
@@ -30,7 +31,7 @@ class _EventsScreenState extends State<EventsScreen> {
           ? ListView(
               children: const [
                 EmptyState(
-                  icon: Icons.event_outlined,
+                  icon: LucideIcons.calendarDays,
                   message: 'No tienes eventos próximos.',
                 ),
               ],
@@ -278,19 +279,41 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ],
           const SizedBox(height: 24),
           if (!past) ...[
-            FilledButton(
-              onPressed: _sending || _event['response'] == 'going'
-                  ? null
-                  : () => _respond('going'),
-              child: Text(
-                _event['response'] == 'going'
-                    ? 'Asistencia confirmada'
-                    : 'Confirmar asistencia',
+            if (_event['response'] == 'going')
+              // Ya confirmó: una etiqueta, no un botón apagado que parece error
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: BoxDecoration(
+                  color: StatusColors.onTime.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(LucideIcons.circleCheck, color: StatusColors.onTime),
+                    SizedBox(width: 8),
+                    Text(
+                      'Asistirás',
+                      style: TextStyle(
+                        color: StatusColors.onTime,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              FilledButton(
+                onPressed: _sending ? null : () => _respond('going'),
+                child: const Text('Confirmar asistencia'),
               ),
-            ),
             TextButton(
               onPressed: _sending ? null : _cannotGo,
-              child: const Text('¿No puedes asistir?'),
+              child: Text(
+                _event['response'] == 'going'
+                    ? '¿Cambió algo? No podré asistir'
+                    : '¿No puedes asistir?',
+              ),
             ),
           ] else
             const Text('Este evento ya pasó.', textAlign: TextAlign.center),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'core/theme.dart';
 import 'features/admin/admin_screens.dart';
@@ -219,7 +220,7 @@ class _Splash extends StatelessWidget {
                 borderRadius: BorderRadius.circular(28),
               ),
               child: const Icon(
-                Icons.fingerprint,
+                LucideIcons.fingerprint,
                 size: 64,
                 color: Colors.white,
               ),
@@ -286,7 +287,7 @@ class _LockScreenState extends State<_LockScreen> {
           child: Column(
             children: [
               const Spacer(),
-              Icon(Icons.face_retouching_natural, size: 96, color: primary),
+              Icon(LucideIcons.scanFace, size: 96, color: primary),
               const SizedBox(height: 16),
               const Text(
                 'Acceso biométrico',
@@ -300,7 +301,7 @@ class _LockScreenState extends State<_LockScreen> {
               const Spacer(),
               FilledButton.icon(
                 onPressed: _unlock,
-                icon: const Icon(Icons.fingerprint),
+                icon: const Icon(LucideIcons.fingerprint),
                 label: const Text('Desbloquear'),
               ),
               TextButton(
