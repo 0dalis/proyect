@@ -106,8 +106,12 @@ class _RuleCard extends StatelessWidget {
     final (label, color) = switch (status) {
       'on_track' => ('Vas en camino', StatusColors.onTime),
       'lost' => ('No otorgado', StatusColors.absent),
+      'no_data' => ('Sin datos aún', StatusColors.rest),
+      'not_eligible' => ('No aplica', StatusColors.rest),
       _ => ('En curso', StatusColors.pending),
     };
+    // Entró a media ventana: se le exige y paga en proporción a los días que cubre
+    final coverage = rule['coverage'] as Map?;
     final value = rule['value'];
     final limit = rule['limit'];
     final amount = rule['amount_now'] ?? rule['amount_next'];
@@ -118,6 +122,17 @@ class _RuleCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (status == 'no_data')
+            const Text('Tu avance empieza a contar con tu primera checada.'),
+          if (status == 'not_eligible')
+            const Text(
+              'Este bono solo se gana trabajando el periodo completo.',
+            ),
+          if (coverage != null && status != 'no_data')
+            Text(
+              'Proporcional: ${coverage['covered']} de ${coverage['total']} días',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           if (rule['metric_label'] != null)
             Text(
               '${rule['metric_label']}: ${value ?? 0}${limit != null ? ' (límite $limit)' : ''}',

@@ -13,6 +13,7 @@ import { PayrollMode, periodContaining } from '../../utils/payroll-period';
 import { Period } from '../../utils/period';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
 import { PayrollPeriodPickerComponent } from './payroll-period-picker.component';
 
 /**
@@ -23,7 +24,7 @@ import { PayrollPeriodPickerComponent } from './payroll-period-picker.component'
 @Component({
   selector: 'app-prenomina',
   standalone: true,
-  imports: [NgIf, NgFor, CurrencyPipe, RouterLink, PageHeaderComponent, PayrollPeriodPickerComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, CurrencyPipe, RouterLink, PageHeaderComponent, PayrollPeriodPickerComponent, SkeletonComponent, HelpTipComponent],
   templateUrl: './prenomina.component.html',
   styleUrl: './prenomina.component.css',
 })
@@ -213,6 +214,11 @@ export class PrenominaComponent implements OnInit {
     }
     if (terminated_on && terminated_on >= from && terminated_on < to) {
       notes.push(`Baja ${this.dateLabel(terminated_on)}`);
+    }
+    // Empleado antiguo o empresa recién llegada: días pagados sin datos de asistencia
+    const { tracked_since, unverified_days } = row.employee;
+    if (row.status !== 'no_data' && tracked_since && unverified_days) {
+      notes.push(`Registro desde ${this.dateLabel(tracked_since)}: ${unverified_days} día(s) sin verificar`);
     }
     return notes.length ? notes.join(' · ') : null;
   }

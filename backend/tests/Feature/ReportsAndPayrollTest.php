@@ -173,6 +173,93 @@ class ReportsAndPayrollTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('from');
     }
 
+    public function test_new_employee_is_paid_from_first_punch_and_bonuses_are_prorated(): void
+    {
+        $owner = $this->ownerOf($this->company);
+        // Mensual: máximo 2 faltas. Uno que entra a media ventana debe cumplirlo en proporción
+        $this->as($owner)->postJson('/api/bonus-rules', [
+            'name' => 'Asistencia', 'period' => 'monthly', 'amount_type' => 'fixed', 'amount' => 2100,
+            'conditions' => [['metric' => 'unjustified_absences', 'operator' => '<=', 'value' => 2]],
+        ])->assertCreated();
+        $this->as($owner)->postJson('/api/bonus-rules', [
+            'name' => 'Solo mes completo', 'period' => 'monthly', 'amount_type' => 'fixed', 'amount' => 300,
+            'conditions' => [['metric' => 'unjustified_absences', 'operator' => '<=', 'value' => 5]],
+            'partial_period' => 'none',
+        ])->assertCreated();
+
+        // Sin ingreso ni inicio de registro: es nuevo, todo empieza con su primera checada (martes 22)
+        $attrs = ['hired_on' => null, 'tracking_starts_on' => null, 'salary' => 7500, 'salary_period' => 'biweekly'];
+        $complete = $this->createEmployee($this->company, $attrs);
+        $missedOne = $this->createEmployee($this->company, $attrs);
+        foreach (['22', '23', '24', '25', '28', '29', '30'] as $day) {
+            $this->punchAt($complete, "2026-09-{$day} 08:58");
+            if ($day !== '30') {
+                $this->punchAt($missedOne, "2026-09-{$day} 08:58");
+            }
+        }
+        $this->assertSame('2026-09-22', $complete->refresh()->hired_on->toDateString());
+        $this->assertSame('2026-09-22', $complete->tracking_starts_on->toDateString());
+
+        // Nunca ha checado: fila sin datos, en ceros
+        $ghost = $this->createEmployee($this->company, $attrs);
+
+        $this->travelTo(Carbon::parse('2026-10-01 12:00', 'America/Mexico_City'));
+        $rows = collect($this->as($owner)->getJson('/api/payroll?from=2026-09-16&to=2026-09-30')->assertOk()->json('rows'))->keyBy('employee.id');
+
+        // Sueldo desde su primer día: del 22 al 30 son 9 días de $500
+        $this->assertEquals(4500, $rows[$complete->id]['base']);
+        $this->assertSame('ok', $rows[$complete->id]['status']);
+
+        // 0 faltas en su parte del mes: gana la parte proporcional; "solo mes completo" no
+        $bonus = collect($rows[$complete->id]['bonuses'])->firstWhere('name', 'Asistencia');
+        ['covered' => $covered, 'total' => $total] = $bonus['partial'];
+        $this->assertSame(7, $covered);
+        $this->assertEqualsWithDelta(round(2100 * $covered / $total, 2), $bonus['amount'], 0.01);
+        $this->assertNull(collect($rows[$complete->id]['bonuses'])->firstWhere('name', 'Solo mes completo'));
+
+        // 1 falta en 7 días equivale a ~3 en el mes: ya no cumple "máximo 2"
+        $this->assertEquals(0, $rows[$missedOne->id]['bonus_total']);
+
+        $this->assertSame('no_data', $rows[$ghost->id]['status']);
+        $this->assertEquals(0, $rows[$ghost->id]['total']);
+    }
+
+    public function test_existing_employee_keeps_empty_hire_date_after_punching(): void
+    {
+        // Ya existía (tiene inicio de registro) pero RH no capturó su ingreso: su checada no lo inventa
+        $veteran = $this->createEmployee($this->company, ['hired_on' => null, 'tracking_starts_on' => '2026-09-01']);
+        $this->punchAt($veteran, '2026-09-25 08:58');
+
+        $this->assertNull($veteran->refresh()->hired_on);
+        $this->assertSame('2026-09-01', $veteran->tracking_starts_on->toDateString());
+    }
+
+    public function test_termination_date_is_chosen_by_hr_and_rehire_restarts_tracking(): void
+    {
+        $owner = $this->ownerOf($this->company);
+        $route = "/api/employees/{$this->late->getRouteKey()}";
+
+        // Tiene checada el viernes 25: la baja no puede ser antes ni futura
+        $this->as($owner)->putJson($route, ['status' => 'terminated', 'terminated_on' => '2026-09-24'])
+            ->assertUnprocessable()->assertJsonValidationErrors('terminated_on');
+        $this->as($owner)->putJson($route, ['status' => 'terminated', 'terminated_on' => '2026-09-30'])
+            ->assertUnprocessable()->assertJsonValidationErrors('terminated_on');
+        $this->as($owner)->putJson($route, ['status' => 'terminated', 'terminated_on' => '2026-09-25'])->assertOk();
+        $this->assertSame('2026-09-25', $this->late->refresh()->terminated_on->toDateString());
+
+        // Reingreso: sus datos cuentan desde ese día; el hueco no son faltas
+        $this->travelTo(Carbon::parse('2026-10-15 12:00', 'America/Mexico_City'));
+        $this->as($owner)->putJson($route, ['status' => 'active', 'rehired_on' => '2026-10-12'])->assertOk();
+        $this->late->refresh();
+        $this->assertNull($this->late->terminated_on);
+        $this->assertSame('2026-10-12', $this->late->tracking_starts_on->toDateString());
+
+        app(TenantManager::class)->connect($this->company);
+        $metrics = (new class { use \App\Traits\functions; })
+            ->summaryForEmployees(collect([$this->late->load('shift', 'office')]), Carbon::parse('2026-10-01'), Carbon::parse('2026-10-09'))[$this->late->id];
+        $this->assertSame(0, $metrics['unjustified_absences']);
+    }
+
     public function test_managers_cannot_see_payroll(): void
     {
         $manager = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Manager]);

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BonusRule;
+use App\Models\Holiday;
 use App\Models\Employee;
 use App\Tenancy\TenantManager;
 use App\Traits\functions;
@@ -88,11 +89,30 @@ class bonusRuleController extends Controller{
 
         $items = $rules->map(function (BonusRule $rule) use ($employee, $today, $allRules) {
             [$start, $end] = $this->bonusWindowContaining($rule->period, $today);
+            // Días laborables con datos (desde su inicio de registro): sin ninguno no hay avance que mostrar
+            ['covered' => $covered, 'total' => $total] = $this->windowCoverage($employee, $start, $end, Holiday::between($start, $end));
+            $partial = $covered > 0 && $covered < $total;
+            if ($covered === 0 || ($partial && $rule->partial_period === BonusRule::PARTIAL_NONE)) {
+                return [
+                    'rule_id' => $rule->id,
+                    'name' => $rule->name,
+                    'period' => $rule->period,
+                    'window' => ['from' => $start->toDateString(), 'to' => $end->toDateString()],
+                    'status' => $covered === 0 ? 'no_data' : 'not_eligible',
+                    'coverage' => ['covered' => $covered, 'total' => $total],
+                ];
+            }
             $metrics = $this->summaryForEmployees(collect([$employee]), $start, $today->copy()->endOfDay())[$employee->id];
             // Base 100 solo para saber SI lo va ganando (un % sobre base 0 daría 0)
-            $earned = $this->payrollRuleAmount($rule, $allRules, $metrics, 100.0, $employee->id);
+            $prorated = $this->payrollProratedMetrics($metrics, $covered, $total);
+            $ratio = $total > 0 ? $covered / $total : 1;
+            $earned = $this->payrollRuleAmount($rule, $allRules, $prorated, 100.0, $employee->id);
             $limit = $this->progressLimit($rule);
             $value = $limit ? ($metrics[$limit['metric']] ?? 0) : null;
+            // Parcial: el límite que se le exige es proporcional (2 faltas en 21 días = 0 en 7)
+            if ($limit && $partial) {
+                $limit['max'] = (int) floor($limit['max'] * $ratio);
+            }
 
             // on_track: hoy lo gana (la ventana sigue abierta, puede cambiar).
             // lost: la métrica que manda solo puede subir y ya pasó el límite.
@@ -111,10 +131,12 @@ class bonusRuleController extends Controller{
                 'limit' => $limit['max'] ?? null,
                 'amount_type' => $rule->amount_type,
                 // Monto (o %) que lleva ganado ahora y el que tendría con una más
-                'amount_now' => $earned > 0 ? ($this->payrollTierAmount($rule, $metrics) ?? 0) : 0,
-                'amount_next' => $value === null ? null : ($this->payrollTierAmount($rule, [...$metrics, $limit['metric'] => $value + 1]) ?? 0),
+                'amount_now' => $earned > 0 ? round(($this->payrollTierAmount($rule, $prorated) ?? 0) * $ratio, 2) : 0,
+                'amount_next' => $value === null ? null : round(($this->payrollTierAmount($rule, $this->payrollProratedMetrics([...$metrics, $limit['metric'] => $value + 1], $covered, $total)) ?? 0) * $ratio, 2),
                 'requires' => collect($rule->requires_rule_ids ?? [])->map(fn ($id) => $allRules[(int) $id]?->name)->filter()->values(),
                 'status' => $earned > 0 ? 'on_track' : ($lost ? 'lost' : 'pending'),
+                // Entró a media ventana: se le exige y paga en proporción ("7 de 21 días")
+                'coverage' => $partial ? ['covered' => $covered, 'total' => $total] : null,
             ];
         })->values();
 
@@ -173,6 +195,8 @@ class bonusRuleController extends Controller{
             'requires_rule_ids' => ['nullable', 'array', 'max:10'],
             'requires_rule_ids.*' => ['integer', $this->tenantExists('bonus_rules')],
             'visible_to_employees' => ['boolean'],
+            // Entró o se dio de baja a media ventana: proporcional o no se paga
+            'partial_period' => ['sometimes', 'in:'.BonusRule::PARTIAL_PRORATE.','.BonusRule::PARTIAL_NONE],
             'is_active' => ['boolean'],
         ], [
             'conditions.required' => 'Agrega al menos una condición o escalones.',

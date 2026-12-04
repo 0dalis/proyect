@@ -20,6 +20,8 @@ export const TEAM_STATE_META: Record<TeamState, { color: string; icon: string }>
   rest: { color: 'var(--color-gray-400)', icon: 'moon' },
   holiday: { color: 'var(--color-gray-300)', icon: 'calendar-heart' },
   no_shift: { color: 'var(--color-gray-200)', icon: 'question-lg' },
+  // Nunca ha checado: su registro (y sus faltas) empieza con su primera checada
+  not_started: { color: 'var(--color-gray-200)', icon: 'hourglass' },
 };
 
 /** Orden de la gráfica y de las barras por oficina / turno. */
@@ -34,4 +36,5 @@ export const TEAM_STATE_ORDER: TeamState[] = [
   'rest',
   'holiday',
   'no_shift',
+  'not_started',
 ];

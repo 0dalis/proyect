@@ -38,6 +38,13 @@ class BonusRule extends Model{
         'monthly' => 'Mensual (mes calendario)',
     ];
 
+    /**
+     * Si el empleado trabajó solo parte de la ventana (entró o se dio de baja a la mitad):
+     * prorate = se le exige y paga en proporción a los días; none = no se paga esa ventana.
+     */
+    public const PARTIAL_PRORATE = 'prorate';
+    public const PARTIAL_NONE = 'none';
+
     protected $connection = 'tenant';
     protected $table = 'bonus_rules';
     protected $fillable = [
@@ -54,6 +61,7 @@ class BonusRule extends Model{
         'requires_rule_ids',
         'visible_to_employees',
         'is_active',
+        'partial_period',
     ];
     protected $casts = [
         'amount' => 'decimal:2',
@@ -67,6 +75,7 @@ class BonusRule extends Model{
     protected $attributes = [
         'kind' => self::KIND_BONUS,
         'visible_to_employees' => true,
+        'partial_period' => self::PARTIAL_PRORATE,
     ];
 
     /** ¿Aplica a este empleado? (employee_ids vacío = todos) */

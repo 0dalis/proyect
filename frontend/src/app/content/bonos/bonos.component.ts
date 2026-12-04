@@ -78,6 +78,7 @@ const TEMPLATES: Template[] = [
  * pre-nómina donde termina ese periodo.
  */
 import { SearchOption, SearchSelectComponent } from '../shippets/search-select/search-select.component';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
 @Component({
   selector: 'app-bonos',
   standalone: true,
@@ -91,7 +92,8 @@ import { SearchOption, SearchSelectComponent } from '../shippets/search-select/s
     ModalComponent,
     PageHeaderComponent,
     SkeletonComponent,
-    SearchSelectComponent
+    SearchSelectComponent,
+    HelpTipComponent,
   ],
   templateUrl: './bonos.component.html',
   styleUrl: './bonos.component.css',
@@ -154,6 +156,7 @@ export class BonosComponent implements OnInit {
       employee_ids: [[] as number[]],
       visible_to_employees: [true],
       is_active: [true],
+      partial_period: ['prorate'],
     });
   }
 
@@ -260,6 +263,7 @@ export class BonosComponent implements OnInit {
       employee_ids: source.employee_ids ?? [],
       visible_to_employees: source.visible_to_employees ?? true,
       is_active: source.is_active ?? true,
+      partial_period: source.partial_period ?? 'prorate',
     });
     this.isRuleModalOpen = true;
   }

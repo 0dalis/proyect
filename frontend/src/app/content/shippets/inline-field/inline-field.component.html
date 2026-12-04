@@ -1,6 +1,7 @@
 <div class="group">
   <div class="mb-0.5 flex items-center gap-1 text-[11px] font-semibold tracking-wide text-neutral-500 uppercase">
     <span>{{ label }}</span>
+    <app-help-tip *ngIf="help" [text]="help"></app-help-tip>
     <button
       *ngIf="editable && save && !editing"
       type="button"

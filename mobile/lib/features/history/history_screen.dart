@@ -68,7 +68,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
               children: [
                 IconButton(
                   tooltip: 'Anterior',
-                  onPressed: () => _move(-1),
+                  // Antes de su inicio de registro no hay datos que ver
+                  onPressed:
+                      stats.trackedSince != null &&
+                          DateTime(_date.year, _date.month).isAfter(
+                            DateTime(
+                              stats.trackedSince!.year,
+                              stats.trackedSince!.month,
+                            ),
+                          )
+                      ? () => _move(-1)
+                      : null,
                   icon: const Icon(LucideIcons.chevronLeft),
                 ),
                 Expanded(
@@ -189,7 +199,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             children: [
                               _cell(shortDate(d.date)),
                               _cell(d.checkIn ?? '—'),
-                              _cell(d.checkOut ?? '—'),
+                              d.missingCheckOut
+                                  ? const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 10,
+                                      ),
+                                      child: Text(
+                                        'Sin registro',
+                                        style: TextStyle(
+                                          color: StatusColors.absent,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    )
+                                  : _cell(d.checkOut ?? '—'),
                               Padding(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 6,

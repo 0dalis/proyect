@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AttendanceChannel;
 use App\Enums\RequestType;
 use App\Enums\Role;
 use App\Enums\WorkMode;
@@ -203,6 +204,82 @@ class MobileModulesTest extends TestCase
             ->assertOk()->assertJsonStructure(['metrics', 'days']);
         $this->as($this->user, 'app')->post('/api/me/report.pdf?period=month&date=2026-09-28', [], ['Accept' => 'application/pdf'])
             ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_today_becomes_an_absence_after_the_limit_and_a_missing_check_out_is_flagged(): void
+    {
+        // Viernes 25: entró y no checó salida (turno 09:00–18:00, salida hasta las 22:00)
+        $this->at('09:00', '2026-09-25');
+        app(TenantManager::class)->connect($this->company);
+        $this->registerAttendance($this->employee->refresh(), AttendanceChannel::KioskPin, [], now());
+
+        $stats = fn () => $this->as($this->user, 'app')->getJson('/api/me/stats?period=month&date=2026-09-28')->assertOk();
+
+        // Lunes 28, 09:20: todavía puede checar (falta desde las 09:30)
+        $this->at('09:20');
+        $before = $stats();
+        $days = collect($before->json('days'))->keyBy('date');
+        $this->assertSame('pending', $days['2026-09-28']['status']);
+        $this->assertTrue($days['2026-09-25']['missing_check_out']);
+        $this->assertSame('on_time', $days['2026-09-25']['status']);
+
+        // 09:31 sin entrada: ya es falta, igual que si checara a esa hora
+        $this->at('09:31');
+        $after = $stats();
+        $this->assertSame('absent', collect($after->json('days'))->keyBy('date')['2026-09-28']['status']);
+        $this->assertSame($before->json('metrics.unjustified_absences') + 1, $after->json('metrics.unjustified_absences'));
+    }
+
+    public function test_check_out_inside_the_window_is_not_flagged(): void
+    {
+        $this->at('09:00', '2026-09-25');
+        app(TenantManager::class)->connect($this->company);
+        $this->registerAttendance($this->employee->refresh(), AttendanceChannel::KioskPin, [], now());
+
+        // 21:00 aún está dentro de la ventana de salida (hasta las 22:00)
+        $this->at('21:00', '2026-09-25');
+        $days = collect($this->as($this->user, 'app')->getJson('/api/me/stats?period=month&date=2026-09-25')->json('days'))->keyBy('date');
+        $this->assertFalse($days['2026-09-25']['missing_check_out']);
+    }
+
+    public function test_tracking_starts_with_the_first_punch_and_nothing_before_counts(): void
+    {
+        // Nuevo, sin inicio de registro: aunque su ingreso sea de hace años, no hay faltas ni historial
+        $this->at('12:00', '2026-09-23');
+        $newcomer = $this->createEmployee($this->company, ['hired_on' => '2020-01-01', 'tracking_starts_on' => null]);
+        $newcomerUser = $this->createUserFor($this->company, $newcomer);
+        $stats = fn () => $this->as($newcomerUser, 'app')->getJson('/api/me/stats?period=month&date=2026-09-28')->assertOk();
+
+        $this->assertSame(0, $stats()->json('metrics.unjustified_absences'));
+        $this->assertNull($stats()->json('tracked_since'));
+        $this->as($newcomerUser, 'app')->postJson('/api/requests', ['type' => 'justification', 'starts_on' => '2026-09-21', 'reason' => 'Cita médica'])
+            ->assertUnprocessable()->assertJsonValidationErrors('starts_on');
+
+        // Su primera checada (jueves 24) fija el inicio; desde ahí sí cuentan las faltas
+        $this->at('09:00', '2026-09-24');
+        app(TenantManager::class)->connect($this->company);
+        $this->registerAttendance($newcomer->refresh(), AttendanceChannel::KioskPin, [], now());
+        $this->assertSame('2026-09-24', $newcomer->refresh()->tracking_starts_on->toDateString());
+
+        $this->at('12:00', '2026-09-28');
+        $after = $stats();
+        $this->assertSame('2026-09-24', $after->json('tracked_since'));
+        // Viernes 25 no vino; lunes 28 ya pasó su límite: 2 faltas, nada antes del 24
+        $this->assertSame(2, $after->json('metrics.unjustified_absences'));
+        $this->assertSame('not_employed', collect($after->json('days'))->keyBy('date')['2026-09-23']['status']);
+
+        // Antes del inicio no puede pedir nada; desde el inicio sí
+        $this->as($newcomerUser, 'app')->postJson('/api/requests', ['type' => 'justification', 'starts_on' => '2026-09-23', 'reason' => 'Cita médica'])
+            ->assertUnprocessable()->assertJsonValidationErrors('starts_on');
+        $this->as($newcomerUser, 'app')->postJson('/api/requests', ['type' => 'justification', 'starts_on' => '2026-09-25', 'reason' => 'Cita médica'])
+            ->assertCreated();
+
+        // RH puede adelantarlo, pero no ponerlo después de su primera checada
+        $owner = $this->ownerOf($this->company);
+        $this->as($owner)->putJson("/api/employees/{$newcomer->getRouteKey()}", ['tracking_starts_on' => '2026-09-25'])
+            ->assertUnprocessable()->assertJsonValidationErrors('tracking_starts_on');
+        $this->as($owner)->putJson("/api/employees/{$newcomer->getRouteKey()}", ['tracking_starts_on' => '2026-09-21'])
+            ->assertOk();
     }
 
     public function test_office_charts_are_for_owner_and_admin_not_managers(): void

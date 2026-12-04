@@ -53,6 +53,8 @@ export interface EmployeeDay {
   justification_id: number | null;
   /** Hoy, sin entrada y ya pasó su hora + tolerancia (sigue 'pending' para métricas). */
   overdue?: boolean;
+  /** Entró, no checó salida y ya cerró la ventana para checarla (solo aviso, no cambia el estado). */
+  missing_check_out?: boolean;
 }
 
 export interface EmployeeDayRecord {

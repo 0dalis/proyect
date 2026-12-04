@@ -62,9 +62,16 @@ class EmployeeProfileTest extends TestCase
             return $today['overdue'];
         };
 
-        // Lunes: antes de su hora no hay nada que marcar; al mediodía ya debió entrar
+        // Lunes 09:00, tolerancia 15 y falta a los 30: antes de su hora nada; a las 09:20 retardo en curso
         $this->assertFalse($overdue('08:00'));
-        $this->assertTrue($overdue('12:00'));
+        $this->assertTrue($overdue('09:20'));
+
+        // Pasado el límite ya es falta, como si checara a esa hora
+        $this->travelTo(Carbon::parse('2026-09-28 12:00', 'America/Mexico_City'));
+        $days = $this->as($this->ownerOf($this->company))
+            ->getJson("/api/employees/{$this->employee->getRouteKey()}/stats?period=week&date=2026-09-28")
+            ->json('days');
+        $this->assertSame('absent', collect($days)->firstWhere('date', '2026-09-28')['status']);
     }
 
     public function test_yearly_stats_are_grouped_by_month(): void

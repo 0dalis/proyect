@@ -217,6 +217,9 @@ trait functions{
             ->where(fn ($query) => $query->whereNull('ends_on')->whereDate('starts_on', $workDate)->orWhereDate('ends_on', '>=', $workDate))
             ->exists();
 
+        // Su primera checada (o una manual de antes) marca desde cuándo se cuenta su asistencia
+        $employee->startTrackingOn($workDate);
+
         return AttendanceRecord::query()->create([
             'employee_id' => $employee->id,
             'office_id' => $office->id,
@@ -833,9 +836,12 @@ trait functions{
 
         foreach ($employees as $employee) {
             // "Hoy" de la oficina del empleado, no del servidor (UTC)
-            $today = now($employee->office?->timezone ?? config('app.timezone'))->toDateString();
+            $timezone = $employee->office?->timezone ?? config('app.timezone');
+            $today = now($timezone)->toDateString();
 
-            $start = $employee->hired_on && $employee->hired_on->gt($from) ? $employee->hired_on : $from;
+            // Antes de su inicio de registro no hay datos: ni faltas ni nada que contar
+            $since = $employee->trackedSince();
+            $start = $since && $since->gt($from) ? $since : $from;
             $end = $employee->terminated_on && $employee->terminated_on->lt($to) ? $employee->terminated_on : $to;
 
             $checkInDays = ($checkIns[$employee->id] ?? collect())->keyBy(fn (AttendanceRecord $record) => $record->work_date->toDateString());
@@ -845,7 +851,7 @@ trait functions{
             // Desglose de excused_days por tipo, para los reportes (no son métricas de bonos)
             $metrics += ['vacation_days' => 0, 'paid_leave_days' => 0, 'justified_days' => 0];
 
-            if ($start->lte($end)) {
+            if ($since !== null && $start->lte($end)) {
                 foreach (CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->startOfDay()) as $day) {
                     if (! ($employee->shift?->isActiveOn($day->dayOfWeekIso) ?? false)) {
                         continue;
@@ -872,8 +878,8 @@ trait functions{
                     $metrics['scheduled_days']++;
 
                     if ($record === null) {
-                        // Hoy todavía puede checar: no se cuenta como falta
-                        if ($date === $today) {
+                        // Hoy, antes del límite para falta, todavía puede checar: no se cuenta
+                        if ($date === $today && now($timezone)->lte($employee->shift->absentAfter($date, $timezone))) {
                             $metrics['scheduled_days']--;
                         } elseif (isset($excusedDays[$date])) {
                             $tally($date, 'excused');
@@ -956,6 +962,8 @@ trait functions{
         $excusedDays = $this->summaryExcusedDays($excusedRequests);
 
         // Justificaciones de un solo día: el modal del calendario puede quitarlas
+        $since = $employee->trackedSince();
+
         $justifications = $excusedRequests
             ->filter(fn (EmployeeRequest $r) => $r->type === RequestType::Justification && ($r->ends_on === null || $r->ends_on->isSameDay($r->starts_on)))
             ->mapWithKeys(fn (EmployeeRequest $r) => [$r->starts_on->toDateString() => $r->id])
@@ -970,7 +978,8 @@ trait functions{
             $checkOut = $dayRecords->first(fn (AttendanceRecord $r) => $r->type === AttendanceType::CheckOut);
 
             $status = match (true) {
-                ($employee->hired_on && $day->lt($employee->hired_on)) || ($employee->terminated_on && $day->gt($employee->terminated_on)) => 'not_employed',
+                // Sin inicio de registro (o antes de él) el sistema aún no llevaba su asistencia
+                $since === null || $date < $since->toDateString() || ($employee->terminated_on && $day->gt($employee->terminated_on)) => 'not_employed',
                 $checkIn !== null => match ($checkIn->status) {
                     AttendanceStatus::OnTime => 'on_time',
                     AttendanceStatus::Late => 'late',
@@ -980,6 +989,8 @@ trait functions{
                 // Sin turno (recién importado) no hay días laborables
                 ! ($employee->shift?->isActiveOn($day->dayOfWeekIso) ?? false) => 'rest',
                 isset($excusedDays[$date]) => 'excused',
+                // Hoy y ya pasó el límite para falta: aunque checara, entraría como falta
+                $date === $today && now($timezone)->gt($employee->shift->absentAfter($date, $timezone)) => 'absent',
                 $date >= $today => 'pending',
                 default => 'absent',
             };
@@ -1007,6 +1018,9 @@ trait functions{
                 'minutes_late' => (int) ($checkIn?->minutes_late ?? 0),
                 'overtime_minutes' => (int) ($checkOut?->overtime_minutes ?? 0),
                 'holiday' => $holidays[$date] ?? null,
+                // Solo aviso para RH: entró, no checó salida y ya cerró la ventana; no cambia el estado
+                'missing_check_out' => $checkIn !== null && $checkOut === null && $employee->shift !== null
+                    && now($timezone)->gt($employee->shift->checkoutClosesAt($date, $timezone)),
                 // Hoy, sin entrada y ya pasó su hora + tolerancia: el calendario lo marca en amarillo.
                 // Sigue 'pending' para métricas; la falta o el retardo se definen al checar o al cerrar el día.
                 'overdue' => $status === 'pending' && $date === $today && $employee->shift
@@ -1046,7 +1060,8 @@ trait functions{
      */
     public function vacationBalance(Employee $employee, ?Carbon $on = null): array{
         $on = ($on ?? now())->copy()->startOfDay();
-        $hiredOn = ($employee->hired_on ?? $employee->created_at)?->copy()->startOfDay();
+        // Su ingreso, o si es nuevo sin ingreso capturado, su primer día en el sistema
+        $hiredOn = ($employee->employedSince() ?? $employee->created_at)?->copy()->startOfDay();
         $empty = [
             'years_of_service' => 0,
             'entitled' => 0,
@@ -1700,6 +1715,12 @@ trait functions{
             return $windowMetrics[$key] ??= $this->summaryForEmployees($employees, $window[0], $window[1]->copy()->endOfDay());
         };
         $rulesWithWindows = $rules->map(fn (BonusRule $rule) => [$rule, $this->bonusWindows($rule->period, $from, $to)]);
+        $windowHolidays = [];
+        $coverageFor = function (Employee $employee, array $window) use (&$windowHolidays): array {
+            $key = $window[0]->toDateString().'|'.$window[1]->toDateString();
+
+            return $this->windowCoverage($employee, $window[0], $window[1], $windowHolidays[$key] ??= Holiday::between($window[0], $window[1]));
+        };
         // Para "requiere ganar X" se buscan también las reglas pausadas: siguen siendo requisito
         $allRules = $rules->isEmpty() ? collect() : BonusRule::query()->get()->keyBy('id');
 
@@ -1717,8 +1738,16 @@ trait functions{
                 $overtimeByWeek[$record->employee_id][$week] = ($overtimeByWeek[$record->employee_id][$week] ?? 0) + $record->overtime_minutes;
             });
 
-        return $employees->map(function (Employee $employee) use ($from, $to, $metrics, $periodDays, $rulesWithWindows, $allRules, $metricsForWindow, $deductSeventhDay, $includeSalary, $overtimeByWeek, $doubleOvertimePerWeek, $daysPerSalaryPeriod) {
+        return $employees->map(function (Employee $employee) use ($from, $to, $metrics, $periodDays, $rulesWithWindows, $allRules, $metricsForWindow, $coverageFor, $deductSeventhDay, $includeSalary, $overtimeByWeek, $doubleOvertimePerWeek, $daysPerSalaryPeriod) {
             $employeeMetrics = $metrics[$employee->id];
+            $since = $employee->trackedSince();
+            $employedSince = $employee->employedSince();
+
+            // Sin ningún día con datos en el periodo (nunca ha checado o empezó después):
+            // no se calcula nada; RH lo revisa antes de pagar
+            if ($since === null || $since->gt($to) || ($employee->terminated_on && $employee->terminated_on->lt($from))) {
+                return $this->payrollEmptyRow($employee, $employeeMetrics, $includeSalary);
+            }
 
             $dailyRate = 0.0;
             $hourlyRate = 0.0;
@@ -1737,10 +1766,13 @@ trait functions{
             // Días del periodo en que ya trabajaba aquí (alta a media quincena o baja), por sueldo
             // diario, menos las faltas sin justificar. Quien entró después del periodo queda en 0.
             // Nunca montos fijos por falta o retardo: serían multas (LFT art. 107).
-            $employedFrom = $employee->hired_on && $employee->hired_on->gt($from) ? $employee->hired_on->copy()->startOfDay() : $from->copy()->startOfDay();
+            // Inicio del empleo: su ingreso; si es nuevo sin ingreso capturado, su primer día en el sistema
+            $employedFrom = $employedSince && $employedSince->gt($from) ? $employedSince->copy()->startOfDay() : $from->copy()->startOfDay();
             $employedTo = $employee->terminated_on && $employee->terminated_on->lt($to) ? $employee->terminated_on->copy()->startOfDay() : $to->copy()->startOfDay();
             $employedDays = $employedFrom->lte($employedTo) ? (int) $employedFrom->diffInDays($employedTo) + 1 : 0;
             $base = round($dailyRate * min($employedDays, $periodDays), 2);
+            // Días pagados de antes de que el sistema tuviera datos suyos (empleado antiguo, empresa recién llegada)
+            $unverifiedDays = $since->gt($employedFrom) ? min($employedDays, (int) $employedFrom->diffInDays($since->copy()->startOfDay())) : 0;
             $seventhDay = $deductSeventhDay ? round($dailyRate / 6 * $employeeMetrics['unjustified_absences'], 2) : 0.0;
             // Permiso sin goce: se descuenta el día, sin séptimo día (no es falta)
             $deductions = round($dailyRate * ($employeeMetrics['unjustified_absences'] + $employeeMetrics['unpaid_leave_days']) + $seventhDay, 2);
@@ -1764,17 +1796,22 @@ trait functions{
 
                 $amount = 0.0;
                 $won = 0;
+                $partial = null;
                 foreach ($windows as $window) {
-                    // Ventana fuera de su relación laboral: métricas en cero, no se paga
-                    if (($employee->hired_on && $employee->hired_on->gt($window[1]))
-                        || ($employee->terminated_on && $employee->terminated_on->lt($window[0]))) {
+                    // Solo los días laborables con datos (entre su inicio de registro y su baja)
+                    ['covered' => $covered, 'total' => $total] = $coverageFor($employee, $window);
+                    if ($covered === 0 || $total === 0 || ($covered < $total && $rule->partial_period === BonusRule::PARTIAL_NONE)) {
                         continue;
                     }
                     $windowDays = (int) $window[0]->diffInDays($window[1]) + 1;
-                    $value = $this->payrollRuleAmount($rule, $allRules, $metricsForWindow($window)[$employee->id], $dailyRate * $windowDays, $employee->id);
+                    $value = $this->payrollRuleAmount($rule, $allRules, $this->payrollProratedMetrics($metricsForWindow($window)[$employee->id], $covered, $total), $dailyRate * $windowDays, $employee->id);
                     if ($value > 0) {
-                        $amount += $value;
+                        // Parcial: se paga la parte de los días que cubrió
+                        $amount += $value * $covered / $total;
                         $won++;
+                        if ($covered < $total) {
+                            $partial = ['covered' => $covered, 'total' => $total];
+                        }
                     }
                 }
 
@@ -1786,6 +1823,8 @@ trait functions{
                         'name' => $rule->name,
                         'windows' => $won,
                         'amount' => round($amount, 2),
+                        // Días laborables cubiertos de una ventana parcial ("7 de 21"); null = completo
+                        'partial' => $partial,
                     ]);
                 }
             }
@@ -1804,7 +1843,11 @@ trait functions{
                     'hired_on' => $employee->hired_on?->toDateString(),
                     'terminated_on' => $employee->terminated_on?->toDateString(),
                     'employed_days' => $employedDays,
+                    'tracked_since' => $since->toDateString(),
+                    // Días pagados sin datos de asistencia (antes de su inicio de registro)
+                    'unverified_days' => $unverifiedDays,
                 ],
+                'status' => 'ok',
                 'metrics' => $employeeMetrics,
                 'base' => $base,
                 'deductions' => $deductions,
@@ -1834,6 +1877,90 @@ trait functions{
      * @param  Collection<int, BonusRule>  $allRules  todas las reglas por id (también pausadas), para los requisitos
      * @param  array<string, int>  $metrics  métricas del empleado en esa ventana
      */
+    /**
+     * Días laborables de una ventana (semana, quincena, mes) que el sistema cubrió:
+     * entre su inicio de registro y su baja. total: los de la ventana completa.
+     *
+     * @param  array<string, string>  $holidays  fecha => nombre (Holiday::between)
+     * @return array{covered: int, total: int}
+     */
+    public function windowCoverage(Employee $employee, Carbon $start, Carbon $end, array $holidays): array{
+        $shift = $employee->shift;
+        if ($shift === null) {
+            return ['covered' => 0, 'total' => 0];
+        }
+
+        $since = $employee->trackedSince()?->toDateString();
+        $until = $employee->terminated_on?->toDateString();
+        $covered = 0;
+        $total = 0;
+
+        foreach (CarbonPeriod::create($start->copy()->startOfDay(), $end->copy()->startOfDay()) as $day) {
+            $date = $day->toDateString();
+            if (! $shift->isActiveOn($day->dayOfWeekIso) || isset($holidays[$date])) {
+                continue;
+            }
+            $total++;
+            if ($since !== null && $date >= $since && ($until === null || $date <= $until)) {
+                $covered++;
+            }
+        }
+
+        return ['covered' => $covered, 'total' => $total];
+    }
+
+    /**
+     * Ventana parcial: las métricas se llevan a la ventana completa (2 faltas en 7 de 21
+     * días cuentan como 6), así "máximo 2 faltas" o "mínimo 20 días" exigen lo mismo en proporción.
+     *
+     * @param  array<string, int>  $metrics
+     * @return array<string, int|float>
+     */
+    public function payrollProratedMetrics(array $metrics, int $covered, int $total): array{
+        if ($covered >= $total || $covered === 0) {
+            return $metrics;
+        }
+
+        return array_map(fn ($value) => $value * $total / $covered, $metrics);
+    }
+
+    /**
+     * Fila de pre-nómina de quien no tiene ningún día con datos en el periodo
+     * (nunca ha checado o empezó después): todo en cero, RH la revisa antes de pagar.
+     *
+     * @param  array<string, int>  $metrics
+     * @return array<string, mixed>
+     */
+    private function payrollEmptyRow(Employee $employee, array $metrics, bool $includeSalary): array{
+        return [
+            'employee' => [
+                'id' => $employee->id,
+                'employee_code' => $employee->employee_code,
+                'name' => $employee->fullName(),
+                'area' => $employee->area?->name,
+                'salary' => $includeSalary ? (float) $employee->salary : null,
+                'salary_period' => $employee->salary_period,
+                'hired_on' => $employee->hired_on?->toDateString(),
+                'terminated_on' => $employee->terminated_on?->toDateString(),
+                'employed_days' => 0,
+                'tracked_since' => $employee->trackedSince()?->toDateString(),
+                'unverified_days' => 0,
+            ],
+            'status' => 'no_data',
+            'metrics' => $metrics,
+            'base' => 0.0,
+            'deductions' => 0.0,
+            'seventh_day' => 0.0,
+            'overtime' => ['double_hours' => 0, 'triple_hours' => 0, 'amount' => 0.0],
+            'holiday_pay' => 0.0,
+            'bonuses' => [],
+            'bonus_total' => 0.0,
+            'benefits' => [],
+            'benefit_total' => 0.0,
+            'total' => 0.0,
+        ];
+    }
+
     public function payrollRuleAmount(BonusRule $rule, Collection $allRules, array $metrics, float $base, int $employeeId, int $depth = 0): float{
         if (! $rule->appliesTo($employeeId) || ! $this->payrollMeetsConditions($rule, $metrics)) {
             return 0.0;

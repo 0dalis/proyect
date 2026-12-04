@@ -2,6 +2,7 @@ import { NgFor, NgIf, NgSwitch, NgSwitchCase, NgSwitchDefault } from '@angular/c
 import { Component, ElementRef, Input, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
+import { HelpTipComponent } from '../help-tip/help-tip.component';
 
 export interface InlineOption {
   value: string | number;
@@ -21,14 +22,15 @@ export type InlineFieldType = 'text' | 'email' | 'tel' | 'date' | 'number' | 'se
  *
  * Inputs: label (obligatorio), value, type: 'text' | 'email' | 'tel' | 'date' | 'number' | 'select' | 'pin' ('text'),
  *         options: InlineOption[] (para select), display (texto a mostrar si difiere del valor),
- *         placeholder, editable (true), save: (value: string) => Observable<unknown>.
+ *         placeholder, editable (true), help (texto del "?" junto a la etiqueta),
+ *         save: (value: string) => Observable<unknown>.
  * Un lápiz junto a la etiqueta abre el campo; Enter guarda y Escape cancela.
  * Quien lo usa muestra el error (toast) dentro de su Observable.
  */
 @Component({
   selector: 'app-inline-field',
   standalone: true,
-  imports: [NgIf, NgFor, NgSwitch, NgSwitchCase, NgSwitchDefault, FormsModule],
+  imports: [NgIf, NgFor, NgSwitch, NgSwitchCase, NgSwitchDefault, FormsModule, HelpTipComponent],
   templateUrl: './inline-field.component.html',
   styleUrl: './inline-field.component.css',
 })
@@ -40,6 +42,7 @@ export class InlineFieldComponent {
   @Input() display?: string | null;
   @Input() placeholder = '';
   @Input() editable = true;
+  @Input() help?: string;
   @Input() save?: (value: string) => Observable<unknown>;
 
   @ViewChild('field') field?: ElementRef<HTMLInputElement | HTMLSelectElement>;

@@ -42,6 +42,7 @@ class Employee extends Model{
         'work_mode',
         'home_office_days_per_month',
         'hired_on',
+        'tracking_starts_on',
         'contract_ends_on',
         'terminated_on',
         'badge_expires_on',
@@ -60,6 +61,7 @@ class Employee extends Model{
         'employment_type' => EmploymentType::class,
         'work_mode' => WorkMode::class,
         'hired_on' => 'date:Y-m-d',
+        'tracking_starts_on' => 'date:Y-m-d',
         'contract_ends_on' => 'date:Y-m-d',
         'terminated_on' => 'date:Y-m-d',
         'badge_issued_at' => 'datetime',
@@ -102,6 +104,43 @@ class Employee extends Model{
 
     public function announcements(): BelongsToMany{
         return $this->belongsToMany(Announcement::class, 'announcement_employee', 'employee_id', 'announcement_id')->withPivot('read_at');
+    }
+
+    /**
+     * Primer día en que el sistema cuenta su asistencia: el inicio de registro, o el
+     * ingreso si es posterior. null = aún no empieza (nunca ha checado y RH no lo capturó).
+     * hired_on solo es la antigüedad: puede ser de años antes de usar el sistema.
+     */
+    public function trackedSince(): ?Carbon{
+        if ($this->tracking_starts_on === null) {
+            return null;
+        }
+
+        return $this->hired_on?->gt($this->tracking_starts_on) ? $this->hired_on : $this->tracking_starts_on;
+    }
+
+    /**
+     * Lo primero que pase (checada o justificación de RH) fija el inicio de registro, o lo adelanta.
+     * Si es su primer día en el sistema y RH no capturó su ingreso, es nuevo: su antigüedad empieza ahí.
+     * Se guarda con save() para que quede en la bitácora.
+     */
+    public function startTrackingOn(string $date): void{
+        $changes = [];
+        if ($this->tracking_starts_on === null || $date < $this->tracking_starts_on->toDateString()) {
+            $changes['tracking_starts_on'] = $date;
+            if ($this->tracking_starts_on === null && $this->hired_on === null) {
+                $changes['hired_on'] = $date;
+            }
+        }
+
+        if ($changes !== []) {
+            $this->forceFill($changes)->save();
+        }
+    }
+
+    /** Desde cuándo trabaja aquí, para sueldo y vacaciones: su ingreso, o si no lo tiene, su inicio de registro. */
+    public function employedSince(): ?Carbon{
+        return $this->hired_on ?? $this->tracking_starts_on;
     }
 
     /** Lo que debe tener para poder checar. */

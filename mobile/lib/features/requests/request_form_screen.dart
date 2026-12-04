@@ -42,6 +42,28 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   PlatformFile? _file;
   bool _sending = false;
 
+  /// Inicio de registro: antes no hay días que pedir ni justificar.
+  /// null = aún no checa (solo de hoy en adelante). El backend también lo valida.
+  DateTime? _trackedSince;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.api
+        .get('me')
+        .then((response) {
+          final employee = (response.data as Map)['employee'] as Map?;
+          if (mounted) {
+            setState(
+              () => _trackedSince = DateTime.tryParse(
+                employee?['tracked_since'] as String? ?? '',
+              ),
+            );
+          }
+        })
+        .catchError((_) {});
+  }
+
   bool get _usesRange => const {
     'vacation',
     'leave',
@@ -66,13 +88,22 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
 
   Future<void> _pickDate({required bool start}) async {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    var firstDate = _type == 'justification'
+        ? today.subtract(const Duration(days: 60))
+        : today.subtract(const Duration(days: 7));
+    final since = _trackedSince ?? today;
+    if (since.isAfter(firstDate)) firstDate = since.isAfter(today) ? today : since;
+    final lastDate = today.add(const Duration(days: 365));
+    var initial = (start ? _from : _to) ?? _from ?? today;
+    // El selector truena si la fecha inicial queda fuera del rango
+    if (initial.isBefore(firstDate)) initial = firstDate;
+    if (initial.isAfter(lastDate)) initial = lastDate;
     final picked = await showDatePicker(
       context: context,
-      initialDate: (start ? _from : _to) ?? _from ?? now,
-      firstDate: _type == 'justification'
-          ? now.subtract(const Duration(days: 60))
-          : now.subtract(const Duration(days: 7)),
-      lastDate: now.add(const Duration(days: 365)),
+      initialDate: initial,
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
     if (picked == null) return;
     setState(() {

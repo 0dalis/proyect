@@ -64,7 +64,8 @@ export type TeamState =
   | 'upcoming'
   | 'rest'
   | 'holiday'
-  | 'no_shift';
+  | 'no_shift'
+  | 'not_started';
 
 export interface TeamPerson {
   id: number;

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -83,19 +81,18 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   int _unread = 0;
   final _opened = {0};
-  Timer? _poll;
 
   @override
   void initState() {
     super.initState();
     _refreshUnread();
     if (widget.session.user?.showAds ?? false) AdsService.instance.prepare();
-    // La campana se actualiza sola mientras la app está abierta
-    _poll = Timer.periodic(const Duration(minutes: 1), (_) => _refreshUnread());
+    // Sin polling: la campana se actualiza al abrir, al volver a primer plano y al salir de notificaciones
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final notice = widget.session.consumeNotice();
       if (notice != null && mounted) showMessage(context, notice);
@@ -104,8 +101,13 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   void dispose() {
-    _poll?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshUnread();
   }
 
   Future<void> _refreshUnread() async {

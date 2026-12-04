@@ -9,6 +9,8 @@ const STATUS: Record<BonusProgress['status'], { label: string; icon: string; ton
   on_track: { label: 'Vas ganándolo', icon: 'check-circle-fill', tone: 'text-green-700 dark:text-green-400' },
   pending: { label: 'Aún puedes ganarlo', icon: 'hourglass-split', tone: 'text-neutral-500' },
   lost: { label: 'Ya no se gana este periodo', icon: 'x-circle-fill', tone: 'text-red-600 dark:text-red-400' },
+  no_data: { label: 'Empieza a contar con tu primera checada', icon: 'hourglass', tone: 'text-neutral-500' },
+  not_eligible: { label: 'Solo se gana trabajando el periodo completo', icon: 'dash-circle', tone: 'text-neutral-500' },
 };
 
 /**

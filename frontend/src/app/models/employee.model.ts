@@ -17,6 +17,10 @@ export interface Employee {
   /** Días de home office que puede pedir al mes desde la app (0 = ninguno). */
   home_office_days_per_month?: number;
   hired_on: string | null;
+  /** Desde cuándo se cuentan asistencias y faltas; null = se llena con su primera checada. */
+  tracking_starts_on: string | null;
+  /** Último día que trabajó (baja); hasta ahí se paga y se cuentan asistencias. */
+  terminated_on?: string | null;
   contract_ends_on: string | null;
   /** Alta en el sistema; el calendario de asistencia arranca en este mes. */
   created_at?: string | null;

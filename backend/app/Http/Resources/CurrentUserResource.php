@@ -47,6 +47,8 @@ class CurrentUserResource extends JsonResource
                 'id' => $employee->id,
                 'name' => $employee->fullName(),
                 'employee_code' => $employee->employee_code,
+                // Desde cuándo hay datos suyos: la app no deja pedir ni ver días anteriores (null = aún no checa)
+                'tracked_since' => $employee->trackedSince()?->toDateString(),
                 'area_id' => $employee->area_id,
                 'office_id' => $employee->office_id,
                 // La app muestra la oficina asignada en la pantalla de checada

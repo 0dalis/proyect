@@ -87,7 +87,34 @@
     <app-inline-field class="col-span-2" label="Puesto" [value]="employee.position" [editable]="canEdit" [save]="saveField('position', 'Puesto')"></app-inline-field>
     <app-inline-field class="col-span-2" label="Correo" type="email" [value]="employee.email" [editable]="canEdit" [save]="saveField('email', 'Correo')"></app-inline-field>
     <app-inline-field label="Teléfono" type="tel" [value]="employee.phone" [editable]="canEdit" [save]="saveField('phone', 'Teléfono')"></app-inline-field>
-    <app-inline-field label="Ingreso" type="date" [value]="employee.hired_on" [editable]="canEdit" [save]="saveField('hired_on', 'Fecha de ingreso')"></app-inline-field>
+    <app-inline-field
+      label="Ingreso"
+      type="date"
+      help="Fecha en que entró a la empresa: define su antigüedad, vacaciones y desde cuándo se le paga sueldo. Si ya trabajaba antes de usar el sistema, pon su fecha real. Si se deja vacía, se llena sola con su primera checada (empleado nuevo). No afecta faltas ni justificaciones."
+      [value]="employee.hired_on"
+      [display]="employee.hired_on ? null : employee.tracking_starts_on ? 'Sin capturar · se usa su inicio de registro' : 'Con su primera checada'"
+      [editable]="canEdit"
+      [save]="saveField('hired_on', 'Fecha de ingreso')"
+    ></app-inline-field>
+    <app-inline-field
+      label="Inicio de registro"
+      type="date"
+      help="Desde este día se cuentan sus asistencias y faltas, y solo puede pedir o justificar días a partir de aquí. Si lo dejas vacío se llena solo con su primera checada (kiosko, app o registro manual) o con la primera justificación de RH."
+      placeholder="Con su primera checada"
+      [value]="employee.tracking_starts_on"
+      [display]="employee.tracking_starts_on ? null : 'Con su primera checada'"
+      [editable]="canEdit"
+      [save]="saveField('tracking_starts_on', 'Inicio de registro')"
+    ></app-inline-field>
+    <app-inline-field
+      *ngIf="employee.status === 'terminated'"
+      label="Baja"
+      type="date"
+      help="Último día que trabajó. Hasta este día se paga sueldo y se cuentan asistencias; después, nada. No puede ser antes de su última checada ni una fecha futura."
+      [value]="employee.terminated_on"
+      [editable]="canEdit"
+      [save]="saveField('terminated_on', 'Fecha de baja')"
+    ></app-inline-field>
 
     <h4 class="col-span-2 mt-2 border-b border-neutral-100 pb-1.5 text-xs font-semibold tracking-wide text-neutral-400 uppercase dark:border-neutral-800">Trabajo</h4>
     <app-inline-field

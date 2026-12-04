@@ -46,6 +46,7 @@ export const FIELD_LABELS: Record<string, string> = {
   employment_type: 'Tipo de contrato',
   work_mode: 'Modalidad',
   hired_on: 'Fecha de ingreso',
+  tracking_starts_on: 'Inicio de registro',
   contract_ends_on: 'Fin de contrato',
   terminated_on: 'Fecha de baja',
   pin_hash: 'PIN',

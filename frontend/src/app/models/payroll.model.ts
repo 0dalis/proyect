@@ -12,7 +12,13 @@ export interface PayrollRow {
     hired_on?: string | null;
     terminated_on?: string | null;
     employed_days?: number;
+    /** Inicio de registro: desde cuándo hay datos de asistencia. */
+    tracked_since?: string | null;
+    /** Días pagados de antes de su inicio de registro (sin datos que verificar). */
+    unverified_days?: number;
   };
+  /** no_data: ningún día con datos en el periodo; todo en cero hasta que RH lo revise. */
+  status?: 'ok' | 'no_data';
   metrics: Metrics;
   base: number;
   /** Incluye el séptimo día proporcional si la empresa lo activó. */
@@ -39,6 +45,8 @@ export interface PayrollConcept {
   /** Ventanas (semanas, quincenas, meses) ganadas dentro del rango. */
   windows?: number;
   benefit_type?: BenefitType | null;
+  /** Ventana parcial (entró o se dio de baja a media ventana): días laborables cubiertos de los totales. */
+  partial?: { covered: number; total: number } | null;
 }
 
 export interface BonusCondition {
@@ -73,6 +81,8 @@ export interface BonusRule {
   requires_rule_ids: number[] | null;
   visible_to_employees: boolean;
   is_active: boolean;
+  /** Si trabajó solo parte de la ventana: proporcional o no se paga. */
+  partial_period?: 'prorate' | 'none';
 }
 
 /** Avance del empleado en un bono (Mi mes). */
@@ -90,8 +100,13 @@ export interface BonusProgress {
   amount_now: number;
   amount_next: number | null;
   requires: string[];
-  /** on_track: hoy lo gana · lost: ya no se puede · pending: aún no, pero puede. */
-  status: 'on_track' | 'lost' | 'pending';
+  /**
+   * on_track: hoy lo gana · lost: ya no se puede · pending: aún no, pero puede ·
+   * no_data: aún no checa · not_eligible: entró a media ventana y la regla no paga parciales.
+   */
+  status: 'on_track' | 'lost' | 'pending' | 'no_data' | 'not_eligible';
+  /** Ventana parcial: días laborables que cubre de los totales (se exige y paga en proporción). */
+  coverage?: { covered: number; total: number } | null;
 }
 
 export interface PayrollTotals {

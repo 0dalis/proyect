@@ -58,6 +58,16 @@ class employeeRequestController extends Controller{
 
         PayrollPeriod::ensureOpen($data['starts_on'], $data['ends_on'] ?? null, 'starts_on');
 
+        // Días pasados solo desde su inicio de registro: antes no hay datos ni nada que justificar.
+        // A futuro (vacaciones, home office...) sí puede pedir aunque aún no haya checado.
+        $since = $employee->trackedSince();
+        $today = now($employee->office?->timezone ?? config('app.timezone'))->toDateString();
+        if ($data['starts_on'] < $today && ($since === null || $data['starts_on'] < $since->toDateString())) {
+            throw ValidationException::withMessages(['starts_on' => $since
+                ? 'Solo puedes solicitar días desde tu inicio de registro ('.$since->format('d/m/Y').').'
+                : 'Aún no tienes días registrados: tu registro empieza con tu primera checada.']);
+        }
+
         // Vacaciones: los días laborables pedidos no pueden pasar de los disponibles
         // del año de servicio (los pendientes de aprobar ya están apartados)
         if ($data['type'] === RequestType::Vacation->value) {

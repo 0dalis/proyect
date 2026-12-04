@@ -18,6 +18,7 @@ class AttendanceDay {
     this.overtimeMinutes = 0,
     this.checkInId,
     this.holiday,
+    this.missingCheckOut = false,
   });
 
   final String date;
@@ -31,6 +32,9 @@ class AttendanceDay {
   final int overtimeMinutes;
   final int? checkInId;
   final String? holiday;
+
+  /// Entró, no checó salida y ya cerró la ventana para checarla (solo aviso).
+  final bool missingCheckOut;
 
   factory AttendanceDay.fromJson(Map<String, dynamic> json) {
     final records = (json['records'] as List? ?? const [])
@@ -47,15 +51,19 @@ class AttendanceDay {
       overtimeMinutes: json['overtime_minutes'] as int? ?? 0,
       checkInId: checkIn?['id'] as int?,
       holiday: json['holiday'] as String?,
+      missingCheckOut: json['missing_check_out'] as bool? ?? false,
     );
   }
 }
 
 class AttendanceStats {
-  AttendanceStats(this.metrics, this.days);
+  AttendanceStats(this.metrics, this.days, this.trackedSince);
 
   final Map<String, dynamic> metrics;
   final List<AttendanceDay> days;
+
+  /// Inicio de registro: no hay datos antes. null = aún no checa.
+  final DateTime? trackedSince;
 
   int metric(String key) => (metrics[key] as num?)?.toInt() ?? 0;
 
@@ -73,6 +81,9 @@ class AttendanceStats {
     final value = attendance;
     final absences = metric('unjustified_absences');
     final lates = metric('lates');
+    if (trackedSince == null) {
+      return 'Tu registro empieza con tu primera checada.';
+    }
     if (value == null) return 'Aún no hay registros este mes.';
     if (absences > 0) {
       return 'Tienes ${value.round()}% de asistencia este mes. '
@@ -102,6 +113,7 @@ class HistoryApi {
       (data['days'] as List? ?? const [])
           .map((d) => AttendanceDay.fromJson(d as Map<String, dynamic>))
           .toList(),
+      DateTime.tryParse(data['tracked_since'] as String? ?? ''),
     );
   }
 

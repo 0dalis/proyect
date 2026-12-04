@@ -114,9 +114,49 @@ export class DetalleDatosComponent implements OnChanges {
     return [{ value: 'active', label: 'Reactivar (activo)' }];
   }
 
-  changeStatus(select: HTMLSelectElement): void {
+  async changeStatus(select: HTMLSelectElement): Promise<void> {
     const value = select.value;
-    this.saveField('status', 'Estatus')(value).subscribe({
+    const e = this.employee;
+    const today = new Date().toLocaleDateString('en-CA');
+    const extra: Record<string, string> = {};
+
+    // Baja y reingreso piden su fecha: definen hasta / desde cuándo se paga y se cuentan asistencias
+    if (value === 'terminated' && e.status !== 'terminated') {
+      const date = await this.dialog.prompt({
+        title: `¿Dar de baja a ${e.first_name} ${e.last_name}?`,
+        text: 'Se bloqueará su acceso a la app y al panel. Su historial se conserva. Hasta la fecha de baja se paga sueldo y se cuentan asistencias; después, nada.',
+        inputType: 'date',
+        inputLabel: 'Fecha de baja (último día que trabajó)',
+        value: today,
+        max: today,
+        required: true,
+        confirmText: 'Dar de baja',
+        variant: 'danger',
+      });
+      if (!date) {
+        select.value = '';
+        return;
+      }
+      extra['terminated_on'] = date;
+    } else if (value === 'active' && e.status === 'terminated') {
+      const date = await this.dialog.prompt({
+        title: `¿Reactivar a ${e.first_name} ${e.last_name}?`,
+        text: 'Sus asistencias y faltas vuelven a contar desde la fecha de reingreso; el tiempo que estuvo fuera no cuenta como faltas.',
+        inputType: 'date',
+        inputLabel: 'Fecha de reingreso',
+        value: today,
+        max: today,
+        required: true,
+        confirmText: 'Reactivar',
+      });
+      if (!date) {
+        select.value = '';
+        return;
+      }
+      extra['rehired_on'] = date;
+    }
+
+    this.saveValue('status', 'Estatus', value, extra).subscribe({
       next: () => (this.isStatusOpen = false),
       // Cancelado o rechazado (sin lugar en el plan, perfil incompleto): el select vuelve a "Cambiar a…"
       error: () => (select.value = ''),
@@ -132,9 +172,9 @@ export class DetalleDatosComponent implements OnChanges {
     return save;
   }
 
-  private saveValue(field: string, label: string, value: string): Observable<unknown> {
+  private saveValue(field: string, label: string, value: string, extra: Record<string, unknown> = {}): Observable<unknown> {
     const employee = this.employee;
-    const payload: Record<string, unknown> = { [field]: this.parse(field, value) };
+    const payload: Record<string, unknown> = { [field]: this.parse(field, value), ...extra };
 
     if (field === 'office_id') {
       // Al cambiar de oficina se asigna el primer turno de esa oficina
@@ -146,15 +186,8 @@ export class DetalleDatosComponent implements OnChanges {
       payload['shift_id'] = shift.id;
     }
 
-    const confirmed: Promise<boolean> =
-      field === 'status' && value === 'terminated' && employee.status !== 'terminated'
-        ? this.dialog.confirm({
-            title: `¿Dar de baja a ${employee.first_name} ${employee.last_name}?`,
-            text: 'Se bloqueará su acceso a la app y al panel. Su historial se conserva.',
-            confirmText: 'Dar de baja',
-            variant: 'danger',
-          })
-        : Promise.resolve(true);
+    // La baja ya se confirmó con su fecha en changeStatus
+    const confirmed: Promise<boolean> = Promise.resolve(true);
 
     return from(confirmed).pipe(
       switchMap((ok) => {

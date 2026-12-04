@@ -6,7 +6,7 @@ AttendanceStats _stats(int worked, int absences, {int lates = 0}) =>
       'worked_days': worked,
       'unjustified_absences': absences,
       'lates': lates,
-    }, const []);
+    }, const [], DateTime(2026, 1, 1));
 
 void main() {
   test('asistencia = días que vino / días laborables transcurridos', () {
@@ -27,5 +27,10 @@ void main() {
   test('sin días que contar no hay porcentaje', () {
     expect(_stats(0, 0).attendance, isNull);
     expect(_stats(0, 0).attendanceMessage, 'Aún no hay registros este mes.');
+  });
+
+  test('sin inicio de registro no se habla de faltas', () {
+    final s = AttendanceStats(const {}, const [], null);
+    expect(s.attendanceMessage, 'Tu registro empieza con tu primera checada.');
   });
 }

@@ -109,6 +109,7 @@ class EmployeeInfo {
     this.officeName,
     this.officeTimezone,
     this.hasPin = true,
+    this.trackedSince,
   });
 
   final int id;
@@ -120,6 +121,10 @@ class EmployeeInfo {
   final String? officeTimezone;
   final bool hasPin;
 
+  /// Desde cuándo hay datos suyos (inicio de registro); null = aún no checa.
+  /// No se puede pedir ni ver nada antes.
+  final DateTime? trackedSince;
+
   factory EmployeeInfo.fromJson(Map<String, dynamic> json) {
     final office = json['office'] as Map<String, dynamic>?;
 
@@ -130,6 +135,7 @@ class EmployeeInfo {
       officeName: office?['name'] as String?,
       officeTimezone: office?['timezone'] as String?,
       hasPin: json['has_pin'] as bool? ?? true,
+      trackedSince: DateTime.tryParse(json['tracked_since'] as String? ?? ''),
     );
   }
 }

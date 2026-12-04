@@ -281,6 +281,19 @@
       </ng-container>
     </div>
 
+    <div>
+      <label class="label flex items-center gap-1" for="rule-partial">
+        Si trabajó solo parte del periodo
+        <app-help-tip
+          text="Para quien entró o se dio de baja a mitad de la semana, quincena o mes. Proporcional: se le exigen las condiciones en proporción a los días laborables que cubrió (máximo 2 faltas en 21 días = 0 faltas en 7) y se le paga esa parte del monto. No se paga: solo gana quien cubrió el periodo completo."
+        ></app-help-tip>
+      </label>
+      <select id="rule-partial" class="field" formControlName="partial_period">
+        <option value="prorate">Proporcional a los días trabajados</option>
+        <option value="none">No se paga</option>
+      </select>
+    </div>
+
     <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
       <label class="flex items-center gap-2"><input type="checkbox" formControlName="is_active" /> Activa</label>
       <label *ngIf="ruleForm.value.kind === 'bonus'" class="flex items-center gap-2">

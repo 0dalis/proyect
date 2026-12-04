@@ -140,7 +140,12 @@
           <th class="text-right">Descuentos</th>
           <th class="text-right" title="9 h por semana al doble, el resto al triple">Tiempo extra</th>
           <th class="text-right" title="Día doble adicional">Festivos</th>
-          <th>Bonos</th>
+          <th>
+            Bonos
+            <app-help-tip
+              text="Si el empleado entró o se dio de baja a mitad del periodo del bono, se le exigen las condiciones en proporción a los días laborables que cubrió y se le paga esa parte (p. ej. 7 de 21 días). Cada bono puede configurarse para no pagarse en ese caso."
+            ></app-help-tip>
+          </th>
           <th>Prestaciones</th>
           <th class="pr-5 text-right">Total</th>
         </tr>
@@ -157,6 +162,12 @@
             <div class="font-semibold">{{ row.employee.name }}</div>
             <div class="text-xs text-neutral-500">{{ row.employee.area }}</div>
             <div *ngIf="employmentNote(row) as note" class="text-xs font-medium text-amber-700 dark:text-amber-400">{{ note }}</div>
+            <div *ngIf="row.status === 'no_data'" class="mt-0.5 flex items-center gap-1">
+              <span class="badge late">Sin datos – revisar</span>
+              <app-help-tip
+                text="No tiene ningún día con datos de asistencia en este periodo (aún no ha checado o empezó después). No se calcula ni suma al total. Si debía trabajar, captura su inicio de registro en su ficha o registra su asistencia."
+              ></app-help-tip>
+            </div>
           </td>
           <td class="text-right text-xs text-neutral-500 tabular-nums">
             <ng-container *ngIf="row.employee.salary; else sinSueldo">
@@ -197,6 +208,7 @@
                 {{ bonus.amount | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
                 <!-- Bono semanal que se ganó en varias semanas del rango -->
                 <ng-container *ngIf="(bonus.windows ?? 1) > 1"> ({{ bonus.windows }}×)</ng-container>
+                <ng-container *ngIf="bonus.partial"> · proporcional {{ bonus.partial.covered }}/{{ bonus.partial.total }}</ng-container>
               </span>
               <span *ngIf="!row.bonuses.length" class="text-xs text-neutral-400">—</span>
             </div>
@@ -206,6 +218,7 @@
               <span *ngFor="let benefit of row.benefits ?? []" class="badge">
                 <i class="bi bi-gift" aria-hidden="true"></i> {{ benefit.name }}
                 {{ benefit.amount | currency: 'MXN' : 'symbol-narrow' : '1.0-0' }}
+                <ng-container *ngIf="benefit.partial"> · proporcional {{ benefit.partial.covered }}/{{ benefit.partial.total }}</ng-container>
               </span>
               <span *ngIf="!row.benefits?.length" class="text-xs text-neutral-400">—</span>
             </div>

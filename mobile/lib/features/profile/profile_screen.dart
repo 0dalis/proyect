@@ -327,9 +327,13 @@ class _Section<T> extends StatefulWidget {
     required this.build,
     this.action,
     this.padding = const EdgeInsets.all(16),
+    this.skeletonHeight = 48,
   });
 
   final String title;
+
+  /// Alto aproximado del contenido, para que la tarjeta no salte al llegar los datos.
+  final double skeletonHeight;
   final EdgeInsets padding;
   final Future<T> Function() load;
   final Widget? Function(BuildContext context, T data) build;
@@ -343,7 +347,10 @@ class _Section<T> extends StatefulWidget {
 
 class _SectionState<T> extends State<_Section<T>>
     with AutomaticKeepAliveClientMixin {
-  late final Future<T> _future = widget.load();
+  // Tope propio: Dio puede tardar hasta 45 s en rendirse; al vencer la sección se oculta
+  late final Future<T> _future = widget.load().timeout(
+    const Duration(seconds: 12),
+  );
 
   // Sin esto el ListView la desecha al salir de pantalla y vuelve a pedirla al regresar
   @override
@@ -358,8 +365,12 @@ class _SectionState<T> extends State<_Section<T>>
   Widget _content(BuildContext context) => FutureBuilder<T>(
     future: _future,
     builder: (context, snapshot) {
-      if (!snapshot.hasData) return const SizedBox.shrink();
-      final body = widget.build(context, snapshot.data as T);
+      final loading = snapshot.connectionState != ConnectionState.done;
+      // Error o timeout: se oculta en vez de quedarse cargando
+      if (!loading && !snapshot.hasData) return const SizedBox.shrink();
+      final body = loading
+          ? _Skeleton(height: widget.skeletonHeight)
+          : widget.build(context, snapshot.data as T);
       if (body == null) return const SizedBox.shrink();
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -391,11 +402,51 @@ class _SectionState<T> extends State<_Section<T>>
           ),
           Card(
             clipBehavior: Clip.antiAlias,
-            child: Padding(padding: widget.padding, child: body),
+            child: Padding(
+              padding: loading ? const EdgeInsets.all(16) : widget.padding,
+              child: body,
+            ),
           ),
         ],
       );
     },
+  );
+}
+
+/// Bloque gris que pulsa mientras carga una sección.
+class _Skeleton extends StatefulWidget {
+  const _Skeleton({required this.height});
+
+  final double height;
+
+  @override
+  State<_Skeleton> createState() => _SkeletonState();
+}
+
+class _SkeletonState extends State<_Skeleton>
+    with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    lowerBound: 0.4,
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: _pulse,
+    child: Container(
+      height: widget.height,
+      decoration: BoxDecoration(
+        color: BrandColors.of(context).neutrals.line,
+        borderRadius: BorderRadius.circular(Radii.control),
+      ),
+    ),
   );
 }
 
@@ -409,6 +460,7 @@ class _MonthSection extends StatelessWidget {
     title: DateFormat('MMMM', 'es_MX').format(DateTime.now()),
     action: ('Ver historial', '/history'),
     padding: EdgeInsets.zero,
+    skeletonHeight: 140,
     load: () => HistoryApi(api).stats('month', DateTime.now()),
     build: (context, stats) {
       final scheme = Theme.of(context).colorScheme;
@@ -535,6 +587,7 @@ class _VacationSection extends StatelessWidget {
   Widget build(BuildContext context) => _Section<Map<String, dynamic>>(
     title: 'Vacaciones',
     action: ('Ver', '/vacations'),
+    skeletonHeight: 84,
     load: () => RequestsApi(api).summary(),
     build: (context, summary) {
       final vacation = summary['vacation'] as Map<String, dynamic>?;
@@ -659,6 +712,8 @@ class _BonusSection extends StatelessWidget {
       final (label, color) = switch (first['status']) {
         'on_track' => ('Vas en camino', StatusColors.onTime),
         'lost' => ('No otorgado este periodo', StatusColors.absent),
+        'no_data' => ('Sin datos aún', StatusColors.rest),
+        'not_eligible' => ('No aplica', StatusColors.rest),
         _ => ('En curso', StatusColors.pending),
       };
       return Row(
@@ -685,6 +740,7 @@ class _EventSection extends StatelessWidget {
   Widget build(BuildContext context) => _Section<List>(
     title: 'Próximo evento',
     action: ('Ver eventos', '/events'),
+    skeletonHeight: 52,
     load: () async =>
         ((await api.get('my-events')).data as Map)['data'] as List? ?? const [],
     build: (context, events) {

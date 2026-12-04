@@ -93,6 +93,8 @@ abstract class TestCase extends BaseTestCase
             'area_id' => Area::query()->value('id'),
             'employment_type' => 'permanent',
             'work_mode' => 'onsite',
+            // Las pruebas viajan a fechas pasadas después de crearlo: su registro ya corre desde antes
+            'tracking_starts_on' => $attributes['hired_on'] ?? '2024-01-01',
             ...$attributes,
         ]);
         $employee->employee_number = $attributes['employee_number'] ?? (string) fake()->unique()->numberBetween(10000, 99999);

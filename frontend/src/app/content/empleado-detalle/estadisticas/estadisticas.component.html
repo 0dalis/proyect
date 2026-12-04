@@ -126,7 +126,12 @@
             <tr *ngFor="let day of pagedDays" [class.opacity-50]="isQuiet(day) && !day.overdue">
               <td class="text-sm capitalize">{{ day.date | date: 'EEE d MMM' }}</td>
               <td class="tabular-nums">{{ day.check_in ?? '—' }}</td>
-              <td class="tabular-nums">{{ day.check_out ?? '—' }}</td>
+              <td class="tabular-nums">
+                <span *ngIf="day.missing_check_out; else checkOut" class="text-xs text-red-600" title="Ya cerró la ventana para checar la salida; RH puede registrarla manualmente"
+                  >Sin registro</span
+                >
+                <ng-template #checkOut>{{ day.check_out ?? '—' }}</ng-template>
+              </td>
               <td class="text-sm tabular-nums">
                 <span *ngIf="day.overtime_minutes" class="text-blue-600">+{{ hours(day.overtime_minutes) }}</span>
                 <ng-container *ngIf="!day.overtime_minutes">—</ng-container>

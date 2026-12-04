@@ -171,6 +171,8 @@ class attendanceController extends Controller{
         abort_unless($this->visibilityCanSeeEmployee($request->user(), $data['employee_id']), 404);
         PayrollPeriod::ensureOpen($data['date'], field: 'date');
         $employee = Employee::query()->findOrFail($data['employee_id']);
+        // RH justificando un día es lo primero que pasó: desde ahí se cuenta su registro
+        $employee->startTrackingOn($data['date']);
 
         $justification = new EmployeeRequest([
             'employee_id' => $employee->id,

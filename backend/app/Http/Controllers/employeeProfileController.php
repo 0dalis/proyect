@@ -73,6 +73,8 @@ class employeeProfileController extends Controller{
             'buckets' => $buckets,
             'metrics' => $this->summaryForEmployees(collect([$employee->loadMissing('shift')]), $from, $to)[$employee->id],
             'days' => $period === 'year' ? [] : $days,
+            // Antes no hay datos: la app no deja retroceder más allá (null = aún no checa)
+            'tracked_since' => $employee->trackedSince()?->toDateString(),
         ]);
     }
 

@@ -7,6 +7,7 @@ use App\Enums\EmploymentType;
 use App\Enums\Permission;
 use App\Enums\WorkMode;
 use App\Jobs\GenerateBadgeSheets;
+use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Models\RemoteWorkPeriod;
 use App\Models\User;
@@ -53,7 +54,11 @@ class employeeController extends Controller{
             ->setAttribute('locked_by_plan', in_array($employee->id, $locked, true))
             ->setAttribute('needs_setup', $employee->needsSetup()));
 
-        return response()->json($employees);
+        return response()->json([
+            ...$employees->toArray(),
+            // Activos sin fecha de ingreso: si ya trabajaban antes del sistema, RH debe capturarla (vacaciones)
+            'without_hired_on' => Employee::query()->where('status', EmployeeStatus::Active)->whereNull('hired_on')->count(),
+        ]);
     }
 
     public function show(Request $request, Employee $employee): JsonResponse{
@@ -150,11 +155,21 @@ class employeeController extends Controller{
     public function update(Request $request, Employee $employee): JsonResponse{
         $data = $this->validated($request, $employee);
 
+        $today = now($employee->office?->timezone ?? config('app.timezone'))->toDateString();
+
+        // Baja: RH elige el día (renunció el 15 y lo captura el 20); hasta ahí se paga y se cuenta
         if (($data['status'] ?? null) === EmployeeStatus::Terminated->value && $employee->terminated_on === null) {
-            $data['terminated_on'] = now()->toDateString();
+            $data['terminated_on'] ??= $today;
         }
 
         $wasActive = $employee->status === EmployeeStatus::Active;
+        $wasTerminated = $employee->status === EmployeeStatus::Terminated;
+        $rehiredOn = $data['rehired_on'] ?? $today;
+        unset($data['rehired_on']);
+        // La fecha de baja solo aplica a quien está (o queda) dado de baja
+        if (($data['status'] ?? $employee->status->value) !== EmployeeStatus::Terminated->value) {
+            unset($data['terminated_on']);
+        }
         $employee->fill($data);
 
         if ($employee->status === EmployeeStatus::Active && $employee->needsSetup()) {
@@ -168,7 +183,13 @@ class employeeController extends Controller{
             if (Employee::query()->where('status', EmployeeStatus::Active)->count() >= $company->employeeLimit()) {
                 throw ValidationException::withMessages(['status' => $company->limitReachedMessage('employees')]);
             }
-            // Si vuelve de una baja, sus días desde entonces cuentan otra vez
+            // Reingreso: sus datos cuentan desde ese día; el hueco desde la baja no son faltas
+            if ($wasTerminated) {
+                if ($employee->terminated_on && $rehiredOn <= $employee->terminated_on->toDateString()) {
+                    throw ValidationException::withMessages(['rehired_on' => 'El reingreso debe ser después de su baja ('.$employee->terminated_on->format('d/m/Y').').']);
+                }
+                $employee->tracking_starts_on = $rehiredOn;
+            }
             $employee->terminated_on = null;
         }
 
@@ -393,6 +414,17 @@ class employeeController extends Controller{
             $request->json()?->remove('salary_period');
         }
 
+        // Ingreso e inicio de registro no pueden quedar después de su primera checada (la ocultarían).
+        // Tras un reingreso solo cuentan las checadas desde su inicio de registro actual.
+        $records = $employee ? AttendanceRecord::query()->where('employee_id', $employee->id)
+            ->when($employee->tracking_starts_on, fn ($q) => $q->whereDate('work_date', '>=', $employee->tracking_starts_on)) : null;
+        $firstRecord = $records ? (clone $records)->min('work_date') : null;
+        $firstRecord = $firstRecord ? substr((string) $firstRecord, 0, 10) : null;
+        // La baja no puede ser antes de su última checada ni futura
+        $lastRecord = $records ? $records->max('work_date') : null;
+        $lastRecord = $lastRecord ? substr((string) $lastRecord, 0, 10) : null;
+        $today = now($employee?->office?->timezone ?? config('app.timezone'))->toDateString();
+
         return $request->validate([
             'first_name' => [$required, 'string', 'max:80'],
             'last_name' => [$required, 'string', 'max:80'],
@@ -406,7 +438,12 @@ class employeeController extends Controller{
             'work_mode' => [$required, Rule::enum(WorkMode::class)],
             // Días de home office que puede pedir al mes desde la app (0 = ninguno)
             'home_office_days_per_month' => ['sometimes', 'integer', 'min:0', 'max:31'],
-            'hired_on' => ['nullable', 'date'],
+            // Antigüedad (vacaciones, sueldo); vacío = se llena con su primera checada
+            'hired_on' => ['nullable', 'date', ...($firstRecord ? ["before_or_equal:{$firstRecord}"] : [])],
+            'terminated_on' => ['sometimes', 'nullable', 'date', "before_or_equal:{$today}", ...($lastRecord ? ["after_or_equal:{$lastRecord}"] : [])],
+            'rehired_on' => ['sometimes', 'date', "before_or_equal:{$today}"],
+            // Desde cuándo se cuentan asistencias y faltas; vacío = se llena con su primera checada
+            'tracking_starts_on' => ['sometimes', $firstRecord ? 'required' : 'nullable', 'date', ...($firstRecord ? ["before_or_equal:{$firstRecord}"] : [])],
             'contract_ends_on' => ['nullable', 'date', 'required_if:employment_type,temporary'],
             'badge_expires_on' => ['nullable', 'date'],
             'app_access' => ['sometimes', 'boolean'],
@@ -423,6 +460,12 @@ class employeeController extends Controller{
             'email.required' => 'Escribe el correo del empleado para darle acceso a la app.',
             'pin.required' => 'Asigna un PIN de 6 dígitos para que pueda checar en el kiosko.',
             'pin.digits' => 'El PIN debe tener 6 dígitos.',
+            'hired_on.before_or_equal' => 'Su primera checada es del '.($firstRecord ? date('d/m/Y', strtotime($firstRecord)) : '').': el ingreso no puede ser posterior.',
+            'terminated_on.before_or_equal' => 'La baja no puede ser una fecha futura.',
+            'terminated_on.after_or_equal' => 'Tiene checadas hasta el '.($lastRecord ? date('d/m/Y', strtotime($lastRecord)) : '').': la baja no puede ser antes.',
+            'rehired_on.before_or_equal' => 'El reingreso no puede ser una fecha futura.',
+            'tracking_starts_on.required' => 'Ya tiene checadas: el inicio de registro no puede quedar vacío.',
+            'tracking_starts_on.before_or_equal' => 'Su primera checada es del '.($firstRecord ? date('d/m/Y', strtotime($firstRecord)) : '').': el inicio de registro no puede ser posterior.',
         ]);
     }
 }

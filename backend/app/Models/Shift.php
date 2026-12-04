@@ -93,6 +93,26 @@ class Shift extends Model{
         return $schedule['ends_at'] <= $schedule['starts_at'];
     }
 
+    // Desde cuándo un día sin entrada ya es falta: lo mismo que punchMetrics marcaría al checar
+    public function absentAfter(string $date, string $timezone): Carbon{
+        $isoWeekday = Carbon::parse($date)->dayOfWeekIso;
+
+        return Carbon::parse("{$date} {$this->scheduleFor($isoWeekday)['starts_at']}", $timezone)
+            ->addMinutes($this->absence_after_minutes ?? 60);
+    }
+
+    // Hasta cuándo se puede checar la salida de la jornada de $date (nocturno: al día siguiente)
+    public function checkoutClosesAt(string $date, string $timezone): Carbon{
+        $isoWeekday = Carbon::parse($date)->dayOfWeekIso;
+        $end = Carbon::parse("{$date} {$this->scheduleFor($isoWeekday)['ends_at']}", $timezone);
+
+        if ($this->crossesMidnight($isoWeekday)) {
+            $end->addDay();
+        }
+
+        return $end->addMinutes($this->late_checkout_minutes ?? 240);
+    }
+
     // Minutos de una semana normal (para el valor de la hora)
     public function weeklyMinutes(): int{
         return array_sum(array_map(fn ($day) => $this->scheduledMinutes((int) $day), $this->weekdays));

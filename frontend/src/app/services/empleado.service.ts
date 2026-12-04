@@ -58,8 +58,9 @@ export class EmpleadoService {
     private organizacionService: OrganizacionService,
   ) {}
 
-  list(params: QueryParams = {}): Observable<Paginated<Employee>> {
-    return this.http.get<Paginated<Employee>>(`${this.api}/employees`, {
+  /** without_hired_on: activos sin fecha de ingreso (aviso para RH). */
+  list(params: QueryParams = {}): Observable<Paginated<Employee> & { without_hired_on?: number }> {
+    return this.http.get<Paginated<Employee> & { without_hired_on?: number }>(`${this.api}/employees`, {
       params: toParams({ per_page: 100, ...params }),
     });
   }

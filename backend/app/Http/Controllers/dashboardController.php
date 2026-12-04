@@ -40,6 +40,8 @@ class dashboardController extends Controller{
         'rest' => 'Descanso',
         'holiday' => 'Festivo',
         'no_shift' => 'Sin turno',
+        // Nunca ha checado y RH no capturó su inicio de registro: aún no se cuentan sus faltas
+        'not_started' => 'Sin iniciar registro',
     ];
 
     /**
@@ -97,7 +99,7 @@ class dashboardController extends Controller{
 
         // Cómo va el día de cada empleado activo, en la hora local de su oficina
         // No les tocaba trabajar hoy: no cuentan en "X de Y registraron asistencia"
-        $notScheduled = ['rest', 'holiday', 'no_shift'];
+        $notScheduled = ['rest', 'holiday', 'no_shift', 'not_started'];
         $count = function (Collection $rows): array {
             $counts = $rows->countBy('state');
 
@@ -148,6 +150,7 @@ class dashboardController extends Controller{
                         AttendanceStatus::Late => 'late',
                         default => 'missing',
                     },
+                    $employee->trackedSince() === null || $employee->trackedSince()->toDateString() > $date => 'not_started',
                     isset($holidays[$date]) => 'holiday',
                     $shift === null => 'no_shift',
                     ! $shift->isActiveOn($now->dayOfWeekIso) => 'rest',

@@ -22,6 +22,7 @@ import { PageHeaderComponent } from '../shippets/page-header/page-header.compone
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 import { ImportarModalComponent } from './importar-modal/importar-modal.component';
 import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
 
 /** El enlace a "Organizar empleados" aparece con más de este número de pendientes. */
 const ORGANIZE_THRESHOLD = 2;
@@ -45,6 +46,7 @@ const ORGANIZE_THRESHOLD = 2;
     ImportarModalComponent,
     CredentialViewerComponent,
     PaginatorComponent,
+    HelpTipComponent,
   ],
   templateUrl: './empleados.component.html',
   styleUrl: './empleados.component.css',
@@ -58,6 +60,8 @@ export class EmpleadosComponent implements OnInit {
 
   loading = true;
   employees: Employee[] = [];
+  /** Activos sin fecha de ingreso: si ya trabajaban antes del sistema, conviene capturarla. */
+  withoutHiredOn = 0;
   total = 0;
   /** Importados a los que falta oficina, turno, área o tipo. */
   pendingSetup = 0;
@@ -107,6 +111,7 @@ export class EmpleadosComponent implements OnInit {
       work_mode: ['onsite'],
       employment_type: ['permanent'],
       contract_ends_on: [''],
+      hired_on: [''],
       // Con app: se le crea usuario con este correo y él define su PIN al entrar
       app_access: [false],
       email: [''],
@@ -148,6 +153,7 @@ export class EmpleadosComponent implements OnInit {
       next: (result) => {
         this.employees = result.data;
         this.total = result.total;
+        this.withoutHiredOn = result.without_hired_on ?? 0;
         this.page = result.current_page;
         this.lastPage = result.last_page;
         this.loading = false;
@@ -184,6 +190,7 @@ export class EmpleadosComponent implements OnInit {
       work_mode: 'onsite',
       employment_type: 'permanent',
       contract_ends_on: '',
+      hired_on: '',
       app_access: false,
       email: '',
       pin: '',
@@ -249,6 +256,8 @@ export class EmpleadosComponent implements OnInit {
       email: email || null,
       pin: value.pin || null,
       contract_ends_on: value.employment_type === 'temporary' ? value.contract_ends_on || null : null,
+      // Vacío: es nuevo y su ingreso se toma de su primera checada
+      hired_on: value.hired_on || null,
     };
     if (!this.canManagePayroll) {
       delete payload['salary'];

@@ -17,6 +17,11 @@ export interface PromptOptions extends ConfirmOptions {
   placeholder?: string;
   /** Si es obligatorio escribir algo para confirmar. */
   required?: boolean;
+  /** 'date' pide una fecha (p. ej. la de baja); por defecto un texto largo. */
+  inputType?: 'textarea' | 'date';
+  /** Valor inicial y, para fechas, la máxima permitida (YYYY-MM-DD). */
+  value?: string;
+  max?: string;
 }
 
 /** Paleta de src/styles.css (paso 600, el de los botones). SweetAlert necesita el hex, no var(). */
@@ -101,14 +106,17 @@ export class DialogService {
       text: options.text,
       icon: options.icon,
       iconColor: ICON_COLORS[variant],
-      input: 'textarea',
+      input: options.inputType ?? 'textarea',
       inputLabel: options.inputLabel,
       inputPlaceholder: options.placeholder,
+      inputValue: options.value ?? '',
+      inputAttributes: options.max ? { max: options.max } : undefined,
       showCancelButton: true,
       confirmButtonText: options.confirmText ?? 'Confirmar',
       cancelButtonText: options.cancelText ?? 'Cancelar',
       customClass: { ...BASE_CLASSES, confirmButton: CONFIRM_CLASSES[variant] },
-      inputValidator: (value) => (options.required && !value?.trim() ? 'Escribe un motivo.' : null),
+      inputValidator: (value: string) =>
+        options.required && !value?.trim() ? (options.inputType === 'date' ? 'Elige una fecha.' : 'Escribe un motivo.') : null,
     });
     return result.isConfirmed ? String(result.value ?? '').trim() : null;
   }

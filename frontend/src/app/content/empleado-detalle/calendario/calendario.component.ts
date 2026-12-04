@@ -65,9 +65,9 @@ export class DetalleCalendarioComponent implements OnInit {
     private toast: ToastService,
   ) {}
 
-  /** Mes de alta del empleado: el calendario no retrocede más allá. */
+  /** Mes de su inicio de registro: antes no hay datos, el calendario no retrocede más allá. */
   get minMonth(): Date {
-    const raw = this.employee?.created_at ?? this.employee?.hired_on ?? null;
+    const raw = this.employee?.tracking_starts_on ?? this.employee?.created_at ?? null;
     return startOfMonth(raw ? new Date(raw) : new Date());
   }
 
@@ -209,6 +209,7 @@ export class DetalleCalendarioComponent implements OnInit {
     }
     if (day.check_in) parts.push(`Entrada ${day.check_in}`);
     if (day.check_out) parts.push(`Salida ${day.check_out}`);
+    if (day.missing_check_out) parts.push('Sin salida registrada');
     if (day.minutes_late) parts.push(`${day.minutes_late} min tarde`);
     if (this.isManual(day)) parts.push('Registro manual de RH');
     return parts.join(' · ');
