@@ -39,6 +39,7 @@ class SuperadminPanelProvider extends PanelProvider
                 [AppAuthentication::make()->recoverable()->brandName('AsistControl Super Admin')],
             )
             ->brandName('AsistControl')
+            ->favicon(asset('favicon.svg'))
             // Paleta corporativa: Azul Pizarra, Gris Hielo y estados semánticos
             ->colors([
                 'primary' => Color::hex('#3b82f6'),

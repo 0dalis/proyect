@@ -15,4 +15,9 @@ export const environment = {
     /** Aviso antes de cerrar la sesión. */
     warnMinutes: 5,
   },
+  /** Marca del proveedor (menú, landing y documentos legales). Igual que PROVIDER_NAME/PROVIDER_URL de backend/.env */
+  provider: {
+    name: 'JALY SYSTEM',
+    url: 'https://jaly-system.com',
+  },
 };

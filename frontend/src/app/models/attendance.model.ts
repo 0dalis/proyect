@@ -15,6 +15,8 @@ export interface AttendanceRecord {
   distance_meters: number | null;
   geofence_skipped: boolean;
   is_justified: boolean;
+  /** Foto del lugar de trabajo que tomó en la app (null = sin foto o ya se borró por su plan). */
+  photo_url?: string | null;
   employee?: { id: number; first_name: string; last_name: string; employee_code: string };
   office?: Pick<Office, 'id' | 'name' | 'latitude' | 'longitude' | 'geofence_radius' | 'timezone'>;
 }

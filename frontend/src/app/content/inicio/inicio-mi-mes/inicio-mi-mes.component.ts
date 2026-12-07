@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, NgClass, NgFor, NgIf } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
 import { BonusProgress, MySummary } from '../../../models';
 import { AuthService } from '../../../services/auth.service';
@@ -23,7 +23,7 @@ const STATUS: Record<BonusProgress['status'], { label: string; icon: string; ton
 @Component({
   selector: 'app-inicio-mi-mes',
   standalone: true,
-  imports: [NgIf, NgFor, NgClass, CurrencyPipe, DatePipe],
+  imports: [NgIf, NgFor, NgClass, CurrencyPipe, DatePipe, DecimalPipe],
   templateUrl: './inicio-mi-mes.component.html',
   styleUrl: '../inicio-bloque.css',
 })

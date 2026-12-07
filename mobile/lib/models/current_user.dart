@@ -15,6 +15,8 @@ class CurrentUser {
     this.avatarUrl,
     this.brandColor,
     this.bonusesEnabled = false,
+    this.modules = const [],
+    this.punchPhotoDays = 0,
     this.showAds = false,
     this.adFreeUntil,
   });
@@ -43,8 +45,8 @@ class CurrentUser {
   /// Equipo de hoy: quien ve a otros empleados (dueño, admin, gerente).
   bool get canSeeTeam => role != 'employee' && can('employees.view');
 
-  /// Gráficas de oficinas: solo dueño y RH (admin con reportes), no gerentes.
-  bool get canSeeCharts => isOwner || (role == 'admin' && can('reports.view'));
+  /// Gráficas: dueño y RH de toda la empresa; el gerente, de sus áreas (lo filtra el servidor).
+  bool get canSeeCharts => isOwner || can('reports.view');
 
   /// Contraseña temporal: debe cambiarla y crear su PIN antes de seguir.
   final bool mustChangePassword;
@@ -58,6 +60,13 @@ class CurrentUser {
   /// Color de la app que eligió la empresa (#RRGGBB); null = índigo de AsistControl.
   final String? brandColor;
   final bool bonusesEnabled;
+
+  /// Módulos del plan de la empresa (announcements, events…): qué secciones ve.
+  final List<String> modules;
+
+  /// Días que el plan guarda la foto del lugar de trabajo; 0 = su plan no la incluye (Free).
+  final int punchPhotoDays;
+  bool get canAddPunchPhoto => punchPhotoDays > 0;
 
   /// Plan Free: ve publicidad (lo decide el backend). Dueño y RH nunca.
   final bool showAds;
@@ -87,6 +96,8 @@ class CurrentUser {
       bonusesEnabled:
           (company['bonuses_enabled'] as bool? ?? false) &&
           (employee?['has_visible_bonuses'] as bool? ?? true),
+      modules: (company['modules'] as List? ?? const []).cast<String>(),
+      punchPhotoDays: company['punch_photo_days'] as int? ?? 0,
       avatarUrl: json['avatar_url'] as String?,
       showAds: json['show_ads'] as bool? ?? false,
       adFreeUntil: DateTime.tryParse('${json['ad_free_until'] ?? ''}')

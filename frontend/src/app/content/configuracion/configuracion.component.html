@@ -60,7 +60,7 @@
           <button
             type="button"
             class="btn px-2.5 py-1 text-xs"
-            (click)="settingsForm.patchValue({ brand_color: '#4F46E5' }); settingsForm.markAsDirty()"
+            (click)="settingsForm.patchValue({ brand_color: '#1E6EF4' }); settingsForm.markAsDirty()"
           >
             Usar el de AsistControl
           </button>
@@ -80,6 +80,29 @@
         <p class="mt-1 text-sm text-neutral-500">
           Si lo desactivas, los empleados solo usan la app móvil. Gerentes y administradores siempre pueden entrar.
         </p>
+      </div>
+
+      <div>
+        <h3 class="mb-2 flex items-center gap-1 text-base font-semibold">
+          Meta de asistencia
+          <app-help-tip text="En el inicio, la gráfica de los últimos 14 días marca en ámbar los días en que la asistencia quedó debajo de esta meta. La ven tú, los administradores y los gerentes (de sus áreas)."></app-help-tip>
+        </h3>
+        <div class="flex items-center gap-2">
+          <input
+            id="attendance-goal"
+            type="number"
+            min="50"
+            max="100"
+            class="field w-24"
+            formControlName="attendance_goal"
+            aria-label="Meta de asistencia en porcentaje"
+            aria-describedby="attendance-goal-hint"
+            [class.invalid]="isFieldInvalid('attendance_goal')"
+          />
+          <span class="text-sm text-neutral-500">% de quienes debían trabajar ese día</span>
+        </div>
+        <p *ngIf="isFieldInvalid('attendance_goal')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('attendance_goal') }}</p>
+        <p id="attendance-goal-hint" class="mt-1 text-sm text-neutral-500">Vacaciones y permisos no cuentan en contra.</p>
       </div>
 
       <!-- Reglas de la empresa para bonos y pre-nómina -->

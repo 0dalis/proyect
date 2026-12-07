@@ -1,3 +1,4 @@
+<div class="print:hidden">
 <app-page-header
   heading="Asistencia"
   description="Checadas de app, kiosko y registros manuales. Toca una fila para ver la oficina y la validación de zona."
@@ -25,6 +26,13 @@
   <label *ngIf="myEmployeeId && auth.user?.role !== 'employee'" class="flex items-center gap-2 text-sm">
     <input type="checkbox" [(ngModel)]="onlyMine" (change)="loadRecords()" /> Solo mis checadas
   </label>
+  <span class="ml-auto flex items-center gap-1">
+    <button type="button" class="btn btn-ghost px-2.5 py-1 text-xs" [disabled]="loading || printing || !records.length" (click)="downloadPdf()">
+      <i class="bi" [class.bi-file-earmark-pdf]="!printing" [class.bi-hourglass-split]="printing" aria-hidden="true"></i>
+      {{ printing ? "Preparando…" : "Descargar PDF" }}
+    </button>
+    <app-help-tip text="Abre la ventana de imprimir: elige &quot;Guardar como PDF&quot;. Incluye todos los resultados de estos filtros (no solo esta página), hasta 3,000."></app-help-tip>
+  </span>
 </div>
 
 <app-skeleton *ngIf="loading" type="table" [rows]="8" [columns]="6"></app-skeleton>
@@ -63,7 +71,10 @@
           <span *ngIf="record.minutes_late" class="text-xs text-neutral-500"> {{ record.minutes_late }} min</span>
           <span *ngIf="record.is_justified" class="badge ml-1">Justificado</span>
         </td>
-        <td class="text-sm text-neutral-600 dark:text-neutral-400">{{ channels[record.channel] }}</td>
+        <td class="text-sm text-neutral-600 dark:text-neutral-400">
+          {{ channels[record.channel] }}
+          <i *ngIf="record.photo_url" class="bi bi-camera ml-1 text-blue-600" title="Con foto del lugar de trabajo" aria-label="Con foto"></i>
+        </td>
         <td class="text-sm">
           <div class="truncate">{{ record.office?.name ?? '—' }}</div>
           <div class="text-xs" [ngClass]="zone(record).css">{{ zone(record).label }}</div>
@@ -95,8 +106,39 @@
   ></app-paginator>
 </div>
 
+</div>
+
+<!-- Lo que se imprime / guarda como PDF -->
+<section class="print-sheet hidden print:block">
+  <h1 class="text-xl font-semibold">Asistencia · {{ auth.user?.company?.name }}</h1>
+  <p class="mb-4 text-sm text-neutral-600">
+    {{ periodText }}<ng-container *ngIf="status"> · {{ labels[status] }}</ng-container><ng-container *ngIf="onlyMine"> · Solo mis checadas</ng-container> ·
+    {{ printRows.length }} checada(s) · Generado el {{ printedAt | date: 'd MMM y, HH:mm' }}
+  </p>
+  <table>
+    <thead>
+      <tr><th>Empleado</th><th>Jornada</th><th>Movimiento</th><th>Hora</th><th>Estado</th><th>Canal</th><th>Oficina · zona</th></tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let record of printRows">
+        <td><strong>{{ record.employee?.first_name }} {{ record.employee?.last_name }}</strong><br />{{ record.employee?.employee_code }}</td>
+        <td class="whitespace-nowrap">{{ record.work_date | date: 'EEE d MMM y' }}</td>
+        <td>{{ record.type === 'check_in' ? 'Entrada' : 'Salida' }}</td>
+        <td class="whitespace-nowrap">
+          {{ record.recorded_at | tzDate: 'time' : record.office?.timezone }}<ng-container *ngIf="record.overtime_minutes"><br />+{{ hours(record.overtime_minutes) }} extra</ng-container>
+        </td>
+        <td>
+          {{ labels[record.status] }}<ng-container *ngIf="record.minutes_late"> · {{ record.minutes_late }} min</ng-container><ng-container *ngIf="record.is_justified"><br />Justificado</ng-container>
+        </td>
+        <td>{{ channels[record.channel] }}</td>
+        <td>{{ record.office?.name ?? '—' }}<br />{{ zone(record).label }}</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
 <!-- Dónde se registró -->
-<app-modal
+<app-modal icon="clock-history" subtitle="Detalle de la checada"
   *ngIf="selected as record"
   heading="{{ record.employee?.first_name }} {{ record.employee?.last_name }}"
   size="lg"
@@ -117,6 +159,14 @@
       </p>
     </div>
   </div>
+  <figure *ngIf="record.photo_url" class="mb-3">
+    <a [href]="record.photo_url" target="_blank" rel="noopener" title="Abrir la foto completa">
+      <img [src]="record.photo_url" alt="Foto del lugar de trabajo al checar" class="max-h-72 w-full rounded-xl bg-neutral-100 object-contain dark:bg-neutral-800" loading="lazy" />
+    </a>
+    <figcaption class="mt-1 text-xs text-neutral-500">
+      Foto de su lugar de trabajo, tomada con la cámara del celular al checar. La hora es la del servidor, no la del celular.
+    </figcaption>
+  </figure>
   <div *ngIf="record.office?.latitude" class="h-72">
     <app-geofence-map
       class="block h-full"
@@ -131,7 +181,7 @@
 </app-modal>
 
 <!-- Registro manual -->
-<app-modal *ngIf="isManualModalOpen" heading="Registro manual" (closed)="closeManualModal()">
+<app-modal icon="pencil-square" subtitle="Registra una entrada o salida que no se checó" *ngIf="isManualModalOpen" heading="Registro manual" (closed)="closeManualModal()">
   <p class="mb-4 text-sm text-neutral-500">
     Para cuando alguien olvidó checar o falló el kiosko. Se aplican las reglas de su turno; si ya tiene entrada ese
     día, se registra como salida.

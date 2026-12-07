@@ -1,13 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { map, switchMap } from 'rxjs';
-import { NgFor, NgIf, NgClass } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { DatePipe, NgFor, NgIf, NgClass } from '@angular/common';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { fetchAllPages, printAs } from '../../utils/print';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Area, CredentialOrientation, Employee, EmployeeDetail, Office, Shift } from '../../models';
 import { AuthService } from '../../services/auth.service';
 import { DialogService } from '../../services/dialog.service';
-import { EmpleadoService } from '../../services/empleado.service';
+import { EmpleadoService, ImportResult } from '../../services/empleado.service';
 import { ToastService } from '../../services/toast.service';
 import { saveBlob } from '../../utils/download';
 import { errorMessage } from '../../utils/error-message';
@@ -35,7 +36,7 @@ const ORGANIZE_THRESHOLD = 2;
   selector: 'app-empleados',
   standalone: true,
   imports: [
-    NgClass, NgIf,
+    DatePipe, NgClass, NgIf,
     NgFor,
     FormsModule,
     ReactiveFormsModule,
@@ -100,6 +101,7 @@ export class EmpleadosComponent implements OnInit {
     private dialog: DialogService,
     private toast: ToastService,
     private router: Router,
+    private cdr: ChangeDetectorRef,
   ) {
     this.employeeForm = this.fb.group({
       first_name: ['', Validators.required],
@@ -144,6 +146,34 @@ export class EmpleadosComponent implements OnInit {
   /** Filtros actuales, para la lista y para imprimir credenciales de todo el filtro. */
   private get filters() {
     return { search: this.search, status: this.status, area_id: this.areaId };
+  }
+
+  /** Filas para imprimir: todas las páginas del filtro (se piden al tocar "Descargar PDF"). */
+  printRows: Employee[] = [];
+  printing = false;
+  printedAt = new Date();
+
+  /** PDF con todo el filtro: el navegador lo arma con "Guardar como PDF", no el servidor. */
+  async downloadPdf(): Promise<void> {
+    this.printing = true;
+    try {
+      this.printRows = await fetchAllPages((page, per_page) => this.empleadoService.list({ ...this.filters, page, per_page }));
+      this.printedAt = new Date();
+      this.cdr.detectChanges(); // la tabla ya en el DOM antes de abrir el diálogo
+      printAs('Empleados');
+    } catch (e) {
+      this.toast.error(e instanceof Error && !(e instanceof HttpErrorResponse) ? e.message : errorMessage(e));
+    } finally {
+      this.printing = false;
+    }
+  }
+
+  /** "Activos · Ventas · Búsqueda: ana" para el encabezado de lo impreso. */
+  get filtersText(): string {
+    const area = this.areas.find((a) => a.id === Number(this.areaId))?.name;
+    return [this.status ? this.labels[this.status as keyof typeof this.labels] : 'Todos los estados', area, this.search && `Búsqueda: "${this.search}"`]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   /** Sin página = vuelve a la 1 (al cambiar filtros, crear o importar). */
@@ -288,12 +318,16 @@ export class EmpleadosComponent implements OnInit {
     });
   }
 
-  onImported(result: { created: number; pending: number }): void {
+  onImported(result: ImportResult): void {
     this.isImportModalOpen = false;
-    this.toast.success(`Importamos ${result.created} empleados. Ahora asígnales oficina, turno, área y tipo.`, {
-      title: 'Carga masiva lista',
-      icon: 'people',
-    });
+    const toOrganize = result.created - result.activated;
+    const parts = [
+      `Importamos ${result.created} empleados`,
+      result.activated ? `${result.activated} ya quedaron activos` : '',
+      result.with_app ? `${result.with_app} recibirán su acceso a la app` : '',
+      toOrganize ? `a ${toOrganize} falta asignarles oficina, turno, área o tipo` : '',
+    ].filter(Boolean);
+    this.toast.success(parts.join('; ') + '.', { title: 'Carga masiva lista', icon: 'people' });
     if (result.pending > ORGANIZE_THRESHOLD) {
       this.router.navigate(['/panel/empleados/organizar']);
     } else {

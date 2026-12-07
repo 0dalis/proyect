@@ -1,7 +1,8 @@
+@props(['badge' => null])
 <x-mail::layout>
-{{-- Encabezado de marca --}}
+{{-- Encabezado de marca; badge = tipo de correo (ACCESO, PAGO, REPORTE…) --}}
 <x-slot:header>
-<x-mail::header :url="config('app.frontend_url')">
+<x-mail::header :url="config('app.frontend_url')" :badge="$badge">
 {{ config('legal.product') }}
 </x-mail::header>
 </x-slot:header>
@@ -21,13 +22,11 @@
 {{-- Pie: producto, proveedor y soporte --}}
 <x-slot:footer>
 <x-mail::footer>
-**{{ config('legal.product') }}** · diseñado y soportado por {{ config('legal.provider') }}
+**[{{ config('legal.product') }}]({{ rtrim(config('app.frontend_url'), '/') }})** · por [{{ config('legal.provider') }}]({{ config('legal.provider_url') }})
 
-¿Dudas? Escríbenos a [{{ config('legal.support_email') }}](mailto:{{ config('legal.support_email') }})
+[Privacidad]({{ rtrim(config('app.frontend_url'), '/') }}/legal/privacidad) · [Términos]({{ rtrim(config('app.frontend_url'), '/') }}/legal/terminos) · [Soporte](mailto:{{ config('legal.support_email') }})
 
-[Aviso de privacidad]({{ rtrim(config('app.frontend_url'), '/') }}/legal/privacidad) · [Términos]({{ rtrim(config('app.frontend_url'), '/') }}/legal/terminos)
-
-© {{ date('Y') }} {{ config('legal.provider') }}
+© {{ date('Y') }} {{ config('legal.product') }}
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

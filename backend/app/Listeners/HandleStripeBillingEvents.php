@@ -6,6 +6,7 @@ use App\Enums\CompanyStatus;
 use App\Mail\billing\mailPagoFallido;
 use App\Mail\billing\mailPagoRecibido;
 use App\Models\Company;
+use App\Traits\functions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Number;
 use Laravel\Cashier\Events\WebhookReceived;
@@ -17,13 +18,23 @@ use Laravel\Cashier\Events\WebhookReceived;
  *   dueño para que revise su tarjeta. A los 3 días sin pago, billing:downgrade-overdue
  *   la baja a Free.
  * - Cobro exitoso: vuelve a "Activa".
+ * - Suscripción creada o actualizada (alta, cambio de plan, renovación): guarda
+ *   la fecha del próximo cobro (renews_at) que muestra el panel.
  */
 class HandleStripeBillingEvents
 {
+    use functions;
+
     public function handle(WebhookReceived $event): void
     {
         $type = $event->payload['type'] ?? null;
         $invoice = $event->payload['data']['object'] ?? [];
+
+        if (in_array($type, ['customer.subscription.created', 'customer.subscription.updated'], true)) {
+            $this->periodChanged($invoice);
+
+            return;
+        }
 
         if (! in_array($type, ['invoice.payment_failed', 'invoice.paid'], true) || empty($invoice['customer'])) {
             return;
@@ -41,6 +52,19 @@ class HandleStripeBillingEvents
             $company->forceFill(['status' => CompanyStatus::Active, 'past_due_since' => null, 'trial_ends_at' => null])->save();
             $this->paymentReceived($company, $invoice);
         }
+    }
+
+    /** Próximo cobro; con la renovación cancelada no hay cobro (plan_ends_at manda). */
+    private function periodChanged(array $subscription): void
+    {
+        $company = empty($subscription['customer']) ? null : Company::query()->where('stripe_id', $subscription['customer'])->first();
+        if (! $company || ! in_array($subscription['status'] ?? null, ['active', 'trialing', 'past_due'], true)) {
+            return;
+        }
+
+        $company->forceFill([
+            'renews_at' => ($subscription['cancel_at_period_end'] ?? false) ? null : self::stripePeriodEnd($subscription),
+        ])->save();
     }
 
     /** Recibo al dueño. Si el correo falla no se responde error, para que Stripe no reintente el webhook. */

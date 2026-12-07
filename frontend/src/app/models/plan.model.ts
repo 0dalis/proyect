@@ -14,8 +14,6 @@ export interface Plan {
   is_free: boolean;
   /** 11 mensualidades: un mes de regalo al pagar el año. */
   yearly_price: number;
-  database_tier: 'basic' | 'plus' | 'premium';
-  database_label: string;
   /** 0 en Free (no tiene prueba). */
   trial_days: number;
 }
@@ -68,10 +66,19 @@ export interface Subscription {
   };
   billing_interval: BillingInterval | null;
   past_due_since: string | null;
-  database_tier: string;
   status: string;
   status_label: string;
   trial_ends_at: string | null;
+  /** En prueba: día del primer cobro (un día antes de que termine). */
+  first_charge_on: string | null;
+  /** Próxima renovación (fin del periodo en Stripe). */
+  renews_at: string | null;
+  /** Renovación cancelada: el plan sigue hasta esta fecha y luego pasa a Free. */
+  plan_ends_at: string | null;
+  /** Pago vencido: día en que pasa a Free si no se resuelve. */
+  downgrade_on: string | null;
+  /** Motivos de cancelación: clave → texto. */
+  cancel_reasons: Record<string, string>;
   /** hint: qué hacer al llegar al límite (subir de plan o pedir un plan a la medida). */
   usage: Record<'employees' | 'offices', { used: number; limit: number; locked?: number; hint: string }>;
   /** Empleados con app activa; su tope es el límite de empleados del plan. */

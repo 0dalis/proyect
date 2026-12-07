@@ -16,6 +16,7 @@ use App\Jobs\RegisterDeferredPunch;
 use App\Mail\auth\mailAccesoApp;
 use App\Mail\eliminacion\mailDatosEliminados;
 use App\Mail\notificacion\mailNotificacionPanel;
+use App\Mail\billing\mailPlanBajado;
 use App\Models\ActivityLog;
 use App\Models\Announcement;
 use App\Models\Area;
@@ -350,6 +351,28 @@ trait functions{
      *
      * @param  array<string, mixed>  $context
      */
+    /** Zona horaria de la empresa actual: "hoy" y los filtros por día se cuentan en ella. */
+    public function companyTimezone(): string{
+        return app(TenantManager::class)->currentOrFail()->timezone ?: config('app.timezone');
+    }
+
+    /** Validación de ?from=&to= (días Y-m-d) para los filtros de fecha de las listas. */
+    public static function rangeRules(): array{
+        return [
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ];
+    }
+
+    /** Filtra $column (guardada en UTC) a los días from..to de la empresa; cualquiera de los dos puede faltar. */
+    public function inRange(Builder $query, string $column, \Illuminate\Http\Request $request): Builder{
+        $tz = $this->companyTimezone();
+
+        return $query
+            ->when($request->query('from'), fn ($q, $from) => $q->where($column, '>=', Carbon::parse($from, $tz)->startOfDay()->utc()))
+            ->when($request->query('to'), fn ($q, $to) => $q->where($column, '<=', Carbon::parse($to, $tz)->endOfDay()->utc()));
+    }
+
     public function registerOrDefer(Employee $employee, AttendanceChannel $channel, array $context): JsonResponse{
         $tenants = app(TenantManager::class);
         $company = $tenants->currentOrFail();
@@ -654,12 +677,15 @@ trait functions{
         return $employees->pluck('id')->all();
     }
 
-    /** Aviso publicado: a gerentes y empleados que lo recibieron (no al dueño ni a admins). */
+    /**
+     * Aviso publicado: a todos los que lo recibieron según su audiencia, sea cual sea
+     * su rol (un admin de RH también es empleado). Solo se excluye a quien lo publicó.
+     */
     public function notifyAnnouncementPublished(Announcement $announcement): void{
         $employeeIds = $announcement->recipients()->pluck('employees.id')->all();
 
         foreach ($this->notifyUsersOf($employeeIds) as $user) {
-            if (! in_array($user->primaryRole(), [Role::Manager, Role::Employee], true)) {
+            if ($user->id === $announcement->author_user_id) {
                 continue;
             }
 
@@ -1009,6 +1035,7 @@ trait functions{
                     'overtime_minutes' => (int) $r->overtime_minutes,
                     'is_justified' => (bool) $r->is_justified,
                     'channel' => $r->channel->value,
+                    'photo_url' => $this->imageUrl('web.asistencia.foto', $r->photo_path, ['record' => $r->id]),
                 ])->values()->all(),
                 'justification_id' => $justifications[$date] ?? null,
                 'justified' => (bool) $checkIn?->is_justified,
@@ -1516,6 +1543,21 @@ trait functions{
     // =====================================================================
 
     /**
+     * Inyección de fórmulas: un texto que empieza con = + - @ (o tab/retorno) Excel lo
+     * ejecuta al abrir el CSV. Se le antepone un apóstrofo para que quede como texto.
+     * Los números (sueldos, descuentos negativos) no se tocan.
+     *
+     * @param  list<scalar|null>  $row
+     * @return list<scalar|null>
+     */
+    public function csvSafeRow(array $row): array{
+        return array_map(
+            fn ($value) => is_string($value) && preg_match('/^[=+\-@\x09\x0D]/', $value) === 1 ? "'".$value : $value,
+            $row,
+        );
+    }
+
+    /**
      * CSV con BOM UTF-8 para que Excel muestre bien los acentos.
      *
      * @param  list<string>  $headers
@@ -1528,7 +1570,7 @@ trait functions{
             fputcsv($out, $headers);
 
             foreach ($rows as $row) {
-                fputcsv($out, $row);
+                fputcsv($out, $this->csvSafeRow($row));
             }
 
             fclose($out);
@@ -2174,8 +2216,8 @@ trait functions{
                 }
             }
 
-            // Archivos de la empresa: checadas, avatares, logotipo y fotos
-            foreach (['attendance', 'avatars', 'logos', 'photos'] as $folder) {
+            // Archivos de la empresa: fotos de checada, avatares, logotipo, fotos, adjuntos de solicitudes e imágenes de eventos
+            foreach (['attendance', 'avatars', 'logos', 'photos', 'attachments', 'events'] as $folder) {
                 Storage::disk('local')->deleteDirectory("{$folder}/{$company->id}");
             }
 
@@ -2265,7 +2307,7 @@ trait functions{
             fputcsv($out, $headers);
 
             foreach ($rows as $row) {
-                fputcsv($out, $row);
+                fputcsv($out, $this->csvSafeRow($row));
             }
 
             rewind($out);
@@ -2469,6 +2511,89 @@ trait functions{
         }
 
         Cashier::stripe()->promotionCodes->update($coupon->stripe_promotion_code_id, ['active' => $coupon->is_active]);
+    }
+
+    /**
+     * Próximo cobro de la suscripción: el fin del periodo en Stripe (en prueba, el primer cobro).
+     * Sin Stripe (modo demo) se calcula: el cobro de la prueba o un periodo desde hoy.
+     */
+    public function billingRenewsAt(Company $company, ?string $interval, ?Carbon $chargeOn = null): ?Carbon{
+        if (! $interval) {
+            return null;
+        }
+        if ($this->billingIsDemo()) {
+            return $chargeOn ?? ($interval === 'year' ? now()->addYear() : now()->addMonth());
+        }
+
+        $subscription = $company->subscription('default');
+
+        return $subscription && $subscription->valid()
+            ? self::stripePeriodEnd($subscription->asStripeSubscription()->toArray())
+            : null;
+    }
+
+    /** Fin del periodo de una suscripción de Stripe (las versiones nuevas del API lo traen por partida). */
+    public static function stripePeriodEnd(array $subscription): ?Carbon{
+        $end = $subscription['current_period_end'] ?? $subscription['items']['data'][0]['current_period_end'] ?? null;
+
+        return $end ? Carbon::createFromTimestamp($end) : null;
+    }
+
+    /** Cancela la renovación: Stripe ya no cobra y la suscripción termina al final del periodo (o de la prueba). */
+    public function billingCancelAtPeriodEnd(Company $company): void{
+        if ($this->billingIsDemo()) {
+            return;
+        }
+
+        $subscription = $company->subscription('default');
+        if ($subscription && $subscription->valid() && ! $subscription->onGracePeriod()) {
+            $subscription->cancel();
+        }
+    }
+
+    /** Deshace la cancelación mientras el periodo sigue vigente. */
+    public function billingResume(Company $company): void{
+        if ($this->billingIsDemo()) {
+            return;
+        }
+
+        $subscription = $company->subscription('default');
+        if ($subscription && $subscription->onGracePeriod()) {
+            $subscription->resume();
+        }
+    }
+
+    /**
+     * Pasa la empresa a Free (pago vencido o fin de un plan cancelado) y avisa al dueño.
+     */
+    public function downgradeToFree(Company $company, bool $canceled = false): void{
+        $previous = $company->plan->name;
+        $free = Plan::free();
+
+        $this->billingCancelNow($company);
+
+        $company->forceFill([
+            'plan_id' => $free->id,
+            'billing_interval' => null,
+            'status' => CompanyStatus::Active,
+            'past_due_since' => null,
+            'trial_ends_at' => null,
+            'renews_at' => null,
+            'plan_ends_at' => null,
+            'plan_end_reminder_sent_at' => null,
+            'payroll_enabled' => false,
+            'bonuses_enabled' => false,
+        ])->save();
+        $company->setRelation('plan', $free);
+
+        if ($company->owner) {
+            Mail::to($company->owner->email)->send(new mailPlanBajado((object) [
+                'user' => $company->owner,
+                'company' => $company,
+                'previousPlan' => $previous,
+                'canceled' => $canceled,
+            ]));
+        }
     }
 
     /** Cancela la suscripción de inmediato (baja o degradación a Free). */

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_client.dart';
+import '../../core/notification_route.dart';
 import '../../core/theme.dart';
 import '../../core/widgets.dart';
 
@@ -40,6 +42,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return _tab == 2
         ? items.where((n) => n['read_at'] != null).toList()
         : items;
+  }
+
+  /// Marca leída y abre lo que trata (el aviso, el evento, la solicitud) si tiene pantalla.
+  Future<void> _open(Map<String, dynamic> item) async {
+    await _read(item);
+    final route = notificationRoute(item);
+    if (route == '/notifications' || !mounted) return;
+    await context.push(route);
+    widget.onChanged?.call();
+    if (mounted) setState(() => _version++);
   }
 
   Future<void> _read(Map<String, dynamic> item) async {
@@ -91,7 +103,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, i) => _NotificationTile(
                       item: items[i],
-                      onTap: () => _read(items[i]),
+                      onTap: () => _open(items[i]),
                     ),
                   ),
           ),

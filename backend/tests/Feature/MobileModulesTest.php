@@ -196,14 +196,14 @@ class MobileModulesTest extends TestCase
         $this->assertSame(1, Event::query()->count());
     }
 
-    public function test_employee_sees_own_stats_and_report(): void
+    public function test_employee_sees_own_stats_but_cannot_download_a_report(): void
     {
         $this->at('12:00');
 
         $this->as($this->user, 'app')->getJson('/api/me/stats?period=month&date=2026-09-28')
             ->assertOk()->assertJsonStructure(['metrics', 'days']);
-        $this->as($this->user, 'app')->post('/api/me/report.pdf?period=month&date=2026-09-28', [], ['Accept' => 'application/pdf'])
-            ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        // El PDF personal se quitó de la app; el reporte lo saca RH desde el panel
+        $this->as($this->user, 'app')->postJson('/api/me/report.pdf?period=month&date=2026-09-28')->assertNotFound();
     }
 
     public function test_today_becomes_an_absence_after_the_limit_and_a_missing_check_out_is_flagged(): void
@@ -282,16 +282,26 @@ class MobileModulesTest extends TestCase
             ->assertOk();
     }
 
-    public function test_office_charts_are_for_owner_and_admin_not_managers(): void
+    public function test_office_charts_cover_the_whole_company_for_admins_and_only_their_areas_for_managers(): void
     {
         $this->at('12:00');
+        app(TenantManager::class)->connect($this->company);
+        $sales = \App\Models\Area::query()->create(['name' => 'Ventas']);
+        $north = Office::query()->create(['name' => 'Sucursal Norte', 'timezone' => 'America/Mexico_City']);
+        $this->createEmployee($this->company, ['area_id' => $sales->id, 'office_id' => $north->id]);
+        $managerEmployee = $this->createEmployee($this->company, ['area_id' => $sales->id, 'office_id' => $north->id]);
+        $sales->managers()->attach($managerEmployee->id);
+        $names = fn (User $user) => collect($this->as($user)->getJson('/api/dashboard/offices')->assertOk()->json('offices'))->pluck('name')->sort()->values()->all();
+
         $this->as($this->ownerOf($this->company))->getJson('/api/dashboard/offices')->assertOk()->assertJsonStructure(['offices' => [['name', 'punctuality']]]);
-
+        $this->assertCount(2, $names($this->ownerOf($this->company)));
         $admin = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Admin]);
-        $this->as($admin)->getJson('/api/dashboard/offices')->assertOk();
+        $this->assertCount(2, $names($admin));
 
-        $manager = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Manager]);
-        $this->as($manager)->getJson('/api/dashboard/offices')->assertForbidden();
+        // El gerente solo ve la oficina de su área, no la del resto de la empresa
+        $manager = $this->createUserFor($this->company, $managerEmployee, [Role::Manager, Role::Employee]);
+        $this->assertSame(['Sucursal Norte'], $names($manager));
+
         $this->as($this->user, 'app')->getJson('/api/dashboard/offices')->assertForbidden();
     }
 

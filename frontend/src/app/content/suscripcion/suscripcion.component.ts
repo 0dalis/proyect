@@ -1,4 +1,4 @@
-import { CurrencyPipe, DatePipe, NgFor, NgIf } from '@angular/common';
+import { CurrencyPipe, DatePipe, NgFor, NgIf, NgSwitch, NgSwitchCase } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChoosePlanResult, PlanOptions, Subscription } from '../../models';
@@ -8,6 +8,8 @@ import { DialogService } from '../../services/dialog.service';
 import { EmpresaService } from '../../services/empresa.service';
 import { ToastService } from '../../services/toast.service';
 import { errorMessage } from '../../utils/error-message';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
+import { ModalComponent } from '../shippets/modal/modal.component';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { PlanCheckoutComponent } from '../shippets/plan-checkout/plan-checkout.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
@@ -24,7 +26,20 @@ interface UsageItem {
 @Component({
   selector: 'app-suscripcion',
   standalone: true,
-  imports: [NgIf, NgFor, CurrencyPipe, DatePipe, RouterLink, PageHeaderComponent, PlanCheckoutComponent, SkeletonComponent],
+  imports: [
+    NgIf,
+    NgFor,
+    NgSwitch,
+    NgSwitchCase,
+    CurrencyPipe,
+    DatePipe,
+    RouterLink,
+    HelpTipComponent,
+    ModalComponent,
+    PageHeaderComponent,
+    PlanCheckoutComponent,
+    SkeletonComponent,
+  ],
   templateUrl: './suscripcion.component.html',
   styleUrl: './suscripcion.component.css',
 })
@@ -35,6 +50,10 @@ export class SuscripcionComponent implements OnInit {
   /** Opciones para cambiar de plan (solo el dueño, al abrir la sección). */
   planOptions: PlanOptions | null = null;
   changingPlan = false;
+  /** Modal de cancelar la renovación. */
+  cancelOpen = false;
+  cancelReason: string | null = null;
+  cancelComment = '';
 
   constructor(
     public auth: AuthService,
@@ -88,6 +107,62 @@ export class SuscripcionComponent implements OnInit {
     this.planOptions = null;
     this.toast.success(`Tu empresa ya usa el plan ${result.plan.name}.`, { title: 'Plan actualizado' });
     this.loadSubscription();
+  }
+
+  /** Qué mensaje del periodo mostrar; null mientras no hay fecha de renovación (aún sin sincronizar con Stripe). */
+  get periodState(): 'free' | 'past_due' | 'canceled' | 'trial' | 'renews' | null {
+    const s = this.sub;
+    if (!s) return null;
+    if (s.plan.is_free) return 'free';
+    if (s.status === 'past_due') return 'past_due';
+    if (s.plan_ends_at) return 'canceled';
+    if (s.status === 'trial') return 'trial';
+    return s.renews_at ? 'renews' : null;
+  }
+
+  get reasons(): { key: string; label: string }[] {
+    return Object.entries(this.sub?.cancel_reasons ?? {}).map(([key, label]) => ({ key, label }));
+  }
+
+  openCancel(): void {
+    this.cancelReason = null;
+    this.cancelComment = '';
+    this.cancelOpen = true;
+  }
+
+  confirmCancel(): void {
+    const done = this.dialog.processing();
+    this.billingService.cancelRenewal(this.cancelReason, this.cancelComment.trim() || null).subscribe({
+      next: ({ user }) => {
+        done();
+        this.auth.replaceUser(user);
+        this.cancelOpen = false;
+        this.toast.success('Te enviamos la confirmación por correo. Puedes reactivarla antes de que termine tu periodo.', {
+          title: 'Renovación cancelada',
+        });
+        this.loadSubscription();
+      },
+      error: (e) => {
+        done();
+        this.toast.error(errorMessage(e));
+      },
+    });
+  }
+
+  resumeRenewal(): void {
+    const done = this.dialog.processing();
+    this.billingService.resumeRenewal().subscribe({
+      next: ({ user }) => {
+        done();
+        this.auth.replaceUser(user);
+        this.toast.success('Tu plan se renovará como siempre.', { title: 'Renovación reactivada' });
+        this.loadSubscription();
+      },
+      error: (e) => {
+        done();
+        this.toast.error(errorMessage(e));
+      },
+    });
   }
 
   percent(used: number, limit: number): number {

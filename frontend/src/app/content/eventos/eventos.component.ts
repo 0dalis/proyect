@@ -15,6 +15,9 @@ import { PageHeaderComponent } from '../shippets/page-header/page-header.compone
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
 import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
+import { PeriodPickerComponent } from '../shippets/period-picker/period-picker.component';
+import { listPresets, Period } from '../../utils/period';
+import { periodText, printAs } from '../../utils/print';
 
 /**
  * Eventos y capacitaciones: se invitan igual que los Avisos (toda la empresa,
@@ -24,7 +27,7 @@ import { SearchOption, SearchSelectComponent } from '../shippets/search-select/s
 @Component({
   selector: 'app-eventos',
   standalone: true,
-  imports: [NgIf, NgFor, NgClass, DatePipe, HelpTipComponent, PaginatorComponent, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent, ModalComponent, SearchSelectComponent],
+  imports: [NgIf, NgFor, NgClass, DatePipe, HelpTipComponent, PaginatorComponent, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent, ModalComponent, SearchSelectComponent, PeriodPickerComponent],
   templateUrl: './eventos.component.html',
 })
 export class EventosComponent implements OnInit {
@@ -32,10 +35,14 @@ export class EventosComponent implements OnInit {
   sending = false;
   isFormOpen = false;
   events: CompanyEvent[] = [];
+  /** Por fecha del evento; por omisión, de hace 14 días en adelante (los próximos siempre se ven). */
+  presets = listPresets(true);
+  period: Period = this.presets[0].period;
+  search = '';
   tab: 'upcoming' | 'past' = 'upcoming';
   tabs: { key: 'upcoming' | 'past'; label: string; count: number }[] = [];
-  private upcoming: CompanyEvent[] = [];
-  private past: CompanyEvent[] = [];
+  upcoming: CompanyEvent[] = [];
+  past: CompanyEvent[] = [];
   areas: Area[] = [];
   offices: Office[] = [];
   employees: Employee[] = [];
@@ -93,8 +100,40 @@ export class EventosComponent implements OnInit {
     return this.form.get('audience_type')!.value;
   }
 
+  get companyName(): string {
+    return this.auth.user?.company.name ?? '';
+  }
+
+  get periodText(): string {
+    return periodText(this.period);
+  }
+
+  /** Para imprimir: los del filtro y la búsqueda, del más antiguo al más nuevo. */
+  get printEvents(): CompanyEvent[] {
+    return [...this.past].reverse().concat(this.upcoming);
+  }
+
+  printedAt = new Date();
+
+  /** PDF con todos los eventos del filtro (el navegador lo arma, no el servidor). */
+  print(): void {
+    this.printedAt = new Date();
+    printAs(`Eventos ${this.period.from}${this.period.to ? ' a ' + this.period.to : ''}`);
+  }
+
+  changePeriod(period: Period): void {
+    this.period = period;
+    this.load();
+  }
+
+  setSearch(text: string): void {
+    this.search = text;
+    this.split();
+  }
+
   load(): void {
-    this.eventos.list().subscribe({
+    this.loading = true;
+    this.eventos.list(this.period).subscribe({
       next: (page) => {
         this.events = page.data;
         this.loading = false;
@@ -176,8 +215,10 @@ export class EventosComponent implements OnInit {
     const now = Date.now();
     const end = (e: CompanyEvent) => new Date(e.ends_at ?? e.starts_at).getTime();
     const start = (e: CompanyEvent) => new Date(e.starts_at).getTime();
-    this.upcoming = this.events.filter((e) => end(e) >= now).sort((a, b) => start(a) - start(b));
-    this.past = this.events.filter((e) => end(e) < now).sort((a, b) => start(b) - start(a));
+    const q = this.search.trim().toLocaleLowerCase();
+    const found = q ? this.events.filter((e) => `${e.title} ${e.location ?? ''}`.toLocaleLowerCase().includes(q)) : this.events;
+    this.upcoming = found.filter((e) => end(e) >= now).sort((a, b) => start(a) - start(b));
+    this.past = found.filter((e) => end(e) < now).sort((a, b) => start(b) - start(a));
     this.tabs = [
       { key: 'upcoming', label: 'Próximos', count: this.upcoming.length },
       { key: 'past', label: 'Pasados', count: this.past.length },

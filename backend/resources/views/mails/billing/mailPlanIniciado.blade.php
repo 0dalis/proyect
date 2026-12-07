@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message badge="SUSCRIPCIÓN">
 # Hola, {{ $object->user->name }}
 
 @if ($object->plan->isFree())
@@ -19,7 +19,7 @@ Tu plan {{ $object->plan->name }} está activo: {{ $amount }}.
 
 @endif
 @if ($object->dedicatedDatabaseOn ?? null)
-Tu base de datos dedicada se activa el {{ $object->dedicatedDatabaseOn->translatedFormat('l j \d\e F \a \l\a\s g:i a') }} (hora del centro de México). Durante unos minutos las checadas se guardan y se registran al terminar; no tienes que hacer nada.
+Terminamos de preparar tu cuenta para el nuevo plan el {{ $object->dedicatedDatabaseOn->translatedFormat('l j \d\e F \a \l\a\s g:i a') }} (hora del centro de México). Durante unos minutos las checadas se guardan y se registran al terminar; no tienes que hacer nada.
 
 @endif
 Puedes cancelar cuando quieras desde Suscripción.

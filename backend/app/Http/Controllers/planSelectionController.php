@@ -6,6 +6,7 @@ use App\Enums\CompanyStatus;
 use App\Enums\PlanModule;
 use App\Http\Resources\CurrentUserResource;
 use App\Mail\billing\mailPlanIniciado;
+use App\Mail\billing\mailRenovacionCancelada;
 use App\Models\Coupon;
 use App\Models\Plan;
 use App\Tenancy\TenantManager;
@@ -113,6 +114,9 @@ class planSelectionController extends Controller{
                 'plan_id' => $plan->id,
                 'billing_interval' => $plan->isFree() ? null : $interval,
                 'past_due_since' => null,
+                'renews_at' => $plan->isFree() ? null : $this->billingRenewsAt($company, $interval, $chargeOn),
+                'plan_ends_at' => null,
+                'plan_end_reminder_sent_at' => null,
                 // Si el plan nuevo no trae pre-nómina o bonos, se apagan
                 'payroll_enabled' => $plan->hasModule(PlanModule::Payroll) && $company->payroll_enabled,
                 'bonuses_enabled' => $plan->hasModule(PlanModule::Bonuses) && $company->bonuses_enabled,
@@ -160,6 +164,86 @@ class planSelectionController extends Controller{
             'interval' => $plan->isFree() ? null : $interval,
             'user' => new CurrentUserResource($user->refresh()),
         ]);
+    }
+
+    /** Motivos de cancelación (los ve el Super Admin). */
+    public const CANCEL_REASONS = [
+        'price' => 'El precio',
+        'not_using' => 'No lo usamos lo suficiente',
+        'missing_feature' => 'Le falta una función',
+        'other_system' => 'Nos cambiamos a otro sistema',
+        'closing' => 'Cerramos o reducimos personal',
+        'other' => 'Otro',
+    ];
+
+    /**
+     * Cancelar la renovación: no se cobra más y el plan sigue hasta el fin del periodo
+     * (en prueba, hasta el fin de la prueba); ese día billing:end-canceled-plans la pasa a Free.
+     */
+    public function cancelRenewal(Request $request){
+        $data = $request->validate([
+            'reason' => ['nullable', Rule::in(array_keys(self::CANCEL_REASONS))],
+            'comment' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $company = $request->user()->company->load('plan');
+        $endsAt = $company->status === CompanyStatus::Trial ? $company->trial_ends_at : $company->renews_at;
+
+        if ($company->plan->isFree() || $company->plan_ends_at) {
+            throw ValidationException::withMessages(['plan' => 'Tu plan no tiene una renovación que cancelar.']);
+        }
+        if ($company->status === CompanyStatus::PastDue) {
+            throw ValidationException::withMessages(['plan' => 'Tienes un pago pendiente: actualiza tu tarjeta o cambia al plan Free.']);
+        }
+        if (! $endsAt) {
+            throw ValidationException::withMessages(['plan' => 'Aún no tenemos la fecha de tu próximo cobro. Intenta en unos minutos.']);
+        }
+
+        $this->billingCancelAtPeriodEnd($company);
+        $company->forceFill([
+            'plan_ends_at' => $endsAt,
+            'renews_at' => null,
+            'plan_end_reminder_sent_at' => null,
+            'cancel_reason' => $data['reason'] ?? null,
+            'cancel_comment' => $data['comment'] ?? null,
+        ])->save();
+
+        app(TenantManager::class)->run($company, fn () => $this->logActivity(
+            'renewal_canceled',
+            description: "Canceló la renovación del plan {$company->plan->name}; termina el ".$endsAt->copy()->timezone($company->timezone)->format('d/m/Y'),
+        ));
+
+        if ($owner = $company->owner) {
+            Mail::to($owner->email)->send(new mailRenovacionCancelada((object) ['user' => $owner, 'company' => $company]));
+        }
+
+        return response()->json(['plan_ends_at' => $company->plan_ends_at, 'user' => new CurrentUserResource($request->user()->refresh())]);
+    }
+
+    /** Reactivar la renovación antes de que termine el periodo: Stripe vuelve a cobrar en la fecha de siempre. */
+    public function resumeRenewal(Request $request){
+        $company = $request->user()->company->load('plan');
+
+        if (! $company->plan_ends_at || $company->plan_ends_at->isPast()) {
+            throw ValidationException::withMessages(['plan' => 'Tu plan no tiene una cancelación pendiente.']);
+        }
+
+        $this->billingResume($company);
+        $company->forceFill([
+            // En prueba el cobro vuelve a ser el día antes de que termine; si no, el fin del periodo
+            'renews_at' => $company->status === CompanyStatus::Trial
+                ? $company->firstChargeOn()
+                : ($this->billingRenewsAt($company, $company->billing_interval) ?? $company->plan_ends_at),
+            'plan_ends_at' => null,
+            'plan_end_reminder_sent_at' => null,
+        ])->save();
+
+        app(TenantManager::class)->run($company, fn () => $this->logActivity(
+            'renewal_resumed',
+            description: "Reactivó la renovación del plan {$company->plan->name}",
+        ));
+
+        return response()->json(['renews_at' => $company->renews_at, 'user' => new CurrentUserResource($request->user()->refresh())]);
     }
 
     private function usableCoupon(string $code, ?Plan $plan = null): Coupon{

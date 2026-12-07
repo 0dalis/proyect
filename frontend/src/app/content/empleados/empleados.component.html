@@ -1,3 +1,4 @@
+<div class="print:hidden">
 <app-page-header
   heading="Empleados"
   description="{{ total }} registrados. Límite del plan: {{ auth.user?.company?.limits?.employees }} activos. Toca a un empleado para ver su detalle."
@@ -87,6 +88,13 @@
     <option value="">Todas las áreas</option>
     <option *ngFor="let area of areas" [ngValue]="area.id">{{ area.name }}</option>
   </select>
+  <span class="ml-auto flex items-center gap-1">
+    <button type="button" class="btn btn-ghost px-2.5 py-1 text-xs" [disabled]="loading || printing || !employees.length" (click)="downloadPdf()">
+      <i class="bi" [class.bi-file-earmark-pdf]="!printing" [class.bi-hourglass-split]="printing" aria-hidden="true"></i>
+      {{ printing ? "Preparando…" : "Descargar PDF" }}
+    </button>
+    <app-help-tip text="Abre la ventana de imprimir: elige &quot;Guardar como PDF&quot;. Incluye todos los resultados de estos filtros (no solo esta página), hasta 3,000."></app-help-tip>
+  </span>
 </div>
 
 <app-skeleton *ngIf="loading" type="table" [rows]="8" [columns]="5"></app-skeleton>
@@ -199,6 +207,7 @@
 
 <app-importar-modal
   *ngIf="isImportModalOpen"
+  [catalogs]="{ offices: offices, areas: areas, shifts: shifts }"
   (closed)="isImportModalOpen = false"
   (imported)="onImported($event)"
 ></app-importar-modal>
@@ -210,10 +219,37 @@
   (closed)="credential = null"
 ></app-credential-viewer>
 
+</div>
+
+<!-- Lo que se imprime / guarda como PDF -->
+<section class="print-sheet hidden print:block">
+  <h1 class="text-xl font-semibold">Empleados · {{ auth.user?.company?.name }}</h1>
+  <p class="mb-4 text-sm text-neutral-600">
+    {{ filtersText }} · {{ printRows.length }} empleado(s) · Generado el {{ printedAt | date: 'd MMM y, HH:mm' }}
+  </p>
+  <table>
+    <thead>
+      <tr><th>Código</th><th>Empleado</th><th>Área</th><th>Oficina · turno</th><th>Tipo</th><th>App</th><th>Estado</th></tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let employee of printRows">
+        <td class="whitespace-nowrap">{{ employee.employee_code }}</td>
+        <td><strong>{{ employee.first_name }} {{ employee.last_name }}</strong><br />{{ employee.position || 'Sin puesto' }}</td>
+        <td>{{ employee.area?.name ?? '—' }}</td>
+        <td>{{ employee.office?.name ?? '—' }} · {{ employee.shift?.name ?? '—' }}</td>
+        <td>{{ employee.employment_type === 'temporary' ? 'Temporal' : 'Planta' }}<ng-container *ngIf="employee.work_mode === 'remote'"><br />Home office</ng-container></td>
+        <td>{{ appStatus[employee.app_status ?? 'kiosk'].label }}</td>
+        <td>{{ labels[employee.status] }}<ng-container *ngIf="employee.needs_setup"><br />Sin organizar</ng-container></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
 <!-- Alta de empleado -->
-<app-modal *ngIf="isEmployeeModalOpen" heading="Nuevo empleado" size="lg" (closed)="closeEmployeeModal()">
+<app-modal icon="person-plus" subtitle="Datos personales, puesto y cómo va a checar" *ngIf="isEmployeeModalOpen" heading="Nuevo empleado" size="lg" (closed)="closeEmployeeModal()">
   <form [formGroup]="employeeForm" id="employee-form" (ngSubmit)="saveEmployee()">
     <div class="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+      <h3 class="modal-section sm:col-span-2">Datos personales</h3>
       <div>
         <label class="label" for="e-first">Nombre(s)</label>
         <input id="e-first" class="field" formControlName="first_name" [class.invalid]="isFieldInvalid('first_name')" />
@@ -224,6 +260,7 @@
         <input id="e-last" class="field" formControlName="last_name" [class.invalid]="isFieldInvalid('last_name')" />
         <p *ngIf="isFieldInvalid('last_name')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('last_name') }}</p>
       </div>
+      <h3 class="modal-section sm:col-span-2">Trabajo</h3>
       <div>
         <label class="label" for="e-position">Puesto</label>
         <input id="e-position" class="field" formControlName="position" [class.invalid]="isFieldInvalid('position')" />
@@ -283,6 +320,7 @@
         <p *ngIf="isFieldInvalid('contract_ends_on')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('contract_ends_on') }}</p>
       </div>
 
+      <h3 class="modal-section sm:col-span-2">Cómo va a checar</h3>
       <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-neutral-200 p-3 sm:col-span-2 dark:border-neutral-800">
         <input type="checkbox" role="switch" class="size-4" formControlName="app_access" (change)="onAppAccessChange()" />
         <div class="flex-1 text-sm">
@@ -318,6 +356,7 @@
       </div>
 
       <ng-container *ngIf="canManagePayroll">
+        <h3 class="modal-section sm:col-span-2">Sueldo</h3>
         <div>
           <label class="label" for="e-salary">Sueldo</label>
           <input id="e-salary" type="number" min="0" step="0.01" class="field" formControlName="salary" placeholder="0.00" [class.invalid]="isFieldInvalid('salary')" />

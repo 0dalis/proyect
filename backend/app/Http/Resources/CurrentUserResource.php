@@ -81,6 +81,9 @@ class CurrentUserResource extends JsonResource
                 'onboarding' => $company->status === CompanyStatus::Onboarding,
                 'trial_ends_at' => $company->trial_ends_at,
                 'past_due_since' => $company->past_due_since,
+                // Tarjeta del plan en el menú: próxima renovación o fin del plan cancelado
+                'renews_at' => $company->renews_at,
+                'plan_ends_at' => $company->plan_ends_at,
                 // Módulos que el panel muestra (plan + switches del dueño)
                 'modules' => $company->availableModules(),
                 // Módulos que trae el plan, aunque el dueño los tenga apagados
@@ -90,6 +93,10 @@ class CurrentUserResource extends JsonResource
                 'bonuses_enabled' => $company->moduleAvailable('bonuses'),
                 // Ajustes de bonos y pre-nómina (pantalla Configuración)
                 'deduct_seventh_day' => (bool) $company->deduct_seventh_day,
+                // Meta de asistencia diaria (%): el inicio marca los días debajo
+                'attendance_goal' => (int) ($company->attendance_goal ?? 90),
+                // Foto del lugar de trabajo al checar: días que se guarda (0 = su plan no la incluye)
+                'punch_photo_days' => $company->punchPhotoDays(),
                 'limits' => [
                     'employees' => $company->employeeLimit(),
                     'offices' => $company->officeLimit(),

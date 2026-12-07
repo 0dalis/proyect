@@ -22,6 +22,8 @@ const SAME_QR_COOLDOWN_MS = 10_000;
 const IDLE_SECONDS = 60;
 /** Cada aviso del carrusel se queda este tiempo. */
 const SLIDE_SECONDS = 8;
+/** Sin conexión al abrir: cada cuánto se reintenta validar el kiosko guardado. */
+const RETRY_SECONDS = 10;
 
 /**
  * Pantalla del kiosko de la entrada (tablet). Se activa con el código que da
@@ -49,6 +51,8 @@ export class KioskoComponent implements OnInit, OnDestroy {
   failure: string | null = null;
   busy = false;
   activationError: string | null = null;
+  /** Había un kiosko guardado en este dispositivo: se valida antes de mostrar nada. */
+  connecting: { name: string | null; retrying: boolean } | null = null;
   activationCode = new FormControl('', { nonNullable: true });
 
   // Teclado numérico: primero número de empleado, luego PIN
@@ -86,6 +90,7 @@ export class KioskoComponent implements OnInit, OnDestroy {
   private stream?: MediaStream;
   private timers: ReturnType<typeof setInterval>[] = [];
   private resultTimer?: ReturnType<typeof setTimeout>;
+  private retryTimer?: ReturnType<typeof setTimeout>;
   private lastQr = { value: '', at: 0 };
 
   constructor(
@@ -100,6 +105,31 @@ export class KioskoComponent implements OnInit, OnDestroy {
     this.lastActivity = Date.now();
   }
 
+  /** Teclado físico o numérico USB sobre el teclado en pantalla: números, borrar, Enter y Esc. */
+  @HostListener('document:keydown', ['$event'])
+  onKey(event: KeyboardEvent): void {
+    if (!this.keypadOpen || this.busy || event.ctrlKey || event.altKey || event.metaKey) {
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeKeypad();
+      return;
+    }
+    const key = /^[0-9]$/.test(event.key)
+      ? event.key
+      : event.key === 'Backspace'
+        ? 'borrar'
+        : event.key === 'Enter'
+          ? 'ok'
+          : null;
+    if (key) {
+      // Enter no debe "presionar" además el botón que tenga el foco
+      event.preventDefault();
+      this.pressKey(key);
+    }
+  }
+
   @HostListener('window:online')
   @HostListener('window:offline')
   onConnection(): void {
@@ -110,6 +140,7 @@ export class KioskoComponent implements OnInit, OnDestroy {
     this.timers.push(setInterval(() => this.tick(), 1000));
     this.token = this.terminal.storedToken();
     if (this.token) {
+      this.connecting = { name: this.terminal.storedName(), retrying: false };
       this.connect();
     }
   }
@@ -117,6 +148,7 @@ export class KioskoComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.timers.forEach(clearInterval);
     clearTimeout(this.resultTimer);
+    clearTimeout(this.retryTimer);
     this.stream?.getTracks().forEach((track) => track.stop());
   }
 
@@ -160,34 +192,40 @@ export class KioskoComponent implements OnInit, OnDestroy {
     this.goToSlide((this.slide + 1) % Math.max(1, this.news.length));
   }
 
-  /** Revocado desde el panel: olvida el token y vuelve a pedir activación. */
+  /** Eliminado o desactivado desde el panel: olvida el token y su tema y vuelve a pedir activación. */
   private revoked(): void {
     this.terminal.forgetToken();
+    this.theme.setMode('light');
     this.stream?.getTracks().forEach((track) => track.stop());
     this.info = null;
+    this.connecting = null;
     this.showcase = false;
-    this.activationError = 'Este kiosko se desactivó desde el panel. Pide un código nuevo para volver a usarlo.';
+    this.activationError =
+      'Este kiosko ya no está activo: se eliminó o se desactivó desde el panel. Pide a un administrador que genere un código nuevo.';
   }
 
   private isRevoked(e: unknown): boolean {
     return e instanceof HttpErrorResponse && e.status === 401;
   }
 
-  /** Pide el CSRF, valida el token con /kiosk/me y enciende noticias y cámara. */
-  private connect(saveToken = false): void {
+  /**
+   * Pide el CSRF, valida el token con /kiosk/me y enciende noticias y cámara.
+   * `typed`: el código se acaba de escribir; si no, es el guardado en este dispositivo.
+   */
+  private connect(typed = false): void {
     const token = this.token!;
     this.terminal
       .prepare()
       .pipe(switchMap(() => this.terminal.me(token)))
       .subscribe({
         next: (info) => {
+          this.connecting = null;
           this.info = info;
           this.theme.setMode(info.kiosk.theme ?? 'light');
           const { latitude, longitude, name } = info.office;
           this.weatherAt = latitude != null && longitude != null ? { lat: latitude, lon: longitude, place: name, source: 'office' } : null;
-          if (saveToken) {
-            this.terminal.saveToken(token);
-          }
+          // También al reconectar: por si le cambiaron el nombre en el panel
+          this.terminal.saveToken(token, info.kiosk.name);
           this.loadNews();
           // Cada 5 min: avisos nuevos y el tema, por si lo cambiaron en el panel
           this.timers.push(setInterval(() => this.refresh(), 5 * 60_000));
@@ -196,8 +234,15 @@ export class KioskoComponent implements OnInit, OnDestroy {
         },
         error: (e) => {
           this.info = null;
-          this.activationError =
-            e instanceof HttpErrorResponse && e.status === 401 ? 'Código de activación no válido.' : errorMessage(e);
+          if (!typed && this.isRevoked(e)) {
+            this.revoked();
+          } else if (!typed) {
+            // Sin conexión o servidor caído: el kiosko sigue siendo válido, se reintenta solo
+            this.connecting = { name: this.terminal.storedName(), retrying: true };
+            this.retryTimer = setTimeout(() => this.connect(), RETRY_SECONDS * 1000);
+          } else {
+            this.activationError = this.isRevoked(e) ? 'Código de activación no válido.' : errorMessage(e);
+          }
         },
       });
   }
@@ -265,16 +310,6 @@ export class KioskoComponent implements OnInit, OnDestroy {
     return context.getImageData(0, 0, width, height);
   }
 
-  /** Foto de evidencia de quién checó (JPEG en data URL). */
-  private photo(): string | null {
-    const video = this.video?.nativeElement;
-    if (!this.cameraReady || !video) {
-      return null;
-    }
-    this.grabFrame(video, 320);
-    return this.canvas.toDataURL('image/jpeg', 0.7);
-  }
-
   pressKey(key: string): void {
     const isNumber = this.keypadStep === 'number';
     const value = isNumber ? this.employeeNumber : this.pin;
@@ -323,7 +358,7 @@ export class KioskoComponent implements OnInit, OnDestroy {
   private punch(payload: Record<string, string | boolean>): void {
     this.busy = true;
     this.failure = null;
-    this.terminal.punch(this.token!, { ...payload, photo: this.photo() }).subscribe({
+    this.terminal.punch(this.token!, payload).subscribe({
       next: (result) => {
         this.busy = false;
         this.keypadOpen = false;

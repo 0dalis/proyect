@@ -1,6 +1,8 @@
-import { DatePipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { Component, Input, OnChanges } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { DashboardData, TeamGroup } from '../../../models';
+import { AuthService } from '../../../services/auth.service';
 import { HelpTipComponent } from '../../shippets/help-tip/help-tip.component';
 import { StatusChartComponent } from '../../shippets/status-chart/status-chart.component';
 import { TEAM_STATE_META, TEAM_STATE_ORDER } from '../team-states';
@@ -27,7 +29,7 @@ interface GroupSegment {
 @Component({
   selector: 'app-inicio-mes',
   standalone: true,
-  imports: [NgIf, NgFor, DatePipe, HelpTipComponent, StatusChartComponent],
+  imports: [NgIf, NgFor, NgClass, DatePipe, RouterLink, HelpTipComponent, StatusChartComponent],
   templateUrl: './inicio-mes.component.html',
   styleUrl: '../inicio-bloque.css',
 })
@@ -40,8 +42,20 @@ export class InicioMesComponent implements OnChanges {
   gaugeLabel = '';
   legend: { label: string; color: string }[] = [];
   blocks: { title: string; groups: (TeamGroup & { segments: GroupSegment[] })[] }[] = [];
+  /** Meta de asistencia diaria que fija el dueño en Configuración. */
+  goal = 90;
+  /** Puntos de puntualidad contra los 30 días anteriores (null = sin comparación). */
+  punctualityDelta: number | null = null;
+  /** El dueño puede quitarle "Ver empleados" a un gerente: entonces el nombre no es enlace. */
+  canOpenEmployees = false;
+
+  constructor(private auth: AuthService) {}
 
   ngOnChanges(): void {
+    this.goal = this.auth.user?.company?.attendance_goal ?? 90;
+    this.canOpenEmployees = this.auth.can('employees.view');
+    const { current, previous } = this.data.punctuality;
+    this.punctualityDelta = current !== null && previous !== null ? current - previous : null;
     const month = this.data.month;
     const meta = TEAM_STATE_META;
     const slices = [

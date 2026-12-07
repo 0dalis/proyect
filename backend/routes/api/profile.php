@@ -10,9 +10,8 @@ Route::prefix('me')->group(function(){
     Route::get('profile', [profileController::class,'show'])                                                   ->name('web.sesion.perfil.datos');
     Route::put('profile', [profileController::class,'update'])->middleware('throttle:10,1')                    ->name('web.sesion.perfil.datos.guardar');
     Route::post('sessions/close', [profileController::class,'destroyOtherSessions'])->middleware('throttle:6,1')->name('web.sesion.perfil.sesiones.cerrar');
-    // App: historial, reporte y home office del propio empleado
+    // App: historial y home office del propio empleado
     Route::get('stats', [employeeProfileController::class,'myStats'])                                          ->name('web.sesion.perfil.estadisticas');
-    Route::post('report.pdf', [employeeProfileController::class,'myReport'])->middleware('throttle:10,1')       ->name('web.sesion.perfil.reporte');
     Route::get('home-office', [homeOfficeController::class,'mine'])                                            ->name('web.sesion.perfil.home-office');
     // Plan Free: vio completo el anuncio recompensado
     Route::post('ad-free', [profileController::class,'adFree'])->middleware('throttle:6,1')                    ->name('mobile.sesion.sin-anuncios');

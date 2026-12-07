@@ -2,7 +2,12 @@
   <section class="card lg:col-span-8">
     <h3 class="text-base">Asistencia de los últimos 14 días</h3>
     <p class="mb-3 text-sm text-neutral-500">Empleados por día según su horario · hoy cuenta a los que ya debieron entrar</p>
-    <app-status-chart type="bar" [data]="data.series" [height]="230"></app-status-chart>
+    <app-status-chart type="bar" [data]="data.series" [height]="230" [goal]="goal"></app-status-chart>
+    <p class="-mt-7 flex items-center gap-1.5 text-xs text-neutral-500">
+      <span class="size-2.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+      Fecha en ámbar: ese día la asistencia quedó debajo de la meta ({{ goal }}%)
+      <app-help-tip text="El dueño fija la meta en Configuración. Asistencia del día = quienes entraron entre quienes debían trabajar; vacaciones y permisos no cuentan."></app-help-tip>
+    </p>
   </section>
 
   <!-- Este mes: medio anillo (estilo TailAdmin) con la asistencia al centro -->
@@ -49,11 +54,35 @@
         <span class="truncate text-xs text-neutral-500" [title]="slice.label">{{ slice.label }}</span>
       </div>
     </div>
+
+    <!-- Puntualidad (con tendencia) y horas extra del mes -->
+    <div class="mt-3 grid grid-cols-2 gap-3">
+      <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="flex items-center gap-1 text-xs text-neutral-500">
+          Puntualidad
+          <app-help-tip text="Entradas a tiempo de los últimos 30 días. La flecha compara con los 30 días anteriores."></app-help-tip>
+        </div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-xl font-semibold tabular-nums">{{ data.punctuality.current ?? '—' }}{{ data.punctuality.current !== null ? '%' : '' }}</span>
+          <span *ngIf="punctualityDelta !== null" class="text-xs font-medium" [ngClass]="punctualityDelta >= 0 ? 'text-green-600' : 'text-red-600'">
+            <i class="bi" [ngClass]="punctualityDelta >= 0 ? 'bi-arrow-up' : 'bi-arrow-down'" aria-hidden="true"></i>
+            {{ punctualityDelta >= 0 ? '+' : '' }}{{ punctualityDelta }} pts
+          </span>
+        </div>
+      </div>
+      <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
+        <div class="flex items-center gap-1 text-xs text-neutral-500">
+          Horas extra
+          <app-help-tip text="Tiempo trabajado después de la salida del turno, del 1 del mes a hoy."></app-help-tip>
+        </div>
+        <span class="text-xl font-semibold tabular-nums">{{ data.month.overtime_hours }} h</span>
+      </div>
+    </div>
   </section>
 </div>
 
 <!-- Fila de tarjetas chicas (solo las que tienen algo): tantas columnas como tarjetas haya -->
-<div *ngIf="blocks.length || data.upcoming_vacations.length" class="grid gap-5 lg:auto-cols-fr lg:grid-flow-col">
+<div *ngIf="blocks.length || data.upcoming_vacations.length || data.month.top_lates.length" class="grid gap-5 lg:auto-cols-fr lg:grid-flow-col">
   <section *ngIf="blocks.length" class="card">
     <ng-container *ngFor="let block of blocks; let first = first">
       <h3 class="mb-3 text-base" [class.mt-5]="!first">{{ block.title }}</h3>
@@ -73,6 +102,17 @@
       <span *ngFor="let item of legend" class="inline-flex items-center gap-1">
         <span class="size-2.5 rounded-full" [style.background]="item.color"></span>{{ item.label }}
       </span>
+    </div>
+  </section>
+
+  <!-- Con quién hablar: más retardos del mes -->
+  <section *ngIf="data.month.top_lates.length" class="card">
+    <h3 class="mb-2 text-base">Más retardos del mes</h3>
+    <div *ngFor="let person of data.month.top_lates" class="flex items-center gap-2 border-b border-neutral-100 py-2 text-sm last:border-0 dark:border-neutral-800">
+      <a *ngIf="canOpenEmployees; else plain" [routerLink]="['/panel/empleados', person.public_id]" class="min-w-0 flex-1 truncate">{{ person.name }}</a>
+      <ng-template #plain><span class="min-w-0 flex-1 truncate">{{ person.name }}</span></ng-template>
+      <span class="text-xs text-neutral-500 tabular-nums">{{ person.minutes_late }} min</span>
+      <span class="badge late tabular-nums">{{ person.lates }}</span>
     </div>
   </section>
 

@@ -14,9 +14,9 @@
     </button>
   </div>
 
-  <form *ngIf="editing" class="flex items-center gap-1.5" (ngSubmit)="commit()" (keydown.escape)="cancel()">
+  <form *ngIf="editing" class="flex flex-wrap items-center gap-1.5" (ngSubmit)="commit()" (keydown.escape)="cancel()">
     <ng-container [ngSwitch]="type">
-      <select *ngSwitchCase="'select'" #field name="value" [(ngModel)]="draft" class="!py-1" [disabled]="saving">
+      <select *ngSwitchCase="'select'" #field name="value" [(ngModel)]="draft" class="!py-1 min-w-[8.5rem] flex-1" [disabled]="saving">
         <option *ngFor="let option of options" [value]="option.value">{{ option.label }}</option>
       </select>
       <input
@@ -28,7 +28,7 @@
         maxlength="6"
         placeholder="6 dígitos"
         [(ngModel)]="draft"
-        class="!py-1"
+        class="!py-1 min-w-[8.5rem] flex-1"
         [disabled]="saving"
       />
       <input
@@ -38,7 +38,7 @@
         [type]="type"
         [placeholder]="placeholder"
         [(ngModel)]="draft"
-        class="!py-1"
+        class="!py-1 min-w-[8.5rem] flex-1"
         [disabled]="saving"
       />
     </ng-container>

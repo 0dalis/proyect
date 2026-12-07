@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message badge="SEGURIDAD">
 # Hola
 
 Recibimos una solicitud para restablecer la contraseña de tu cuenta.

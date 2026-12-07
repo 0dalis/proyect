@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -39,7 +40,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   late DateTime? _from = widget.initialDate;
   DateTime? _to;
   TimeOfDay? _time;
-  PlatformFile? _file;
+  XFile? _file;
   bool _sending = false;
 
   /// Inicio de registro: antes no hay días que pedir ni justificar.
@@ -74,7 +75,13 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
   bool get _usesTime =>
       const {'late_arrival', 'early_departure'}.contains(_type);
   bool get _allowsAttachment =>
-      const {'leave', 'leave_unpaid', 'justification'}.contains(_type);
+      const {
+        'justification',
+        'late_arrival',
+        'early_departure',
+        'leave',
+        'leave_unpaid',
+      }.contains(_type);
 
   int get _days =>
       _from == null ? 0 : (_to ?? _from!).difference(_from!).inDays + 1;
@@ -127,7 +134,19 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
       if (mounted) showMessage(context, 'El archivo pesa más de 5 MB.');
       return;
     }
-    setState(() => _file = file);
+    setState(() => _file = file.xFile);
+  }
+
+  /// Foto en el momento con la cámara trasera (receta, la avería del metro).
+  Future<void> _takePhoto() async {
+    final photo = await ImagePicker().pickImage(
+      source: ImageSource.camera,
+      preferredCameraDevice: CameraDevice.rear,
+      imageQuality: 70,
+      maxWidth: 1600,
+    );
+    if (photo == null) return;
+    setState(() => _file = photo);
   }
 
   Future<void> _submit() async {
@@ -260,18 +279,44 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
               ),
             ),
             if (_allowsAttachment) ...[
-              OutlinedButton.icon(
-                onPressed: _pickFile,
-                icon: const Icon(LucideIcons.paperclip),
-                label: Text(
-                  _file == null ? 'Adjuntar archivo (opcional)' : _file!.name,
-                  overflow: TextOverflow.ellipsis,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _takePhoto,
+                      icon: const Icon(LucideIcons.camera),
+                      label: const Text('Tomar foto'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _pickFile,
+                      icon: const Icon(LucideIcons.paperclip),
+                      label: const Text('Elegir archivo'),
+                    ),
+                  ),
+                ],
               ),
+              if (_file != null)
+                Row(
+                  children: [
+                    const Icon(LucideIcons.fileCheck, size: 16),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(_file!.name, overflow: TextOverflow.ellipsis),
+                    ),
+                    IconButton(
+                      tooltip: 'Quitar adjunto',
+                      icon: const Icon(LucideIcons.x, size: 18),
+                      onPressed: () => setState(() => _file = null),
+                    ),
+                  ],
+                ),
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Foto o PDF de hasta 5 MB (receta, comprobante).',
+                  'Opcional. Foto o PDF de hasta 5 MB (receta, comprobante).',
                   style: TextStyle(
                     fontSize: 12,
                     color: Theme.of(context).colorScheme.outline,

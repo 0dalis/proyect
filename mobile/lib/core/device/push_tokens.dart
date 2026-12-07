@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -16,6 +17,28 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 /// funciona igual, solo sin push.
 class PushTokens {
   bool _ready = false;
+  final _received = StreamController<void>.broadcast();
+
+  /// Llegó un push con la app abierta: la campana se actualiza sin esperar.
+  Stream<void> get received => _received.stream;
+
+  /// Para refrescar la campana por otra razón (se leyó un aviso abierto desde un push).
+  void bellChanged() => _received.add(null);
+
+  // Sin broadcast: guarda el toque que abrió la app hasta que alguien escuche
+  final _opened = StreamController<Map<String, dynamic>>();
+
+  /// Datos del push que se tocó (type, subject_type, subject_id), en cualquier estado de la app.
+  Stream<Map<String, dynamic>> get opened => _opened.stream;
+
+  void _openPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    try {
+      _opened.add((jsonDecode(payload) as Map).cast<String, dynamic>());
+    } catch (_) {
+      // Notificación sin datos: solo abre la app
+    }
+  }
 
   Future<bool> _init() async {
     if (_ready) return true;
@@ -26,6 +49,11 @@ class PushTokens {
       // El token no depende del permiso (solo si se muestra): no se espera la respuesta
       FirebaseMessaging.instance.requestPermission().ignore();
       await _showWhileOpen();
+      // En segundo plano lo pinta Android; al tocarlo, Firebase avisa aquí
+      FirebaseMessaging.onMessageOpenedApp.listen((m) => _opened.add(m.data));
+      // La app estaba cerrada y se abrió desde la notificación
+      final initial = await FirebaseMessaging.instance.getInitialMessage();
+      if (initial != null) _opened.add(initial.data);
       _ready = true;
     } catch (e) {
       debugPrint('[push] Firebase no está disponible: $e');
@@ -40,9 +68,15 @@ class PushTokens {
     final local = FlutterLocalNotificationsPlugin();
     await local.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_stat_asistcontrol'),
       ),
+      onDidReceiveNotificationResponse: (r) => _openPayload(r.payload),
     );
+    // Se pintó con la app abierta, se cerró la app y luego se tocó
+    final launch = await local.getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp ?? false) {
+      _openPayload(launch!.notificationResponse?.payload);
+    }
     const channel = AndroidNotificationDetails(
       'asistcontrol_avisos',
       'Avisos de AsistControl',
@@ -51,6 +85,7 @@ class PushTokens {
       priority: Priority.high,
     );
     FirebaseMessaging.onMessage.listen((message) {
+      _received.add(null);
       final notification = message.notification;
       if (notification == null) return;
       local
@@ -59,6 +94,7 @@ class PushTokens {
             title: notification.title,
             body: notification.body,
             notificationDetails: const NotificationDetails(android: channel),
+            payload: jsonEncode(message.data),
           )
           .catchError(
             (Object e) => debugPrint('[push] no se pudo mostrar: $e'),

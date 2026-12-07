@@ -1,5 +1,5 @@
 @php($url = rtrim(config('app.frontend_url'), '/').'/panel/suscripcion')
-<x-mail::message>
+<x-mail::message badge="PAGO">
 # Hola, {{ $object->user->name }}
 
 No pudimos cobrar la suscripción del plan {{ $object->company->plan->name }} de {{ $object->company->name }}.

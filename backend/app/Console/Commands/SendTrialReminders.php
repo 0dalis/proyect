@@ -24,6 +24,7 @@ class sendTrialReminders extends Command{
             $companies = Company::query()
                 ->where('status', CompanyStatus::Trial)
                 ->whereNotNull('trial_ends_at')
+                ->whereNull('plan_ends_at')
                 ->with('plan', 'owner')
                 ->get();
 

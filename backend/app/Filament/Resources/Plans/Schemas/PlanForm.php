@@ -55,6 +55,9 @@ class PlanForm
                             TextInput::make('included_employees')->label('Empleados incluidos')->required()->integer()->minValue(1),
                             TextInput::make('included_offices')->label('Oficinas incluidas')->integer()->minValue(1)
                                 ->placeholder('Ilimitadas')->helperText('Vacío = ilimitadas (planes de pago).'),
+                            TextInput::make('punch_photo_days')->label('Días que se guardan las fotos de checada')
+                                ->required()->integer()->minValue(0)->maxValue(3650)->default(0)
+                                ->helperText('0 = el plan no incluye la foto del lugar de trabajo. Los adjuntos de solicitudes se guardan siempre.'),
                         ]),
                     Section::make('Stripe')
                         ->description('Los llena plans:sync-stripe. Cámbialos solo si sabes lo que haces.')

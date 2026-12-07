@@ -14,7 +14,7 @@
   </div>
 </section>
 
-<app-modal *ngIf="isDeleteModalOpen" heading="Eliminar perfil de empresa de AsistControl" (closed)="closeDeleteModal()">
+<app-modal icon="exclamation-octagon" tone="danger" subtitle="Esta acción no se puede deshacer" *ngIf="isDeleteModalOpen" heading="Eliminar perfil de empresa de AsistControl" (closed)="closeDeleteModal()">
   <div
     class="mb-4 flex gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-400"
   >

@@ -36,6 +36,8 @@ class Company extends Model{
         'bonuses_enabled',
         // Pre-nómina: séptimo día proporcional
         'deduct_seventh_day',
+        // Meta de asistencia diaria (%) del inicio
+        'attendance_goal',
         'timezone',
         'trial_ends_at',
         'billing_interval',
@@ -48,7 +50,11 @@ class Company extends Model{
         'payroll_enabled' => 'boolean',
         'bonuses_enabled' => 'boolean',
         'deduct_seventh_day' => 'boolean',
+        'attendance_goal' => 'integer',
         'trial_ends_at' => 'datetime',
+        'renews_at' => 'datetime',
+        'plan_ends_at' => 'datetime',
+        'plan_end_reminder_sent_at' => 'datetime',
         'trial_reminder_sent_at' => 'datetime',
         'trial_charge_notice_sent_at' => 'datetime',
         'activated_at' => 'datetime',
@@ -123,6 +129,21 @@ class Company extends Model{
     }
 
     /** null = ilimitadas (planes de pago); Free tiene 1. */
+    // Primer cobro de la prueba: Stripe cobra un día antes de que termine (planSelectionController)
+    public function firstChargeOn(): ?Carbon{
+        return $this->trial_ends_at?->copy()->subDay();
+    }
+
+    // Con el pago vencido, el día en que billing:downgrade-overdue la pasa a Free
+    public function downgradeOn(): ?Carbon{
+        return $this->past_due_since?->copy()->addDays(\App\Mail\billing\mailPagoFallido::GRACE_DAYS);
+    }
+
+    // Días que se guardan las fotos de checada; 0 = su plan no incluye fotos
+    public function punchPhotoDays(): int{
+        return (int) $this->plan->punch_photo_days;
+    }
+
     public function officeLimit(): ?int{
         return $this->plan->included_offices === null ? null : max($this->plan->included_offices, (int) $this->custom_office_limit);
     }

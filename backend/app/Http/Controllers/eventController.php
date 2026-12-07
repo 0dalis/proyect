@@ -23,8 +23,10 @@ class eventController extends Controller{
 
     // ---------- Panel ----------
 
+    /** ?from=&to= (días de la empresa) filtran por la fecha del evento, no por cuándo se creó. */
     public function index(Request $request): JsonResponse{
-        $events = Event::query()
+        $request->validate(self::rangeRules());
+        $events = $this->inRange(Event::query(), 'starts_at', $request)
             ->withCount([
                 'invitees',
                 'invitees as going_count' => fn ($q) => $q->where('event_employee.response', Event::GOING),

@@ -24,12 +24,34 @@ export interface PromptOptions extends ConfirmOptions {
   max?: string;
 }
 
-/** Paleta de src/styles.css (paso 600, el de los botones). SweetAlert necesita el hex, no var(). */
-const ICON_COLORS: Record<DialogVariant, string> = {
-  primary: '#1e6ef4', // --color-blue-600
-  danger: '#dc2626', // --color-red-600
-  warning: '#d97706', // --color-amber-600
+/**
+ * Ícono en cuadro redondeado de color (como los kpi-icon del panel) en lugar del
+ * círculo con borde de SweetAlert. El color sale del tono; el glifo, del tipo de ícono.
+ */
+const ICON_TONES: Record<DialogVariant, string> = {
+  primary: 'blue',
+  danger: 'red',
+  warning: 'amber',
 };
+
+const ICON_GLYPHS: Record<SweetAlertIcon, string> = {
+  question: 'bi-question-lg',
+  warning: 'bi-exclamation-triangle',
+  error: 'bi-x-lg',
+  info: 'bi-info-lg',
+  success: 'bi-check-lg',
+};
+
+function iconOptions(variant: DialogVariant, icon: SweetAlertIcon | undefined) {
+  if (!icon) {
+    return {};
+  }
+  return {
+    icon,
+    iconHtml: `<i class="bi ${ICON_GLYPHS[icon]}" aria-hidden="true"></i>`,
+    customIcon: `app-swal__icon app-swal__icon--${ICON_TONES[variant]}`,
+  };
+}
 
 const CONFIRM_CLASSES: Record<DialogVariant, string> = {
   primary: 'btn btn-primary',
@@ -82,15 +104,15 @@ export class DialogService {
 
   async confirm(options: ConfirmOptions): Promise<boolean> {
     const variant = options.variant ?? 'primary';
+    const { customIcon, ...icon } = iconOptions(variant, options.icon ?? (variant === 'primary' ? 'question' : 'warning'));
     const result = await this.base.fire({
       title: options.title,
       text: options.text,
-      icon: options.icon ?? (variant === 'primary' ? 'question' : 'warning'),
-      iconColor: ICON_COLORS[variant],
+      ...icon,
       showCancelButton: true,
       confirmButtonText: options.confirmText ?? 'Confirmar',
       cancelButtonText: options.cancelText ?? 'Cancelar',
-      customClass: { ...BASE_CLASSES, confirmButton: CONFIRM_CLASSES[variant] },
+      customClass: { ...BASE_CLASSES, icon: customIcon, confirmButton: CONFIRM_CLASSES[variant] },
     });
     return result.isConfirmed;
   }
@@ -101,11 +123,11 @@ export class DialogService {
    */
   async prompt(options: PromptOptions): Promise<string | null> {
     const variant = options.variant ?? 'primary';
+    const { customIcon, ...icon } = iconOptions(variant, options.icon);
     const result = await this.base.fire({
       title: options.title,
       text: options.text,
-      icon: options.icon,
-      iconColor: ICON_COLORS[variant],
+      ...icon,
       input: options.inputType ?? 'textarea',
       inputLabel: options.inputLabel,
       inputPlaceholder: options.placeholder,
@@ -114,7 +136,7 @@ export class DialogService {
       showCancelButton: true,
       confirmButtonText: options.confirmText ?? 'Confirmar',
       cancelButtonText: options.cancelText ?? 'Cancelar',
-      customClass: { ...BASE_CLASSES, confirmButton: CONFIRM_CLASSES[variant] },
+      customClass: { ...BASE_CLASSES, icon: customIcon, confirmButton: CONFIRM_CLASSES[variant] },
       inputValidator: (value: string) =>
         options.required && !value?.trim() ? (options.inputType === 'date' ? 'Elige una fecha.' : 'Escribe un motivo.') : null,
     });

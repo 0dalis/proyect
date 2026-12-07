@@ -16,6 +16,14 @@ import {
   StatsPeriod,
 } from '../models';
 import { ImportRow } from '../utils/employee-import';
+
+/** created: total · activated: ya organizados (filas completas) · pending: quedan por organizar. */
+export interface ImportResult {
+  created: number;
+  activated: number;
+  with_app: number;
+  pending: number;
+}
 import { OrganizacionService } from './organizacion.service';
 import { QueryParams, toParams } from '../utils/params';
 
@@ -29,6 +37,9 @@ export interface OrganizeRow {
   contract_ends_on: string | null;
   app_access: boolean;
   email: string | null;
+  /** Antigüedad real y puesto (opcionales; vacíos no borran lo que vino en la carga). */
+  hired_on: string | null;
+  position: string | null;
 }
 
 export interface RemotePeriodPayload {
@@ -119,8 +130,9 @@ export class EmpleadoService {
   }
 
   /** Carga masiva: nombre, apellidos y sueldo. Quedan "sin organizar". */
-  importEmployees(rows: ImportRow[]): Observable<{ created: number; pending: number }> {
-    return this.http.post<{ created: number; pending: number }>(`${this.api}/employees/import`, { rows });
+  /** appAccess: da la app a quienes traigan correo y queden organizados. */
+  importEmployees(rows: ImportRow[], appAccess = false): Observable<ImportResult> {
+    return this.http.post<ImportResult>(`${this.api}/employees/import`, { rows, app_access: appAccess });
   }
 
   /** Empleados a los que falta oficina, turno, área o tipo. */

@@ -70,18 +70,22 @@ export class LandingFeaturesComponent {
   roles = [
     {
       name: 'Dueño',
+      icon: 'key',
       text: 'La cuenta maestra. Todos los permisos, nombra administradores y decide qué puede hacer cada rol.',
     },
     {
       name: 'Administrador',
+      icon: 'person-gear',
       text: 'Recursos Humanos: empleados, vacaciones, justificaciones, turnos, sueldos y bonos.',
     },
     {
       name: 'Gerente',
+      icon: 'diagram-3',
       text: 'Ve a su área y autoriza justificaciones y retardos, si el dueño se lo permite.',
     },
     {
       name: 'Empleado',
+      icon: 'person',
       text: 'Checa asistencia, pide permisos y vacaciones, y recibe los avisos de la empresa.',
     },
   ];

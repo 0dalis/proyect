@@ -38,7 +38,7 @@ class employeeController extends Controller{
             ->when($request->string('status')->toString(), fn ($query, $status) => $query->where('status', $status))
             ->when($request->integer('area_id'), fn ($query, $areaId) => $query->where('area_id', $areaId))
             ->orderBy('first_name')
-            ->paginate($request->integer('per_page', 25));
+            ->paginate(min(1000, max(1, $request->integer('per_page', 25))));
 
         $users = User::query()->where('company_id', $request->user()->company_id)
             ->whereIn('employee_id', $employees->pluck('id'))

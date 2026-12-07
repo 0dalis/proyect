@@ -9,7 +9,7 @@ body *:not(html):not(style):not(br):not(tr):not(code) {
 
 body {
     -webkit-text-size-adjust: none;
-    background-color: #f1f5f9;
+    background-color: #eef2f7;
     color: #334155;
     height: 100%;
     line-height: 1.5;
@@ -27,7 +27,7 @@ blockquote {
 }
 
 a {
-    color: #2563eb;
+    color: #1e6ef4;
 }
 
 a img {
@@ -35,8 +35,10 @@ a img {
 }
 
 h1 {
-    color: #1e293b;
-    font-size: 20px;
+    color: #0f172a;
+    font-size: 24px;
+    letter-spacing: -0.4px;
+    line-height: 1.25;
     font-weight: 800;
     margin-top: 0;
     text-align: left;
@@ -83,9 +85,9 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #f1f5f9;
+    background-color: #eef2f7;
     margin: 0;
-    padding: 0;
+    padding: 32px 12px 0;
     width: 100%;
 }
 
@@ -98,44 +100,63 @@ img {
     width: 100%;
 }
 
-/* Encabezado de marca */
+/* Encabezado: logo, etiqueta del tipo de correo y línea azul */
 
 .header {
-    padding: 32px 0 20px;
-    text-align: center;
+    padding: 26px 36px 0;
 }
 
-.header a {
-    color: #1e293b;
-    font-size: 20px;
-    font-weight: 800;
-    text-decoration: none;
-}
-
-.brand-mark {
-    background-color: #1e293b;
-    border-radius: 10px;
-    color: #ffffff;
+.brand-logo {
+    border: 0;
     display: inline-block;
-    font-size: 16px;
-    font-weight: 800;
-    height: 32px;
-    line-height: 32px;
+    height: 30px;
     margin-right: 8px;
-    text-align: center;
     vertical-align: middle;
-    width: 32px;
+    width: 30px;
 }
 
 .brand-name {
-    color: #1e293b;
+    color: #0f172a;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.3px;
     vertical-align: middle;
 }
 
-.brand-tagline {
-    color: #94a3b8;
-    font-size: 12px;
-    margin-top: 6px;
+.header-badge {
+    background-color: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-radius: 999px;
+    color: #1e6ef4;
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 5px 10px;
+    white-space: nowrap;
+}
+
+.header-rule {
+    background-color: #1e6ef4;
+    border-radius: 99px;
+    font-size: 1px;
+    height: 3px;
+    line-height: 3px;
+    margin-top: 18px;
+}
+
+/* Antetítulo (nombre de la empresa) y línea bajo el título */
+
+.eyebrow {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+}
+
+.meta {
+    color: #64748b;
 }
 
 /* Cuerpo */
@@ -144,9 +165,9 @@ img {
     -premailer-cellpadding: 0;
     -premailer-cellspacing: 0;
     -premailer-width: 100%;
-    background-color: #f1f5f9;
-    border-bottom: 1px solid #f1f5f9;
-    border-top: 1px solid #f1f5f9;
+    background-color: #eef2f7;
+    border-bottom: 1px solid #eef2f7;
+    border-top: 1px solid #eef2f7;
     margin: 0;
     padding: 0;
     width: 100%;
@@ -157,11 +178,9 @@ img {
     -premailer-cellspacing: 0;
     -premailer-width: 570px;
     background-color: #ffffff;
-    border-color: #e2e8f0;
+    border: 1px solid #e2e8f0;
     border-radius: 16px;
-    border-top: 4px solid #3b82f6;
-    border-width: 1px;
-    box-shadow: 0 10px 30px rgba(30, 41, 59, 0.08);
+    box-shadow: 0 12px 32px rgba(30, 64, 175, 0.10);
     margin: 0 auto;
     padding: 0;
     width: 570px;
@@ -257,7 +276,7 @@ img {
 
 .button {
     -webkit-text-size-adjust: none;
-    border-radius: 10px;
+    border-radius: 999px;
     color: #fff;
     display: inline-block;
     font-weight: 700;
@@ -267,11 +286,11 @@ img {
 
 .button-blue,
 .button-primary {
-    background-color: #3b82f6;
-    border-bottom: 12px solid #3b82f6;
-    border-left: 22px solid #3b82f6;
-    border-right: 22px solid #3b82f6;
-    border-top: 12px solid #3b82f6;
+    background-color: #1e6ef4;
+    border-bottom: 13px solid #1e6ef4;
+    border-left: 28px solid #1e6ef4;
+    border-right: 28px solid #1e6ef4;
+    border-top: 13px solid #1e6ef4;
 }
 
 .button-green,
@@ -295,19 +314,21 @@ img {
 /* Recuadros (credenciales, montos) */
 
 .panel {
-    border-left: #3b82f6 solid 4px;
     margin: 21px 0;
 }
 
 .panel-content {
-    background-color: #eff6ff;
-    border-radius: 0 10px 10px 0;
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 3px solid #1e6ef4;
+    border-radius: 12px;
     color: #334155;
     padding: 16px;
 }
 
 .panel-content p {
     color: #334155;
+    margin-bottom: 6px;
 }
 
 .panel-item {
@@ -322,3 +343,37 @@ img {
 .break-all {
     word-break: break-all;
 }
+
+/* Cifras (x-mail::stats) */
+
+.stats {
+    margin: 20px 0 24px;
+}
+
+.stat-cell {
+    padding: 0 4px;
+}
+
+.stat {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 6px;
+    text-align: center;
+}
+
+.stat-label {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.stat-value {
+    color: #0f172a;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.stat-neutral { background-color: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+.stat-success { background-color: #f0fdf4; border-color: #dcfce7; color: #15803d; }
+.stat-warning { background-color: #fffbeb; border-color: #fef3c7; color: #b45309; }
+.stat-danger { background-color: #fef2f2; border-color: #fee2e2; color: #b91c1c; }

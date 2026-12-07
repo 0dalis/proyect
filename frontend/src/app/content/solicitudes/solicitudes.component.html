@@ -91,7 +91,7 @@
   ></app-paginator>
 </div>
 
-<app-modal *ngIf="isRequestModalOpen" heading="Nueva solicitud" (closed)="closeRequestModal()">
+<app-modal icon="inbox" subtitle="Permiso, vacaciones o justificación" *ngIf="isRequestModalOpen" heading="Nueva solicitud" (closed)="closeRequestModal()">
   <form [formGroup]="requestForm" (ngSubmit)="saveRequest()" class="grid gap-4">
     <div>
       <label class="label" for="rq-type">Tipo</label>
@@ -141,6 +141,20 @@
       <label class="label" for="rq-reason">Motivo</label>
       <textarea id="rq-reason" rows="3" class="field" formControlName="reason" [class.invalid]="isFieldInvalid('reason')"></textarea>
       <p *ngIf="isFieldInvalid('reason')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('reason') }}</p>
+    </div>
+
+    <div *ngIf="allowsAttachment">
+      <label class="label" for="rq-attachment">Comprobante (opcional)</label>
+      <input
+        id="rq-attachment"
+        type="file"
+        accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
+        class="field"
+        aria-describedby="rq-attachment-hint"
+        (change)="onAttachment($event)"
+      />
+      <p *ngIf="attachmentError" class="mt-1 text-xs text-red-600" role="alert">{{ attachmentError }}</p>
+      <p id="rq-attachment-hint" class="mt-1 text-xs text-neutral-500">Foto o PDF de hasta 5 MB: una receta, un comprobante o la foto de lo que pasó.</p>
     </div>
   </form>
 

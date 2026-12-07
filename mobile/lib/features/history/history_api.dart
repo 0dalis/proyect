@@ -1,7 +1,4 @@
-import 'dart:io';
 
-import 'package:open_filex/open_filex.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/widgets.dart';
@@ -115,17 +112,5 @@ class HistoryApi {
           .toList(),
       DateTime.tryParse(data['tracked_since'] as String? ?? ''),
     );
-  }
-
-  /// Descarga el PDF del periodo y lo abre con el visor del celular.
-  Future<void> openReport(String period, DateTime date) async {
-    final bytes = await _api.download(
-      'me/report.pdf?period=$period&date=${ymd(date)}',
-      usePost: true,
-    );
-    final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/reporte-asistencia-${ymd(date)}.pdf');
-    await file.writeAsBytes(bytes, flush: true);
-    await OpenFilex.open(file.path, type: 'application/pdf');
   }
 }

@@ -102,6 +102,10 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() legend = true;
   /** Texto después del valor en el tooltip, p. ej. " empleados". */
   @Input() unit = '';
+  /** Etiquetas del eje X resaltadas en ámbar (p. ej. días debajo de la meta). */
+  @Input() flagged: boolean[] = [];
+  /** Línea extra al pie del tooltip, una por etiqueta. */
+  @Input() footers: string[] = [];
 
   @ViewChild('canvas') canvas!: ElementRef<HTMLCanvasElement>;
 
@@ -148,6 +152,9 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
     const surface = dark ? this.resolve('var(--color-neutral-900)') : '#ffffff';
     const font = { family: getComputedStyle(this.host.nativeElement).fontFamily, size: 12 };
     const unit = this.unit;
+    const flagged = this.flagged;
+    const footers = this.footers;
+    const warning = this.resolve(CHART_COLORS.warning);
     const legend = {
       display: this.legend,
       position: 'bottom' as const,
@@ -224,10 +231,22 @@ export class ChartComponent implements AfterViewInit, OnChanges, OnDestroy {
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend,
-          tooltip: { callbacks: { label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw}${unit}` } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw}${unit}`,
+              footer: (items) => footers[items[0]?.dataIndex] ?? '',
+            },
+          },
         },
         scales: {
-          x: { stacked: bar, grid: { display: false }, ticks: { color: text, font } },
+          x: {
+            stacked: bar,
+            grid: { display: false },
+            ticks: {
+              color: (ctx) => (flagged[ctx.index] ? warning : text),
+              font: (ctx) => (flagged[ctx.index] ? { ...font, weight: 'bold' } : font),
+            },
+          },
           y: {
             stacked: bar,
             beginAtZero: true,

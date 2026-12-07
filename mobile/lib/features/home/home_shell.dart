@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -38,8 +40,14 @@ List<AppModule> modulesFor(CurrentUser user) {
       ),
       AppModule('Home Office', LucideIcons.house, '/home-office'),
       AppModule('Historial', LucideIcons.history, '/history'),
-      AppModule('Eventos', LucideIcons.calendarDays, '/events'),
     ],
+    // Avisos y eventos son de Plus y Premium: sin el módulo no hay nada que ver
+    if (isEmployee && user.modules.contains('announcements'))
+      const AppModule('Avisos', LucideIcons.megaphone, '/announcements'),
+    if (user.modules.contains('announcements'))
+      const AppModule('Noticias', LucideIcons.newspaper, '/news'),
+    if (isEmployee && user.modules.contains('events'))
+      const AppModule('Eventos', LucideIcons.calendarDays, '/events'),
     if (isEmployee && user.bonusesEnabled)
       const AppModule('Bonos', LucideIcons.trophy, '/bonuses'),
     if (user.canApprove)
@@ -85,6 +93,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
   int _unread = 0;
   final _opened = {0};
+  StreamSubscription<void>? _pushes;
 
   @override
   void initState() {
@@ -93,6 +102,8 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     if (widget.session.user?.showAds ?? false) AdsService.instance.prepare();
     // Sin polling: la campana se actualiza al abrir, al volver a primer plano y al salir de notificaciones
     WidgetsBinding.instance.addObserver(this);
+    // Y al llegar un push con la app abierta (aviso, evento, solicitud…)
+    _pushes = widget.session.bellChanged.listen((_) => _refreshUnread());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final notice = widget.session.consumeNotice();
       if (notice != null && mounted) showMessage(context, notice);
@@ -102,6 +113,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _pushes?.cancel();
     super.dispose();
   }
 

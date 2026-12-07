@@ -1,21 +1,26 @@
-<app-modal heading="Carga masiva de empleados" size="lg" (closed)="closed.emit()">
+<app-modal icon="file-earmark-spreadsheet" subtitle="Da de alta a muchos empleados a la vez desde Excel o CSV" heading="Carga masiva de empleados" size="lg" (closed)="closed.emit()">
   <p class="mb-2 text-sm text-neutral-700 dark:text-neutral-300">
-    Copia las columnas desde Excel y pégalas aquí, o sube un archivo CSV. Van en este orden:
-    <strong>nombre</strong>, <strong>apellidos</strong> y <strong>sueldo</strong> (opcional):
-    <code>M:9500</code> si es mensual o <code>D:450</code> si es diario.
+    Copia las columnas desde Excel y pégalas aquí, o sube un archivo CSV. Solo <strong>nombre</strong> y
+    <strong>apellidos</strong> son obligatorios; las demás columnas son opcionales.
   </p>
-  <p class="mb-3 text-sm text-neutral-500">
-    Después podrás asignarles oficina, turno, área, tipo y acceso a la app desde
-    <strong>Organizar empleados</strong>. Mientras tanto no pueden checar.
+  <p class="mb-3 flex items-start gap-1 text-sm text-neutral-500">
+    <span>
+      Si una fila trae <strong>oficina, área, turno y tipo</strong>, el empleado entra ya activo. Si le falta algo, lo
+      completas después en <strong>Organizar empleados</strong>.
+    </span>
+    <app-help-tip
+      text="Columnas: Nombre, Apellidos, Sueldo (M:9500 mensual, Q:4750 quincenal, S:2200 semanal, D:450 diario), Ingreso (dd/mm/aaaa, su antigüedad real si ya trabajaba antes), Puesto, Correo, Oficina, Área, Turno, Tipo (Planta o Temporal) y Fin de contrato. Con encabezado van en cualquier orden; oficina, área y turno se escriben como están en el sistema (la plantilla trae los tuyos)."
+    ></app-help-tip>
   </p>
 
+  <h3 class="modal-section">1 · Tus empleados</h3>
   <div class="mb-3 flex flex-wrap gap-2">
     <label class="btn cursor-pointer px-2.5 py-1 text-xs">
       <i class="bi bi-upload"></i> Subir CSV
-      <input type="file" accept=".csv,.txt" class="hidden" (change)="loadFile($event)" />
+      <input type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden" (change)="loadFile($event)" />
     </label>
     <button class="btn btn-ghost px-2.5 py-1 text-xs" type="button" (click)="downloadTemplate()">
-      <i class="bi bi-download"></i> Descargar plantilla
+      <i class="bi bi-download"></i> Descargar plantilla con mis oficinas y áreas
     </button>
   </div>
 
@@ -24,19 +29,23 @@
     id="import-text"
     rows="6"
     class="field font-mono"
-    placeholder="Ana	López Pérez	M:9500&#10;Beto	Ruiz	D:450&#10;Caro	Díaz"
+    placeholder="Nombre	Apellidos	Sueldo	Ingreso&#10;Ana	López Pérez	Q:4750	15/03/2019&#10;Beto	Ruiz	D:450"
     [formControl]="text"
   ></textarea>
 
   <ng-container *ngIf="lines.length">
-    <div class="mt-3 mb-2 flex flex-wrap items-center gap-2 text-sm">
+    <h3 class="modal-section mt-5">2 · Revisa antes de importar</h3>
+    <div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
       <span class="badge">{{ lines.length }} filas</span>
+      <span *ngIf="completeCount" class="badge active">{{ completeCount }} entran activos</span>
+      <span *ngIf="lines.length - completeCount" class="badge pending">{{ lines.length - completeCount }} por organizar</span>
+      <span *ngIf="tooMany" class="badge rejected">Máximo {{ maxRows }} por carga: súbelo en partes</span>
       <ng-container *ngIf="errorCount; else allOk">
         <span class="badge rejected">{{ errorCount }} con errores</span>
         <span class="text-neutral-500">Corrígelas en el texto para continuar.</span>
       </ng-container>
       <ng-template #allOk>
-        <span class="badge active"><i class="bi bi-check-lg"></i> Todo correcto</span>
+        <span *ngIf="!tooMany" class="badge active"><i class="bi bi-check-lg"></i> Todo correcto</span>
       </ng-template>
     </div>
     <div class="max-h-72 overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
@@ -44,19 +53,33 @@
         <thead class="sticky top-0 bg-white dark:bg-neutral-900">
           <tr>
             <th class="w-12">Fila</th>
-            <th>Nombre</th>
-            <th>Apellidos</th>
+            <th>Empleado</th>
+            <th>Ingreso</th>
             <th>Sueldo</th>
+            <th>Oficina · Área · Turno</th>
+            <th>Estado</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let line of lines" [class.has-error]="line.errors.length">
             <td class="text-xs text-neutral-500 tabular-nums">{{ line.line }}</td>
-            <td>{{ line.row.first_name || '—' }}</td>
-            <td>{{ line.row.last_name || '—' }}</td>
-            <td class="tabular-nums">
-              {{ salaryLabel(line) }}
-              <div *ngFor="let error of line.errors" class="text-xs text-red-600">
+            <td>
+              <div>{{ line.row.first_name || '—' }} {{ line.row.last_name }}</div>
+              <div class="text-xs text-neutral-500">
+                {{ line.row.position }}<ng-container *ngIf="line.row.position && line.row.email"> · </ng-container>{{ line.row.email }}
+              </div>
+            </td>
+            <td class="text-xs tabular-nums">{{ line.row.hired_on ?? '—' }}</td>
+            <td class="text-xs tabular-nums">{{ salaryLabel(line) }}</td>
+            <td class="text-xs">
+              {{ line.officeName || '—' }} · {{ line.areaName || '—' }} · {{ line.shiftName || '—' }}
+              <ng-container *ngIf="line.row.employment_type"> · {{ line.row.employment_type === 'temporary' ? 'Temporal' : 'Planta' }}</ng-container>
+            </td>
+            <td class="text-xs">
+              <span *ngIf="!line.errors.length" class="badge" [class.active]="line.complete" [class.pending]="!line.complete">
+                {{ line.complete ? 'Activo' : 'Por organizar' }}
+              </span>
+              <div *ngFor="let error of line.errors" class="text-red-600">
                 <i class="bi bi-exclamation-circle"></i> {{ error }}
               </div>
             </td>
@@ -64,6 +87,14 @@
         </tbody>
       </table>
     </div>
+
+    <label *ngIf="withEmailCount" class="mt-3 flex items-center gap-2 text-sm">
+      <input type="checkbox" [(ngModel)]="appAccess" />
+      Dar acceso a la app a los {{ withEmailCount }} que traen correo y entran activos
+      <app-help-tip
+        text="Se les envía por correo el código de empresa y una contraseña temporal. A los que queden por organizar puedes darles la app en Organizar empleados."
+      ></app-help-tip>
+    </label>
   </ng-container>
 
   <div modal-footer>

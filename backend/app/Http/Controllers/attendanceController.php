@@ -36,9 +36,18 @@ class attendanceController extends Controller{
             ->when($request->integer('employee_id'), fn ($query, $id) => $query->where('employee_id', $id))
             ->when($request->string('status')->toString(), fn ($query, $status) => $query->where('status', $status))
             ->latest('recorded_at')
-            ->paginate($request->integer('per_page', 50));
+            ->paginate(min(1000, max(1, $request->integer('per_page', 50))))
+            ->through(fn (AttendanceRecord $record) => $record->setAttribute('photo_url', $this->imageUrl('web.asistencia.foto', $record->photo_path, ['record' => $record->id])));
 
         return response()->json($records);
+    }
+
+    /** Foto del lugar de trabajo que tomó el empleado al checar: la ve él y quien ve a ese empleado. */
+    public function photo(Request $request, AttendanceRecord $record){
+        $user = $request->user();
+        abort_unless($record->employee_id === $user->employee_id || $this->visibilityCanSeeEmployee($user, $record->employee_id), 404);
+
+        return $this->imageResponse($record->photo_path) ?? abort(404);
     }
 
     /**

@@ -227,6 +227,50 @@ class MobileAppTest extends TestCase
             'client_uuid' => $uuid,
             'photo' => UploadedFile::fake()->image('otra.jpg'),
         ], ['Accept' => 'application/json'])->assertUnprocessable();
+
+        // El panel la ve con su photo_url; quien no ve a ese empleado, no
+        $this->as($this->ownerOf($this->company))->getJson('/api/attendance')
+            ->assertJsonPath('data.0.photo_url', "/api/attendance/{$record->id}/photo?v=".basename($record->photo_path));
+        $this->as($this->ownerOf($this->company))->get("/api/attendance/{$record->id}/photo")->assertOk();
+        $this->as($other, 'app')->get("/api/attendance/{$record->id}/photo")->assertNotFound();
+    }
+
+    public function test_free_plan_has_no_punch_photos_and_old_photos_are_pruned_by_plan(): void
+    {
+        Storage::fake('local');
+        $token = $this->appLogin($this->user);
+        $uuid = (string) Str::uuid();
+        $this->pinPunch($token, ['client_uuid' => $uuid])->assertCreated();
+
+        // Básico guarda 120 días: una foto de hace 130 se borra, la de hoy se queda
+        app(TenantManager::class)->connect($this->company);
+        $old = 'attendance/'.$this->company->id.'/'.now()->subDays(130)->format('Y/m/d').'/vieja.jpg';
+        $today = 'attendance/'.$this->company->id.'/'.now()->format('Y/m/d').'/hoy.jpg';
+        Storage::disk('local')->put($old, 'x');
+        Storage::disk('local')->put($today, 'x');
+        $record = AttendanceRecord::query()->sole();
+        $record->forceFill(['photo_path' => $today])->save();
+        $oldRecord = $record->replicate()->fill(['work_date' => now()->subDays(130)->toDateString(), 'client_uuid' => null]);
+        $oldRecord->forceFill(['photo_path' => $old])->save();
+
+        $this->artisan('attendance:prune-photos')->assertSuccessful();
+        Storage::disk('local')->assertMissing($old);
+        Storage::disk('local')->assertExists($today);
+        app(TenantManager::class)->connect($this->company);
+        $this->assertNull($oldRecord->fresh()->photo_path);
+        $this->assertSame($today, $record->fresh()->photo_path);
+
+        // En Free no se aceptan fotos y, al bajar de plan, se borran todas
+        $this->company->update(['plan_id' => \App\Models\Plan::free()->id]);
+        $this->fromApp($token)->post('/api/attendance/photo', [
+            'client_uuid' => $uuid,
+            'photo' => UploadedFile::fake()->image('lugar.jpg'),
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('photo');
+
+        $this->artisan('attendance:prune-photos')->assertSuccessful();
+        Storage::disk('local')->assertMissing($today);
+        app(TenantManager::class)->connect($this->company);
+        $this->assertNull($record->fresh()->photo_path);
     }
 
     public function test_a_photo_sent_while_the_punch_is_queued_is_attached_when_it_is_registered(): void

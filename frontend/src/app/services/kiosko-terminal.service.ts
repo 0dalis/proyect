@@ -5,6 +5,8 @@ import { environment } from '../../environments/environment';
 import { KioskInfo, PunchResult } from '../models';
 
 const TOKEN_KEY = 'asist.kiosk-token';
+/** Nombre del kiosko activado, para decir cuál se detectó al abrir antes de validarlo. */
+const NAME_KEY = 'asist.kiosk-name';
 
 /** "Consultar mi asistencia" en el kiosko (últimos 14 días). */
 export interface KioskAttendance {
@@ -47,9 +49,18 @@ export class KioskoTerminalService {
     }
   }
 
-  saveToken(token: string): void {
+  storedName(): string | null {
+    try {
+      return localStorage.getItem(NAME_KEY);
+    } catch {
+      return null;
+    }
+  }
+
+  saveToken(token: string, name: string): void {
     try {
       localStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(NAME_KEY, name);
     } catch {
       // Sin almacenamiento: habrá que activar de nuevo al recargar
     }
@@ -58,6 +69,7 @@ export class KioskoTerminalService {
   forgetToken(): void {
     try {
       localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(NAME_KEY);
     } catch {
       // nada que limpiar
     }

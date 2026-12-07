@@ -9,12 +9,13 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Al dueño: la empresa pasó a Free por falta de pago (antes PlanDowngraded).
+ * Al dueño: la empresa pasó a Free por falta de pago o porque terminó el plan que canceló.
  *
  * $object:
  * - user: User            dueño de la empresa.
  * - company: Company      empresa, ya con el plan Free.
  * - previousPlan: string  nombre del plan anterior.
+ * - canceled: bool        true = terminó el plan cancelado (no fue por falta de pago).
  */
 class mailPlanBajado extends Mailable{
     use Queueable, SerializesModels;

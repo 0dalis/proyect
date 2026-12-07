@@ -48,6 +48,8 @@ export class InicioEquipoComponent implements OnChanges {
   /** Empleados del turno y estado elegidos que coinciden con la búsqueda. */
   people: TeamPerson[] = [];
   attendancePercent: number | null = null;
+  /** De las entradas de hoy, cuántas fueron con retardo. */
+  latePercent: number | null = null;
 
   ngOnChanges(): void {
     const team = this.data.team;
@@ -56,6 +58,7 @@ export class InicioEquipoComponent implements OnChanges {
     this.refresh();
     // Porcentaje de quienes les tocaba trabajar hoy y ya checaron
     this.attendancePercent = team.scheduled ? Math.round((team.registered / team.scheduled) * 100) : null;
+    this.latePercent = team.registered ? Math.round((team.counts.late / team.registered) * 100) : null;
   }
 
   get scopedCount(): number {

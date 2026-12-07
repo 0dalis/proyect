@@ -68,6 +68,7 @@ export interface EmployeeDayRecord {
   overtime_minutes: number;
   is_justified: boolean;
   channel: string;
+  photo_url?: string | null;
 }
 
 export interface EmployeeStats {

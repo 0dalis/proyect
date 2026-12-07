@@ -1,4 +1,4 @@
-<section id="precios" class="scroll-mt-20 overflow-x-clip bg-white px-4 py-24 dark:bg-neutral-900">
+<section id="precios" class="scroll-mt-20 overflow-x-clip bg-white px-4 py-20 dark:bg-neutral-900">
   <div class="mx-auto max-w-6xl">
     <h2 class="text-center text-4xl font-semibold tracking-tight sm:text-5xl" appReveal>Precios que crecen contigo</h2>
     <p class="mx-auto mt-4 max-w-2xl text-center text-lg text-neutral-500 dark:text-neutral-400" appReveal>
@@ -94,8 +94,6 @@
         <p *ngIf="!item.quote.fits" class="mt-2 text-sm text-amber-600">Tu empresa necesita más de lo que incluye este plan.</p>
         <ul class="mt-5 flex-1 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">
           <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span><strong>{{ item.plan.included_employees }}</strong> empleados incluidos</span></li>
-          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Cada empleado puede tener usuario en la app</span></li>
-          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Base de datos: {{ item.plan.database_label }}</span></li>
           <li *ngFor="let feature of item.plan.features ?? []" class="flex gap-2">
             <i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>{{ feature }}</span>
           </li>
@@ -129,7 +127,7 @@
         </p>
         <ul class="mt-5 flex-1 space-y-2 text-sm text-neutral-600 dark:text-neutral-300">
           <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Precio por volumen</span></li>
-          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Base de datos dedicada</span></li>
+          <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Integración con tu nómina</span></li>
           <li class="flex gap-2"><i class="bi bi-check-lg text-blue-600" aria-hidden="true"></i><span>Acompañamiento en la implementación</span></li>
         </ul>
         <div class="mt-5 grid gap-2">

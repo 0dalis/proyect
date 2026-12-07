@@ -212,7 +212,8 @@ class _VacationsScreenState extends State<VacationsScreen> {
   );
 }
 
-/// Tarjeta de color de la marca con un dato grande (vacaciones, home office).
+/// Tarjeta con un dato grande (vacaciones, home office). Como los KPI del panel:
+/// fondo blanco con borde y el color de la empresa solo en la cifra y la barra.
 class HeroCard extends StatelessWidget {
   const HeroCard({
     super.key,
@@ -233,62 +234,57 @@ class HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Gris pizarra 500: el texto blanco sigue leyéndose (4.7:1)
-    final primary = muted
-        ? const Color(0xFF64748B)
-        : Theme.of(context).colorScheme.primary;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [primary, Color.lerp(primary, Colors.black, 0.25)!],
-        ),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w600,
+    final scheme = Theme.of(context).colorScheme;
+    final n = BrandColors.of(context).neutrals;
+    final accent = muted ? n.muted : scheme.primary;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: n.muted,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                value,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            if (progress != null) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 8,
+                  backgroundColor: n.key,
+                  color: accent,
                 ),
               ),
             ],
-          ),
-          if (progress != null) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 8,
-                backgroundColor: Colors.white24,
-                color: Colors.white,
-              ),
-            ),
+            if (subtitle != null) ...[
+              const SizedBox(height: 8),
+              Text(subtitle!, style: TextStyle(color: n.muted, fontSize: 12)),
+            ],
           ],
-          if (subtitle != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              subtitle!,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

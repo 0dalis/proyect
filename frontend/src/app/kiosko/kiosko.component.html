@@ -1,5 +1,19 @@
 <!-- Sin activar: pide el código que da el panel -->
 <div *ngIf="!info; else kiosk" class="grid min-h-screen place-items-center bg-neutral-50 p-4 dark:bg-neutral-950">
+  <!-- Había un kiosko guardado en este dispositivo: se valida antes de mostrar el formulario -->
+  <div *ngIf="connecting; else activation" class="card w-full max-w-lg !p-8 text-center" role="status" aria-live="polite">
+    <i class="bi bi-arrow-repeat inline-block animate-spin text-4xl text-blue-600 dark:text-blue-400" aria-hidden="true"></i>
+    <h1 class="mt-4 text-2xl">Procesando…</h1>
+    <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+      Detectamos <ng-container *ngIf="connecting.name; else unnamed">el kiosko <strong>{{ connecting.name }}</strong></ng-container
+      ><ng-template #unnamed>un kiosko activado</ng-template> en este dispositivo. Conectando…
+    </p>
+    <p *ngIf="connecting.retrying" class="mt-4 flex items-start justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
+      <i class="bi bi-wifi-off mt-0.5" aria-hidden="true"></i> Sin conexión con el servidor. Reintentando cada 10 segundos…
+    </p>
+  </div>
+
+  <ng-template #activation>
   <div class="card w-full max-w-lg !p-8">
     <div class="mb-6 flex items-center gap-3">
       <span class="grid size-11 place-items-center rounded-xl bg-neutral-900 text-lg font-bold text-white dark:bg-white dark:text-neutral-900">A</span>
@@ -33,6 +47,7 @@
       <i class="bi bi-check2-circle" aria-hidden="true"></i> Activar kiosko
     </button>
   </div>
+  </ng-template>
 </div>
 
 <ng-template #kiosk>

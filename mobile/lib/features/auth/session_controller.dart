@@ -189,6 +189,13 @@ class SessionController extends ChangeNotifier {
     );
   }
 
+  /// Avisa cuando la campana cambió: llegó un push con la app abierta o se leyó algo fuera de ella.
+  Stream<void> get bellChanged => _push.received;
+  void refreshBell() => _push.bellChanged();
+
+  /// Notificación tocada (sus datos): la app abre la pantalla de lo que trata.
+  Stream<Map<String, dynamic>> get pushOpened => _push.opened;
+
   void _listenPush() {
     if (_listeningPush) return;
     _listeningPush = true;

@@ -11,7 +11,6 @@ use App\Traits\functions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 /**
  * API que usa la pantalla del kiosko (autenticada con X-Kiosk-Token).
@@ -33,7 +32,7 @@ class kioskTerminalController extends Controller{
 
     /**
      * Checada con el QR de la credencial o con número de empleado + PIN.
-     * La foto (opcional) es evidencia contra checar por otra persona.
+     * El kiosko no toma fotos: la cámara solo lee el QR.
      */
     public function punch(Request $request): JsonResponse{
         /** @var Kiosk $kiosk */
@@ -44,41 +43,19 @@ class kioskTerminalController extends Controller{
             'qr' => ['required_if:method,qr', 'nullable', 'string', 'max:100'],
             'employee_number' => ['required_if:method,pin', 'nullable', 'string', 'max:30'],
             'pin' => ['required_if:method,pin', 'nullable', 'digits:6'],
-            'photo' => ['nullable', 'string'],
             'confirm_early_leave' => ['sometimes', 'boolean'],
         ]);
 
         $employee = $this->employee($kiosk, $data);
 
-        // Foto en data URI (jpeg/png/webp, máximo 2 MB); cualquier otra cosa se ignora
-        $photoPath = null;
-        $dataUri = $data['photo'] ?? null;
-        if ($dataUri && preg_match('/^data:image\/(jpeg|png|webp);base64,(.+)$/', $dataUri, $matches)) {
-            $binary = base64_decode($matches[2], true);
-
-            if ($binary !== false && strlen($binary) <= 2 * 1024 * 1024) {
-                $photoPath = sprintf('attendance/%d/%s/%s.%s', $kiosk->company_id, now()->format('Y/m/d'), Str::uuid(), $matches[1]);
-                Storage::disk('local')->put($photoPath, $binary);
-            }
-        }
-
-        try {
-            $response = $this->registerOrDefer(
-                $employee,
-                $data['method'] === 'qr' ? AttendanceChannel::KioskQr : AttendanceChannel::KioskPin,
-                [
-                    'kiosk_id' => $kiosk->id,
-                    'photo_path' => $photoPath,
-                    'confirm_early_leave' => $request->boolean('confirm_early_leave'),
-                ],
-            );
-        } catch (ValidationException $e) {
-            // Checada no registrada (o pendiente de confirmar): su foto no se queda
-            if ($photoPath) {
-                Storage::disk('local')->delete($photoPath);
-            }
-            throw $e;
-        }
+        $response = $this->registerOrDefer(
+            $employee,
+            $data['method'] === 'qr' ? AttendanceChannel::KioskQr : AttendanceChannel::KioskPin,
+            [
+                'kiosk_id' => $kiosk->id,
+                'confirm_early_leave' => $request->boolean('confirm_early_leave'),
+            ],
+        );
 
         // Su foto en la pantalla de resultado, para que se vea quién checó
         $body = $response->getData(true);

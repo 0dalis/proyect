@@ -35,6 +35,13 @@ class CompanyInfolist
                             ->state(fn (Company $record) => $record->estimatedMonthlyPrice())
                             ->money('MXN'),
                         TextEntry::make('trial_ends_at')->label('Fin de la prueba')->dateTime('d/m/Y H:i')->placeholder('-'),
+                        TextEntry::make('renews_at')->label('Próximo cobro')->dateTime('d/m/Y')->placeholder('-'),
+                        TextEntry::make('plan_ends_at')->label('Renovación cancelada; pasa a Free el')->dateTime('d/m/Y H:i')->placeholder('-')
+                            ->color('warning'),
+                        TextEntry::make('cancel_reason')->label('Motivo de cancelación')
+                            ->formatStateUsing(fn (?string $state) => \App\Http\Controllers\planSelectionController::CANCEL_REASONS[$state] ?? $state)
+                            ->helperText(fn (Company $record) => $record->cancel_comment)
+                            ->placeholder('-'),
                         TextEntry::make('created_at')->label('Registro')->dateTime('d/m/Y H:i'),
                         TextEntry::make('activated_at')->label('Correo verificado')->dateTime('d/m/Y H:i')->placeholder('-'),
                     ]),

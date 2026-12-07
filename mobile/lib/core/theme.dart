@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Índigo de AsistControl; cada empresa puede cambiarlo en el panel (brand_color).
-const kBrandIndigo = Color(0xFF4F46E5);
+/// Azul de AsistControl, el mismo del panel web (--color-blue-600);
+/// cada empresa puede cambiarlo en el panel (brand_color).
+const kBrandBlue = Color(0xFF1E6EF4);
 
 /// Colores de estado, iguales en toda la app (asistencia, solicitudes, calendario).
 class StatusColors {
@@ -49,11 +50,11 @@ class Neutrals {
   final Color muted;
 }
 
-/// "#0EA5E9" → Color; null o inválido → índigo de AsistControl.
+/// "#0EA5E9" → Color; null o inválido → azul de AsistControl.
 Color brandFromHex(String? hex) {
   final value = int.tryParse((hex ?? '').replaceFirst('#', ''), radix: 16);
   return value == null || (hex ?? '').length != 7
-      ? kBrandIndigo
+      ? kBrandBlue
       : Color(0xFF000000 | value);
 }
 
@@ -94,11 +95,11 @@ class BrandColors extends ThemeExtension<BrandColors> {
   final Color onBrand;
   final Neutrals neutrals;
 
-  /// Sin el tema de la app (pruebas de widgets sueltos): índigo y grises claros.
+  /// Sin el tema de la app (pruebas de widgets sueltos): azul y grises claros.
   static BrandColors of(BuildContext context) =>
       Theme.of(context).extension<BrandColors>() ??
       const BrandColors(
-        brand: kBrandIndigo,
+        brand: kBrandBlue,
         onBrand: Colors.white,
         neutrals: Neutrals.light,
       );

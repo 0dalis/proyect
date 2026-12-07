@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Paginated } from '../models';
+import { Period, rangeParams } from '../utils/period';
 import { Audience } from './aviso.service';
 
 export interface CompanyEvent {
@@ -36,9 +37,9 @@ export class EventoService {
 
   constructor(private http: HttpClient) {}
 
-  /** Los más recientes (hasta 100): la vista los separa en Próximos/Pasados y pagina. */
-  list(): Observable<Paginated<CompanyEvent>> {
-    return this.http.get<Paginated<CompanyEvent>>(`${this.api}/events`, { params: { per_page: 100 } });
+  /** Los del periodo por fecha del evento (hasta 100): la vista los separa en Próximos/Pasados y pagina. */
+  list(period: Period): Observable<Paginated<CompanyEvent>> {
+    return this.http.get<Paginated<CompanyEvent>>(`${this.api}/events`, { params: { per_page: 100, ...rangeParams(period) } });
   }
 
   show(id: number): Observable<CompanyEvent & { invitees: EventInvitee[] }> {

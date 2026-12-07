@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message badge="VERIFICACIÓN">
 # ¡Bienvenido a AsistControl!
 
 Este correo será la cuenta maestra (Owner) de tu empresa.

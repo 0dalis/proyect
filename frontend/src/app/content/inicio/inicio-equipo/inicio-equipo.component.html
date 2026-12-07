@@ -4,12 +4,16 @@
     <span class="kpi-icon bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400" aria-hidden="true">
       <i class="bi bi-person-check"></i>
     </span>
-    <div class="min-w-0">
+    <div class="min-w-0 flex-1">
       <div class="text-xl leading-tight font-semibold tabular-nums">
         {{ data.team.registered }}<span class="text-sm font-medium text-neutral-400"> / {{ data.team.scheduled }}</span>
       </div>
       <div class="truncate text-xs text-neutral-500">
         Asistencia hoy<ng-container *ngIf="attendancePercent !== null"> · {{ attendancePercent }}%</ng-container>
+      </div>
+      <!-- Base: solo quienes ya debían entrar, así temprano no se ve alarmante -->
+      <div *ngIf="attendancePercent !== null" class="mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800" aria-hidden="true">
+        <div class="h-full rounded-full bg-green-500" [style.width.%]="attendancePercent"></div>
       </div>
     </div>
   </div>
@@ -30,7 +34,10 @@
       <i class="bi bi-hourglass-split"></i>
     </span>
     <div class="min-w-0">
-      <div class="text-xl leading-tight font-semibold tabular-nums">{{ data.team.counts.late + data.team.counts.overdue }}</div>
+      <div class="text-xl leading-tight font-semibold tabular-nums">
+        {{ data.team.counts.late + data.team.counts.overdue
+        }}<span *ngIf="latePercent !== null" class="text-sm font-medium text-neutral-400" title="De las entradas de hoy, cuántas fueron con retardo"> · {{ latePercent }}%</span>
+      </div>
       <div class="truncate text-xs text-neutral-500">
         Retardos hoy<ng-container *ngIf="data.team.counts.overdue"> · {{ data.team.counts.overdue }} sin entrada</ng-container
         ><ng-container *ngIf="data.team.counts.missing"> · {{ data.team.counts.missing }} faltas</ng-container>

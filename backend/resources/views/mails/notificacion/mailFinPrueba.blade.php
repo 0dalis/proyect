@@ -1,5 +1,5 @@
 @php($url = rtrim(config('app.frontend_url'), '/').'/panel/suscripcion')
-<x-mail::message>
+<x-mail::message badge="PRUEBA GRATUITA">
 # Hola, {{ $object->user->name }}
 
 @if ($object->daysLeft > 0)

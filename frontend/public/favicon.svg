@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AsistControl">
+  <title>AsistControl</title>
+  <rect width="512" height="512" rx="112" fill="#1E6EF4"/>
+  <g transform="translate(256 256) scale(0.78) translate(-256 -256)" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M354.0 112.8A177 177 0 1 0 391.4 362.5" stroke-width="72"/>
+    <path d="M197 251L257 316L446 159" stroke-width="58"/>
+  </g>
+</svg>

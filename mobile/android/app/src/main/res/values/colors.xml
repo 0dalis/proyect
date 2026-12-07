@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fondo mientras arranca la app: el mismo gris claro del splash (Neutrals.light.bg) -->
+    <color name="launch_background">#F6F7F9</color>
+    <!-- Fondo del ícono adaptable: azul de marca -->
+    <color name="ic_launcher_background">#1E6EF4</color>
+</resources>

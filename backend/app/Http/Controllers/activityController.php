@@ -29,6 +29,8 @@ class activityController extends Controller{
         'login' => 'Inició sesión',
         'logout' => 'Cerró sesión',
         'plan_changed' => 'Cambió plan',
+        'renewal_canceled' => 'Canceló la renovación',
+        'renewal_resumed' => 'Reactivó la renovación',
         'company_deletion_requested' => 'Solicitó eliminar la empresa',
         'payroll_closed' => 'Cerró pre-nómina',
         'payroll_reopened' => 'Reabrió pre-nómina',

@@ -86,7 +86,7 @@
   </table>
 </div>
 
-<app-modal *ngIf="isKioskModalOpen" heading="Nuevo kiosko" (closed)="closeKioskModal()">
+<app-modal icon="tablet" subtitle="Una tableta fija donde tus empleados checan" *ngIf="isKioskModalOpen" heading="Nuevo kiosko" (closed)="closeKioskModal()">
   <form [formGroup]="kioskForm" class="grid gap-4" (ngSubmit)="saveKiosk()">
     <div>
       <label class="label" for="kiosk-name">Nombre</label>

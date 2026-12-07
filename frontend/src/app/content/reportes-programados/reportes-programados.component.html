@@ -108,7 +108,7 @@
 </div>
 
 <!-- Crear / editar -->
-<app-modal *ngIf="isModalOpen" [heading]="editing ? 'Editar reporte programado' : 'Nuevo reporte programado'" size="lg" (closed)="closeModal()">
+<app-modal icon="envelope-paper" subtitle="Llega por correo en automático" *ngIf="isModalOpen" [heading]="editing ? 'Editar reporte programado' : 'Nuevo reporte programado'" size="lg" (closed)="closeModal()">
   <form [formGroup]="form" class="flex flex-col gap-5" (ngSubmit)="save()">
     <div>
       <label class="label" for="sr-name">Nombre</label>
@@ -256,7 +256,7 @@
 </app-modal>
 
 <!-- Enviar ahora -->
-<app-modal *ngIf="sendTarget" [heading]="'Enviar ahora: ' + sendTarget.name" (closed)="sendTarget = null">
+<app-modal icon="send" *ngIf="sendTarget" [heading]="'Enviar ahora: ' + sendTarget.name" (closed)="sendTarget = null">
   <p class="text-sm text-neutral-600 dark:text-neutral-300">
     Se envía a {{ sendTarget.recipients.join(', ') }}. Elige hasta qué día incluye el reporte.
   </p>

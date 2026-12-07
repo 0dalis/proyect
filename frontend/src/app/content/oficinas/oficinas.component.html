@@ -39,7 +39,7 @@
   </article>
 </div>
 
-<app-modal *ngIf="isOfficeModalOpen" [heading]="editingId ? 'Editar oficina' : 'Nueva oficina'" size="lg" (closed)="closeOfficeModal()">
+<app-modal icon="building" subtitle="Dirección, zona horaria y geocerca" *ngIf="isOfficeModalOpen" [heading]="editingId ? 'Editar oficina' : 'Nueva oficina'" size="lg" (closed)="closeOfficeModal()">
   <form [formGroup]="officeForm" class="grid gap-4" (ngSubmit)="saveOffice()">
     <div class="grid gap-4 sm:grid-cols-2">
       <div>

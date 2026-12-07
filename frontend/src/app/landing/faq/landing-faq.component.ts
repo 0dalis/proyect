@@ -24,11 +24,11 @@ export class LandingFaqComponent {
     },
     {
       q: '¿Cómo evitan que alguien cheque por otro en el kiosko?',
-      a: 'El kiosko puede tomar una foto en cada checada. Si una credencial se pierde, la regeneras y la anterior deja de funcionar.',
+      a: 'Cada credencial tiene un QR único y también se puede checar con número de empleado y PIN. Si una credencial se pierde, la regeneras y la anterior deja de funcionar.',
     },
     {
       q: '¿Mis datos están separados de otras empresas?',
-      a: 'Sí. La información de cada empresa está aislada de las demás, y en el plan Premium tienes una base de datos dedicada solo para tu empresa.',
+      a: 'Sí. La información de cada empresa está aislada de las demás, y dentro de tu empresa cada quien ve solo lo que su rol le permite.',
     },
     {
       q: '¿Necesito tarjeta para empezar?',

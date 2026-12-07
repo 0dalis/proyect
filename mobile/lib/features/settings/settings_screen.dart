@@ -83,7 +83,7 @@ class SettingsScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          user.brandColor?.toUpperCase() ?? '#4F46E5',
+                          user.brandColor?.toUpperCase() ?? '#1E6EF4',
                           style: const TextStyle(fontFamily: 'monospace'),
                         ),
                       ],

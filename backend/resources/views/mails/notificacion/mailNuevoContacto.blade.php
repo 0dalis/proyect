@@ -1,5 +1,5 @@
 @php($contact = $object->contact)
-<x-mail::message>
+<x-mail::message badge="CONTACTO">
 # Nuevo contacto desde {{ \App\Models\ContactRequest::SOURCES[$contact->source] ?? 'la landing' }}
 
 <x-mail::table>

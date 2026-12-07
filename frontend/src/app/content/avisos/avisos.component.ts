@@ -15,12 +15,15 @@ import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
 import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
 import { ModalComponent } from '../shippets/modal/modal.component';
 import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
+import { PeriodPickerComponent } from '../shippets/period-picker/period-picker.component';
+import { listPresets, Period } from '../../utils/period';
+import { periodText, printAs } from '../../utils/print';
 
 import { SearchOption, SearchSelectComponent } from '../shippets/search-select/search-select.component';
 @Component({
   selector: 'app-avisos',
   standalone: true,
-  imports: [NgIf, NgFor, DatePipe, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent, SearchSelectComponent, HelpTipComponent, ModalComponent, PaginatorComponent],
+  imports: [NgIf, NgFor, DatePipe, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent, SearchSelectComponent, HelpTipComponent, ModalComponent, PaginatorComponent, PeriodPickerComponent],
   templateUrl: './avisos.component.html',
   styleUrl: './avisos.component.css',
 })
@@ -35,13 +38,23 @@ export class AvisosComponent implements OnInit {
   scheduledCount = 0;
   page = 1;
   perPage = PAGE_SIZES[0];
+  /** Por omisión, los creados en los últimos 14 días. */
+  presets = listPresets();
+  period: Period = this.presets[0].period;
+  search = '';
+
+  /** Del periodo, los que coinciden con lo buscado (título o mensaje). */
+  get filteredAnnouncements(): Announcement[] {
+    const q = this.search.trim().toLocaleLowerCase();
+    return q ? this.announcements.filter((a) => `${a.title} ${a.body}`.toLocaleLowerCase().includes(q)) : this.announcements;
+  }
 
   get pagedAnnouncements(): Announcement[] {
-    return this.announcements.slice((this.page - 1) * this.perPage, this.page * this.perPage);
+    return this.filteredAnnouncements.slice((this.page - 1) * this.perPage, this.page * this.perPage);
   }
 
   get lastPage(): number {
-    return Math.max(1, Math.ceil(this.announcements.length / this.perPage));
+    return Math.max(1, Math.ceil(this.filteredAnnouncements.length / this.perPage));
   }
   areas: Area[] = [];
   offices: Office[] = [];
@@ -98,13 +111,37 @@ export class AvisosComponent implements OnInit {
     return this.avisoForm.get('audience_type')!.value;
   }
 
+  get companyName(): string {
+    return this.auth.user?.company.name ?? '';
+  }
+
+  get periodText(): string {
+    return periodText(this.period);
+  }
+
+  printedAt = new Date();
+
+  /** PDF con todos los avisos del filtro (el navegador lo arma, no el servidor). */
+  print(): void {
+    this.printedAt = new Date();
+    printAs(`Avisos ${this.period.from}${this.period.to ? ' a ' + this.period.to : ''}`);
+  }
+
+  changePeriod(period: Period): void {
+    this.period = period;
+    this.loadAnnouncements();
+  }
+
   loadAnnouncements(): void {
-    this.avisoService.sent().subscribe({
+    this.loading = true;
+    this.avisoService.sent(this.period).subscribe({
       next: (page) => {
         this.announcements = page.data;
         this.page = 1;
         this.loading = false;
-        this.computeStats();
+        this.sentThisMonth = page.stats.sent_this_month;
+        this.scheduledCount = page.stats.scheduled;
+        this.readRate = page.stats.read_rate;
       },
       error: (e) => {
         this.loading = false;
@@ -130,6 +167,7 @@ export class AvisosComponent implements OnInit {
         audience_ids: value.audience_type === 'all' ? null : value.audience_ids,
         show_on_kiosk: value.show_on_kiosk,
         publish_at: value.publish_at || null,
+        kiosk_until: value.show_on_kiosk ? value.kiosk_until : null,
       })
       .subscribe({
         next: (result) => {
@@ -165,6 +203,25 @@ export class AvisosComponent implements OnInit {
     return !!item.publish_at && new Date(item.publish_at) > new Date();
   }
 
+  /** El kiosko lo muestra hasta su último día, incluido. */
+  kioskExpired(item: Announcement): boolean {
+    return !!item.kiosk_until && item.kiosk_until < new Date().toLocaleDateString('en-CA');
+  }
+
+  /** "Mostrar hasta": desde el día en que se publica y máximo 6 meses (igual que el backend). */
+  get kioskMin(): string {
+    const today = new Date().toLocaleDateString('en-CA');
+    const publish = (this.avisoForm.value.publish_at ?? '').slice(0, 10);
+    return publish > today ? publish : today;
+  }
+
+  get kioskMax(): string {
+    const [y, m, d] = this.kioskMin.split('-').map(Number);
+    const max = new Date(y, m - 1 + 6, 1);
+    max.setDate(Math.min(d, new Date(max.getFullYear(), max.getMonth() + 1, 0).getDate()));
+    return max.toLocaleDateString('en-CA');
+  }
+
   readPercent(item: Announcement): number {
     return item.recipients_count ? Math.round(((item.read_count ?? 0) / item.recipients_count) * 100) : 0;
   }
@@ -189,19 +246,6 @@ export class AvisosComponent implements OnInit {
       default:
         return 'Toda la empresa';
     }
-  }
-
-  private computeStats(): void {
-    const now = new Date();
-    const sent = this.announcements.filter((a) => !this.isScheduled(a));
-    this.scheduledCount = this.announcements.length - sent.length;
-    this.sentThisMonth = sent.filter((a) => {
-      const d = new Date(a.publish_at ?? a.created_at);
-      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-    }).length;
-    const recipients = sent.reduce((sum, a) => sum + (a.recipients_count ?? 0), 0);
-    const read = sent.reduce((sum, a) => sum + (a.read_count ?? 0), 0);
-    this.readRate = recipients ? Math.round((read / recipients) * 100) : null;
   }
 
   isFieldInvalid(field: string): boolean {
@@ -236,7 +280,14 @@ export class AvisosComponent implements OnInit {
       audience_type: ['all' as Audience],
       audience_ids: [[] as (number | string)[]],
       show_on_kiosk: [false],
+      kiosk_until: [''],
       publish_at: [''],
+    });
+    // "Mostrar hasta" es obligatorio solo si va al kiosko
+    form.get('show_on_kiosk')!.valueChanges.subscribe((onKiosk) => {
+      const until = form.get('kiosk_until')!;
+      until.setValidators(onKiosk ? Validators.required : null);
+      until.updateValueAndValidity();
     });
     // Al cambiar el tipo de audiencia se limpia lo elegido
     form.get('audience_type')!.valueChanges.subscribe(() => form.get('audience_ids')!.setValue([]));

@@ -63,11 +63,20 @@ Schedule::command('billing:downgrade-overdue')->hourly();
 // Diario a medianoche: borra los registros cuyo dueño no confirmó el correo en 30 días
 Schedule::command('accounts:prune-unverified')->daily();
 
+// Diario a la 1:00: borra las fotos de checada más antiguas de lo que guarda el plan (Básico/Plus 4 meses, Premium 1 año)
+Schedule::command('attendance:prune-photos')->dailyAt('01:00');
+
 // Cada hora: borrado definitivo de las empresas 30 días después de su solicitud de baja
 Schedule::command('companies:purge-deleted')->hourly();
 
 // Cada hora: avisa al dueño 3 días antes del primer cobro y el día del cobro
 Schedule::command('billing:trial-reminders')->hourly();
+
+// Cada hora: renovación cancelada → aviso 3 días antes y paso a Free al terminar el periodo
+Schedule::command('billing:end-canceled-plans')->hourly();
+
+// Diario a las 3:00: fecha del próximo cobro desde Stripe, por si se perdió un webhook
+Schedule::command('billing:sync-renewals')->dailyAt('03:00');
 
 // Semanal, en la ventana de config/tenancy.php (sábados 2:00 a. m., centro de México): las empresas que subieron
 // a Premium pasan a su base dedicada; mientras, las checadas se encolan. Sin traslapes si la anterior sigue corriendo

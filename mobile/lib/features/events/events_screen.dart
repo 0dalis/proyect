@@ -322,3 +322,47 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 }
+
+/// Un evento por su id (al tocar su notificación): se busca entre mis eventos.
+class EventByIdScreen extends StatefulWidget {
+  const EventByIdScreen({super.key, required this.api, required this.id});
+
+  final ApiClient api;
+  final int id;
+
+  @override
+  State<EventByIdScreen> createState() => _EventByIdScreenState();
+}
+
+class _EventByIdScreenState extends State<EventByIdScreen> {
+  late final Future<Map<String, dynamic>?> _event = () async {
+    final events =
+        ((await widget.api.get('my-events')).data as Map)['data'] as List;
+    return events
+        .cast<Map<String, dynamic>>()
+        .where((e) => e['id'] == widget.id)
+        .firstOrNull;
+  }();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Map<String, dynamic>?>(
+    future: _event,
+    builder: (context, snapshot) {
+      final event = snapshot.data;
+      if (event != null) {
+        return EventDetailScreen(api: widget.api, event: event);
+      }
+      return Scaffold(
+        appBar: AppBar(title: const Text('Evento')),
+        body: snapshot.connectionState != ConnectionState.done
+            ? const Center(child: CircularProgressIndicator())
+            : EmptyState(
+                icon: LucideIcons.calendarX,
+                message: snapshot.hasError
+                    ? 'No se pudo cargar. Revisa tu conexión.'
+                    : 'Este evento ya no está disponible.',
+              ),
+      );
+    },
+  );
+}

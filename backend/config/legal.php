@@ -7,7 +7,9 @@ return [
 
     // Producto y empresa responsable (proveedor que lo diseña y da soporte)
     'product' => 'AsistControl',
-    'provider' => 'JALY SYSTEMS, S.A. de C.V.',
+    // Marca del proveedor y su sitio (pie de los correos): PROVIDER_NAME / PROVIDER_URL en .env
+    'provider' => env('PROVIDER_NAME', 'JALY SYSTEM'),
+    'provider_url' => env('PROVIDER_URL', 'https://jaly-system.com'),
 
     // Correo de soporte (aparece en los avisos de baja y exportación de datos)
     'support_email' => env('SUPPORT_EMAIL', 'soporte@asistcontrol.mx'),

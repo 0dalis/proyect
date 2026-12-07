@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message badge="TU CUENTA">
 # Hola
 
 Eliminamos de nuestros servidores toda la información de {{ $object->deletion->company_name }}, de sus usuarios y de sus empleados.
@@ -13,7 +13,7 @@ Valorar AsistControl
 
 Si algún día quieres regresar, tendrás que registrar tu empresa y tus datos de nuevo.
 
-Gracias por usar AsistControl. — JALY SYSTEMS, S.A. de C.V.
+Gracias por usar AsistControl. — {{ config('legal.provider') }}
 
 <x-slot:subcopy>
 Si el botón "Valorar AsistControl" no funciona, copia y pega este enlace en tu navegador:

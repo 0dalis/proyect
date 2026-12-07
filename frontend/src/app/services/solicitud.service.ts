@@ -26,8 +26,17 @@ export class SolicitudService {
     });
   }
 
-  create(payload: NewRequestPayload): Observable<EmployeeRequest> {
-    return this.http.post<EmployeeRequest>(`${this.api}/requests`, payload);
+  /** Con adjunto (receta, comprobante) viaja como multipart. */
+  create(payload: NewRequestPayload, attachment: File | null = null): Observable<EmployeeRequest> {
+    if (!attachment) {
+      return this.http.post<EmployeeRequest>(`${this.api}/requests`, payload);
+    }
+    const form = new FormData();
+    for (const [key, value] of Object.entries(payload)) {
+      if (value !== null) form.append(key, value);
+    }
+    form.append('attachment', attachment);
+    return this.http.post<EmployeeRequest>(`${this.api}/requests`, form);
   }
 
   review(id: number, decision: 'approved' | 'rejected', notes?: string): Observable<EmployeeRequest> {

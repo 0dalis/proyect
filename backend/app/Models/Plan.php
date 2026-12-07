@@ -21,6 +21,7 @@ class Plan extends Model{
         'monthly_price',
         'included_employees',
         'included_offices',
+        'punch_photo_days',
         'trial_days',
         'features',
         'modules',
@@ -38,6 +39,7 @@ class Plan extends Model{
         'modules' => 'array',
         'is_active' => 'boolean',
         'is_public' => 'boolean',
+        'punch_photo_days' => 'integer',
     ];
 
     public function companies(): HasMany{
@@ -68,12 +70,10 @@ class Plan extends Model{
     public function toPublicArray(): array{
         return [
             ...$this->only([
-                'name', 'slug', 'description', 'monthly_price', 'included_employees', 'included_offices', 'features', 'modules',
+                'name', 'slug', 'description', 'monthly_price', 'included_employees', 'included_offices', 'punch_photo_days', 'features', 'modules',
             ]),
             'is_free' => $this->isFree(),
             'yearly_price' => $this->yearlyPrice(),
-            'database_tier' => $this->database_tier->value,
-            'database_label' => $this->database_tier->label(),
             'trial_days' => $this->isFree() ? 0 : $this->effectiveTrialDays(),
         ];
     }

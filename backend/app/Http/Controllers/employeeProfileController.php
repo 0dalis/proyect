@@ -31,10 +31,6 @@ class employeeProfileController extends Controller{
     }
 
     /** Reporte PDF de la app: el del propio empleado. */
-    public function myReport(Request $request): Response{
-        return $this->reportFor($request, $request->user()->employee() ?? abort(404));
-    }
-
     private function statsFor(Request $request, Employee $employee): JsonResponse{
         [$period, $from, $to] = $this->period($request);
 

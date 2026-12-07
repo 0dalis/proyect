@@ -105,13 +105,17 @@ class attendanceController extends Controller{
         $employee = $request->user()->employee();
         abort_unless($employee, 404);
 
+        $company = app(TenantManager::class)->currentOrFail();
+        if ($company->punchPhotoDays() === 0) {
+            throw ValidationException::withMessages(['photo' => 'Tu plan no incluye fotos al checar.']);
+        }
+
         $record = AttendanceRecord::query()->where('client_uuid', $data['client_uuid'])->first();
 
         if ($record && ($record->employee_id !== $employee->id || $record->photo_path || $record->created_at->lt(now()->subMinutes(10)))) {
             throw ValidationException::withMessages(['photo' => 'Ya no se puede agregar una foto a esta checada.']);
         }
 
-        $company = app(TenantManager::class)->currentOrFail();
         $path = $request->file('photo')->storeAs(
             sprintf('attendance/%d/%s', $company->id, now()->format('Y/m/d')),
             Str::uuid().'.'.$request->file('photo')->extension(),

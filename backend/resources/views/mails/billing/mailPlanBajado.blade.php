@@ -1,8 +1,12 @@
 @php($url = rtrim(config('app.frontend_url'), '/').'/panel/suscripcion')
-<x-mail::message>
+<x-mail::message badge="SUSCRIPCIÓN">
 # Hola, {{ $object->user->name }}
 
+@if ($object->canceled ?? false)
+Terminó el periodo de tu plan {{ $object->previousPlan }}, que cancelaste, así que {{ $object->company->name }} pasó al plan Free. No se hizo ningún cobro.
+@else
 No pudimos cobrar el plan {{ $object->previousPlan }} en los últimos 3 días, así que {{ $object->company->name }} pasó al plan Free.
+@endif
 
 Tus datos siguen disponibles, pero solo puedes usar a tus primeros {{ $object->company->employeeLimit() }} empleados. Los demás aparecen en las listas, bloqueados: no pueden checar ni entrar, y no se pueden modificar.
 

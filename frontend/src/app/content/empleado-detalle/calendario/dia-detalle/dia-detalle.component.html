@@ -1,4 +1,4 @@
-<app-modal [heading]="heading" (closed)="closed.emit()">
+<app-modal icon="calendar-day" [heading]="heading" (closed)="closed.emit()">
   <div class="mb-4 flex flex-wrap items-center gap-2">
     <span class="badge">{{ statusLabel }}</span>
     <span *ngIf="day.minutes_late" class="badge">{{ day.minutes_late }} min tarde</span>
@@ -26,7 +26,12 @@
               <span *ngIf="r.overtime_minutes" class="text-sm text-green-700 dark:text-green-400">+{{ hours(r.overtime_minutes) }} extra</span>
               <span *ngIf="r.is_justified" class="badge">Justificado</span>
             </div>
-            <div class="text-xs text-neutral-500">{{ channelOf(r) }}</div>
+            <div class="text-xs text-neutral-500">
+              {{ channelOf(r) }}
+              <a *ngIf="r.photo_url" [href]="r.photo_url" target="_blank" rel="noopener" class="ml-1 text-blue-600 hover:underline">
+                <i class="bi bi-camera" aria-hidden="true"></i> Ver foto
+              </a>
+            </div>
           </ng-container>
           <ng-template #missing><div class="text-sm text-neutral-500">Sin registro</div></ng-template>
         </div>

@@ -2,8 +2,9 @@
 <p class="meta">Última actualización: {{ legal.updatedAt }} · Versión {{ legal.version }}</p>
 
 <p>
-  <strong>{{ legal.provider }}</strong> ("{{ legal.providerShort }}"), con domicilio en
-  {{ legal.address }}, es la empresa que diseña, opera y brinda soporte a
+  <strong>{{ legal.owner }}</strong>, persona física que opera bajo la marca
+  <strong>{{ legal.provider }}</strong> (en adelante, "{{ legal.provider }}"), con domicilio en
+  {{ legal.address }}, es quien diseña, opera y brinda soporte a
   <strong>{{ legal.product }}</strong>. El presente aviso describe qué datos personales se tratan,
   con qué finalidades y cómo puede ejercer sus derechos, de conformidad con la Ley Federal de
   Protección de Datos Personales en Posesión de los Particulares, su Reglamento y demás normativa
@@ -14,12 +15,12 @@
 <ul>
   <li>
     <strong>Datos de las empresas cliente y de sus usuarios administradores</strong> (nombre,
-    correo electrónico y datos de facturación): {{ legal.providerShort }} actúa como
+    correo electrónico y datos de facturación): {{ legal.provider }} actúa como
     <strong>responsable</strong>.
   </li>
   <li>
     <strong>Datos de los empleados</strong> que cada empresa registra en {{ legal.product }}: la
-    <strong>empresa empleadora es la responsable</strong> y {{ legal.providerShort }} actúa como
+    <strong>empresa empleadora es la responsable</strong> y {{ legal.provider }} actúa como
     <strong>encargado</strong>, tratándolos únicamente para prestar el servicio y conforme a sus
     instrucciones. Si usted es empleado de una empresa cliente, le recomendamos dirigir sus
     solicitudes en primer lugar a su empleador.
@@ -49,8 +50,11 @@
     oficina y el resultado de la validación. No existe rastreo continuo.
   </li>
   <li>
-    <strong>Fotografía de evidencia en kioskos:</strong> cuando el kiosko cuenta con cámara, toma
-    una fotografía al momento del registro como evidencia de quién lo realizó.
+    <strong>Fotografía del lugar de trabajo (opcional):</strong> en los planes que la incluyen, el
+    empleado puede tomar con la cámara trasera de su celular una foto de su lugar de trabajo al
+    registrar asistencia. Es opcional, no se usa para reconocer rostros y solo la ven el empleado y
+    quien administra su asistencia. Los kioskos no toman fotografías: su cámara solo lee el código QR
+    de la credencial.
   </li>
   <li>
     <strong>Dispositivos:</strong> identificador del celular con el que se inicia sesión en la
@@ -65,7 +69,7 @@
   </li>
   <li>
     <strong>Facturación:</strong> los datos de tarjeta los procesa directamente Stripe;
-    {{ legal.providerShort }} no los almacena.
+    {{ legal.provider }} no los almacena.
   </li>
 </ul>
 
@@ -77,7 +81,7 @@
 </div>
 
 <p>
-  La validación de ubicación y la fotografía de evidencia pueden considerarse datos de mayor
+  La validación de ubicación y la fotografía del lugar de trabajo pueden considerarse datos de mayor
   sensibilidad. La empresa empleadora es responsable de informar a sus empleados y, cuando la ley
   lo requiera, de obtener su consentimiento antes de utilizar estas funciones.
 </p>
@@ -133,7 +137,7 @@
 
 <h2>7. Transferencias y proveedores</h2>
 <p>
-  {{ legal.providerShort }} no vende datos personales. Únicamente los comparte con proveedores que
+  {{ legal.provider }} no vende datos personales. Únicamente los comparte con proveedores que
   intervienen en la prestación del servicio, en la medida estrictamente necesaria:
 </p>
 <ul>
@@ -172,7 +176,10 @@
 <h2>9. Conservación y eliminación</h2>
 <p>
   Los datos se conservan mientras la empresa mantenga su cuenta activa, incluidos los registros de
-  asistencia y las fotografías de evidencia de los kioskos. Si la empresa elimina un kiosko, los
+  asistencia y los comprobantes adjuntos a las solicitudes. Las fotografías del lugar de trabajo se
+  eliminan automáticamente al cumplir el plazo que incluye el plan de la empresa (4 meses en Básico
+  y Plus, 1 año en Premium); si la empresa cambia a un plan sin fotografías, se eliminan todas. Si
+  la empresa elimina un kiosko, los
   registros realizados en él se conservan. Las cuentas cuyo correo no se confirma se eliminan a los
   30 días de su registro.
 </p>
@@ -211,7 +218,7 @@
     registro.
   </li>
   <li>
-    Aislamiento de la información de cada empresa y bases de datos dedicadas en el plan Premium.
+    Aislamiento de la información de cada empresa.
   </li>
   <li>Permisos por rol y bitácora de quién realizó cada acción.</li>
 </ul>

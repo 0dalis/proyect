@@ -101,6 +101,12 @@
           <th>Turno</th>
           <th>Área</th>
           <th>Tipo</th>
+          <th>
+            Ingreso · Puesto
+            <app-help-tip
+              text="Opcionales. Ingreso: su fecha real si ya trabajaba antes de usar el sistema (define antigüedad, vacaciones y sueldo); si es nuevo déjalo vacío y se toma su primera checada."
+            ></app-help-tip>
+          </th>
           <th>App</th>
         </tr>
       </thead>
@@ -181,6 +187,10 @@
               (ngModelChange)="unselect(row)"
               aria-label="Fin de contrato"
             />
+          </td>
+          <td>
+            <input type="date" class="field" [(ngModel)]="row.hired_on" [max]="today" aria-label="Fecha de ingreso" />
+            <input type="text" class="field mt-1" maxlength="120" placeholder="Puesto" [(ngModel)]="row.position" aria-label="Puesto" />
           </td>
           <td>
             <div class="flex items-center gap-2">

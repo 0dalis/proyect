@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message badge="AVISO">
 # Hola, {{ $object->user->name }}
 
 **{{ $object->title }}**

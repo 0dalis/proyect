@@ -45,11 +45,15 @@ export class StatusChartComponent implements OnChanges {
   @Input() description = 'Entradas por día';
   @Input() height = 240;
   @Input() type: 'line' | 'bar' = 'line';
+  /** Meta de asistencia (%): los días debajo se marcan en ámbar. */
+  @Input() goal: number | null = null;
 
   showTable = false;
   keys = ALL_SERIES;
   labels: string[] = [];
   series: ChartSeries[] = [];
+  flagged: boolean[] = [];
+  footers: string[] = [];
   rows: { point: StatusPoint; long: string }[] = [];
 
   constructor(@Inject(LOCALE_ID) private locale: string) {}
@@ -64,6 +68,20 @@ export class StatusChartComponent implements OnChanges {
       data: this.data.map((point) => point[serie.key] ?? 0),
     }));
     this.rows = this.data.map((point) => ({ point, long: this.label(point, 'EEEE d MMM') }));
+
+    // Asistencia del día = entraron / debían entrar (vacaciones y permisos no cuentan).
+    // Hoy no se juzga: el día no termina y su "retardo" incluye a quien aún no entra.
+    const today = new Date().toLocaleDateString('en-CA');
+    const rates = this.data.map((point) => {
+      const due = point.on_time + point.late + point.absent;
+      if (point.day === today) return null;
+      return due ? Math.round(((point.on_time + point.late) / due) * 100) : null;
+    });
+    const goal = this.goal;
+    this.flagged = rates.map((rate) => goal !== null && rate !== null && rate < goal);
+    this.footers = goal === null ? [] : rates.map((rate, i) =>
+      rate === null ? '' : `Asistencia ${rate}%` + (this.flagged[i] ? ` · debajo de la meta (${goal}%)` : ''),
+    );
   }
 
   value(point: StatusPoint, key: SeriesKey): number {

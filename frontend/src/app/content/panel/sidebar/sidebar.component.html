@@ -21,23 +21,52 @@
     <span class="fade truncate">{{ companyName }}</span>
   </a>
 
-  <div
-    *ngIf="user?.company as company"
-    class="plan-box relative mt-5 mb-2 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2.5 dark:border-neutral-800 dark:bg-neutral-950"
+  <!-- Plan de la empresa (dueño y RH): estado, próxima fecha y acceso a Suscripción -->
+  <a
+    *ngIf="showPlan && user?.company as company"
+    routerLink="/panel/suscripcion"
+    class="plan-box relative mt-5 mb-2 block overflow-hidden rounded-xl border px-3 py-2.5 transition-colors hover:border-blue-300 dark:hover:border-blue-800"
+    [ngClass]="planState === 'past_due' ? 'border-red-300 bg-red-50/60 dark:border-red-900 dark:bg-red-950/30' : 'border-neutral-200 bg-neutral-50 dark:border-neutral-800 dark:bg-neutral-950'"
+    [attr.title]="'Plan ' + company.plan + ' · ver suscripción'"
   >
-    <!-- Menú contraído: solo la inicial del plan -->
-    <span class="rail-only plan-mini badge border-blue-200 bg-blue-50 text-blue-700" [attr.title]="company.plan" aria-hidden="true">{{
-      company.plan[0]
-    }}</span>
-    <div class="fade mt-1 flex items-center gap-1.5 whitespace-nowrap">
-      <span class="badge border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-400">{{
-        company.plan
-      }}</span>
-      <span *ngIf="company.status === 'trial'" class="text-xs text-neutral-500"
-        >prueba hasta {{ company.trial_ends_at | date: 'd MMM' }}</span
-      >
+    <!-- Menú contraído: solo el ícono del plan -->
+    <span class="rail-only plan-mini grid size-8 place-items-center rounded-lg" [ngClass]="planChip" aria-hidden="true">
+      <i class="bi" [ngClass]="'bi-' + planIcon"></i>
+    </span>
+    <div class="fade">
+      <div class="flex items-center gap-2 whitespace-nowrap">
+        <span class="grid size-8 shrink-0 place-items-center rounded-lg" [ngClass]="planChip" aria-hidden="true">
+          <i class="bi" [ngClass]="'bi-' + planIcon"></i>
+        </span>
+        <div class="min-w-0 flex-1">
+          <div class="text-[11px] leading-tight text-neutral-500">Tu plan</div>
+          <div class="truncate text-sm leading-tight font-semibold text-neutral-900 dark:text-neutral-100">{{ company.plan }}</div>
+        </div>
+        <span *ngIf="company.billing_interval" class="text-[11px] text-neutral-500">{{
+          company.billing_interval === 'year' ? 'Anual' : 'Mensual'
+        }}</span>
+      </div>
+      <div class="mt-1.5 truncate text-xs" [ngSwitch]="planState">
+        <span *ngSwitchCase="'past_due'" class="font-medium text-red-700 dark:text-red-400">
+          <i class="bi bi-exclamation-circle" aria-hidden="true"></i> Pago pendiente: revisa tu tarjeta
+        </span>
+        <span *ngSwitchCase="'canceled'" class="text-amber-700 dark:text-amber-400">
+          Termina el {{ company.plan_ends_at | date: 'd MMM' }} · pasa a Free
+        </span>
+        <span *ngSwitchCase="'trial'" class="text-neutral-600 dark:text-neutral-400">
+          Prueba: {{ trialDaysLeft }} {{ trialDaysLeft === 1 ? 'día' : 'días' }} · cobro el {{ firstChargeOn | date: 'd MMM' }}
+        </span>
+        <span *ngSwitchCase="'renews'" class="text-neutral-600 dark:text-neutral-400">Renueva el {{ company.renews_at | date: 'd MMM' }}</span>
+        <span *ngSwitchCase="'free'" class="font-medium text-blue-700 dark:text-blue-400">
+          Mejora tu plan <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </span>
+        <span *ngSwitchDefault class="text-neutral-600 dark:text-neutral-400">{{ company.status_label }}</span>
+      </div>
+      <div *ngIf="planState === 'trial'" class="mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800" aria-hidden="true">
+        <div class="h-full rounded-full bg-blue-500" [style.width.%]="trialProgress"></div>
+      </div>
     </div>
-  </div>
+  </a>
 
   <nav class="-mx-1 flex-1 overflow-x-hidden overflow-y-auto px-1">
     <ng-container *ngFor="let group of groups">
@@ -81,7 +110,8 @@
   <!-- Menú contraído: solo la marca, en pequeño -->
   <span class="rail-only footer-mini" aria-hidden="true">AsistControl</span>
   <p class="fade mt-3 px-2 text-[8px] leading-snug whitespace-nowrap text-neutral-400">
-    AsistControl · por JALY SYSTEMS<br />
+    <a routerLink="/" class="font-semibold text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300">AsistControl</a> · por
+    <a [href]="legal.providerUrl" target="_blank" rel="noopener" class="text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300">{{ legal.provider }}</a><br />
     <a routerLink="/legal/privacidad" class="text-neutral-400 hover:text-neutral-600">Privacidad</a> ·
     <a routerLink="/legal/terminos" class="text-neutral-400 hover:text-neutral-600">Términos</a>
   </p>

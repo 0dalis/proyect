@@ -8,7 +8,6 @@ use App\Enums\EmployeeStatus;
 use App\Enums\Permission;
 use App\Enums\RequestStatus;
 use App\Enums\RequestType;
-use App\Enums\Role;
 use App\Models\AttendanceRecord;
 use App\Models\Employee;
 use App\Models\EmployeeRequest;
@@ -45,12 +44,13 @@ class dashboardController extends Controller{
     ];
 
     /**
-     * Gráficas de la app para dueño y RH (no gerentes): por oficina, entradas a
-     * tiempo, retardos y faltas del rango, y su % de puntualidad.
+     * Gráficas de la app para dueño, RH y gerentes (solo los empleados de sus
+     * áreas): por oficina, entradas a tiempo, retardos y faltas del rango, y su % de puntualidad.
      */
     public function offices(Request $request): JsonResponse{
         $user = $request->user();
-        abort_unless($user->is_owner || ($user->can(Permission::ReportsView->value) && $user->primaryRole() === Role::Admin), 403);
+        // El rol Empleado nunca tiene permisos: solo su propio mes, en otra pantalla
+        abort_unless($user->is_owner || $user->can(Permission::ReportsView->value), 403);
 
         $data = $request->validate([
             'from' => ['nullable', 'date'],

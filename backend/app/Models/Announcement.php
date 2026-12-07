@@ -22,12 +22,14 @@ class Announcement extends Model{
         'audience_type',
         'audience_ids',
         'show_on_kiosk',
+        'kiosk_until',
         'publish_at',
     ];
     protected $casts = [
         'audience_type' => AudienceType::class,
         'audience_ids' => 'array',
         'show_on_kiosk' => 'boolean',
+        'kiosk_until' => 'date:Y-m-d',
         'publish_at' => 'datetime',
         'sent_at' => 'datetime',
     ];

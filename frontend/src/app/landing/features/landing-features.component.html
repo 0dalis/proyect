@@ -1,17 +1,17 @@
-<section id="funciones" class="scroll-mt-20 px-4 py-24">
+<section id="funciones" class="scroll-mt-20 px-4 py-20">
   <div class="mx-auto max-w-6xl">
     <h2 class="text-center text-4xl font-semibold tracking-tight sm:text-5xl" appReveal>Todo para controlar la asistencia</h2>
     <p class="mx-auto mt-4 max-w-2xl text-center text-lg text-neutral-500 dark:text-neutral-400" appReveal>
       Diseñado para oficinas, almacenes, tiendas y equipos en home office.
     </p>
-    <div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       <article
         *ngFor="let feature of features; let i = index"
-        class="card !p-6 transition hover:-translate-y-1 hover:shadow-md"
+        class="card !p-6 transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-md dark:hover:border-blue-900"
         appReveal
         [revealIndex]="i"
       >
-        <div class="grid size-11 place-items-center rounded-xl bg-blue-50 text-xl text-blue-600 dark:bg-blue-950">
+        <div class="grid size-11 place-items-center rounded-xl bg-blue-600 text-xl text-white shadow-md shadow-blue-600/25">
           <i class="bi" [class]="'bi-' + feature.icon" aria-hidden="true"></i>
         </div>
         <h3 class="mt-4 text-base">{{ feature.title }}</h3>
@@ -21,7 +21,7 @@
   </div>
 </section>
 
-<section id="kiosko" class="scroll-mt-20 bg-white px-4 py-24 dark:bg-neutral-900">
+<section id="kiosko" class="scroll-mt-20 bg-white px-4 py-20 dark:bg-neutral-900">
   <div class="mx-auto grid max-w-6xl gap-6 md:grid-cols-2">
     <div class="rounded-3xl bg-neutral-50 p-10 dark:bg-neutral-950" appReveal="left">
       <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">Personal de oficina</span>
@@ -44,15 +44,20 @@
   </div>
 </section>
 
-<section class="px-4 py-24">
+<section class="px-4 py-20">
   <div class="mx-auto max-w-6xl">
     <h2 class="text-center text-4xl font-semibold tracking-tight sm:text-5xl" appReveal>Cada quien ve lo que le corresponde</h2>
     <p class="mx-auto mt-4 max-w-2xl text-center text-lg text-neutral-500 dark:text-neutral-400" appReveal>
       Roles y permisos por empresa. El dueño decide qué puede hacer cada rol.
     </p>
-    <div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
       <div *ngFor="let role of roles; let i = index" class="card !p-6" appReveal [revealIndex]="i">
-        <h3 class="text-base">{{ role.name }}</h3>
+        <div class="flex items-center gap-3">
+          <span class="grid size-9 place-items-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950">
+            <i class="bi" [class]="'bi-' + role.icon" aria-hidden="true"></i>
+          </span>
+          <h3 class="text-base">{{ role.name }}</h3>
+        </div>
         <p class="mt-2 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">{{ role.text }}</p>
       </div>
     </div>

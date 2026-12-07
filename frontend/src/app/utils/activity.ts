@@ -21,6 +21,8 @@ export const ACTION_STYLES: Record<string, { icon: string; tone: string; dot: st
   login: { icon: 'box-arrow-in-right', tone: 'text-neutral-500 bg-neutral-100 dark:bg-neutral-800', dot: 'muted' },
   logout: { icon: 'box-arrow-right', tone: 'text-neutral-500 bg-neutral-100 dark:bg-neutral-800', dot: 'muted' },
   plan_changed: { icon: 'box-seam', tone: 'text-blue-700 bg-blue-50 dark:text-blue-400 dark:bg-blue-950', dot: 'primary' },
+  renewal_canceled: { icon: 'calendar-x', tone: 'text-amber-700 bg-amber-50 dark:text-amber-400 dark:bg-amber-950', dot: 'warning' },
+  renewal_resumed: { icon: 'arrow-repeat', tone: 'text-green-700 bg-green-50 dark:text-green-400 dark:bg-green-950', dot: 'success' },
   company_deletion_requested: {
     icon: 'trash3',
     tone: 'text-red-700 bg-red-50 dark:text-red-400 dark:bg-red-950',

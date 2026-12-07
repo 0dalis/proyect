@@ -94,7 +94,7 @@ class KioskTest extends TestCase
         $this->assertSame(0, $this->employee->attendanceRecords()->count());
     }
 
-    public function test_employee_checks_in_with_number_and_pin_and_photo(): void
+    public function test_employee_checks_in_with_number_and_pin_and_no_photo_is_kept(): void
     {
         $this->kiosk()->postJson('/api/kiosk/punch', ['method' => 'pin', 'employee_number' => '00042', 'pin' => '000000'])
             ->assertUnprocessable()
@@ -105,7 +105,8 @@ class KioskTest extends TestCase
         $this->kiosk()->postJson('/api/kiosk/punch', ['method' => 'pin', 'employee_number' => '00042', 'pin' => '432100', 'photo' => $photo])
             ->assertCreated();
 
-        $this->assertNotNull($this->employee->attendanceRecords()->first()->photo_path);
+        // El kiosko ya no guarda fotos aunque una versión vieja la mande
+        $this->assertNull($this->employee->attendanceRecords()->first()->photo_path);
     }
 
     public function test_kiosk_of_one_company_cannot_find_employees_of_another(): void
@@ -135,13 +136,31 @@ class KioskTest extends TestCase
         $this->company->update(['plan_id' => \App\Models\Plan::query()->where('slug', 'plus')->value('id')]);
         $owner = $owner->fresh();
 
-        $this->as($owner)->postJson('/api/announcements', ['title' => 'Posada el viernes', 'body' => 'Todos invitados', 'audience_type' => 'all', 'show_on_kiosk' => true])->assertCreated();
-        $this->as($owner)->postJson('/api/announcements', ['title' => 'Solo gerentes', 'body' => 'Junta', 'audience_type' => 'roles', 'audience_ids' => ['manager']])->assertCreated();
+        $today = now($this->company->timezone ?: config('app.timezone'));
+        $posada = ['title' => 'Posada el viernes', 'body' => 'Todos invitados', 'audience_type' => 'all', 'show_on_kiosk' => true];
+
+        // En el kiosko es obligatorio decir hasta cuándo: desde hoy y máximo 6 meses
+        $this->as($owner)->postJson('/api/announcements', $posada)->assertJsonValidationErrors('kiosk_until');
+        $this->as($owner)->postJson('/api/announcements', [...$posada, 'kiosk_until' => $today->copy()->subDay()->toDateString()])->assertJsonValidationErrors('kiosk_until');
+        $this->as($owner)->postJson('/api/announcements', [...$posada, 'kiosk_until' => $today->copy()->addMonths(7)->toDateString()])->assertJsonValidationErrors('kiosk_until');
+        $this->as($owner)->postJson('/api/announcements', [...$posada, 'kiosk_until' => '<script>'])->assertJsonValidationErrors('kiosk_until');
+
+        $this->as($owner)->postJson('/api/announcements', [...$posada, 'kiosk_until' => $today->copy()->addDays(3)->toDateString()])->assertCreated()
+            ->assertJsonPath('kiosk_until', $today->copy()->addDays(3)->toDateString());
+        // Sin kiosko la fecha se ignora
+        $this->as($owner)->postJson('/api/announcements', ['title' => 'Solo gerentes', 'body' => 'Junta', 'audience_type' => 'roles', 'audience_ids' => ['manager'], 'kiosk_until' => 'x'])
+            ->assertCreated()->assertJsonMissingPath('kiosk_until');
 
         $this->kiosk()->getJson('/api/kiosk/news')
             ->assertOk()
             ->assertJsonCount(1)
             ->assertJsonPath('0.title', 'Posada el viernes');
+
+        // Se sigue viendo su último día y desaparece al siguiente
+        $this->travelTo($today->copy()->addDays(3)->setTime(23, 0));
+        $this->kiosk()->getJson('/api/kiosk/news')->assertJsonCount(1);
+        $this->travelTo($today->copy()->addDays(4)->setTime(0, 30));
+        $this->kiosk()->getJson('/api/kiosk/news')->assertJsonCount(0);
     }
 
     public function test_panel_sets_the_web_kiosk_theme(): void

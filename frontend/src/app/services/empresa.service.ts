@@ -8,6 +8,8 @@ export interface CompanySettings {
   name: string;
   employees_can_use_web: boolean;
   deduct_seventh_day: boolean;
+  /** Meta de asistencia diaria (%) que marca el inicio. */
+  attendance_goal: number;
   /** Color de la app móvil (#RRGGBB); null = índigo de AsistControl. */
   brand_color: string | null;
 }

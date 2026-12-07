@@ -22,7 +22,7 @@
   <!-- Equipo: owner, admin y gerentes ven a quien les corresponde -->
   <ng-container *ngIf="data && seesTeam">
     <app-inicio-equipo [data]="data">
-      <app-inicio-recientes class="flex-1" [records]="records" [requests]="requests" [seesTeam]="true"></app-inicio-recientes>
+      <app-inicio-recientes class="flex-1" [records]="records" [requests]="requests" [seesTeam]="true" (reviewed)="loadDashboard()"></app-inicio-recientes>
     </app-inicio-equipo>
     <app-inicio-mes [data]="data"></app-inicio-mes>
   </ng-container>

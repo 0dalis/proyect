@@ -142,7 +142,7 @@ class _PunchSuccessScreenState extends State<PunchSuccessScreen> {
                     }
                   },
                   icon: const Icon(LucideIcons.camera),
-                  label: const Text('Agregar foto (opcional)'),
+                  label: const Text('Foto de tu lugar de trabajo (opcional)'),
                 ),
               if (_photoSent) const Text('Foto agregada.'),
               ?widget.footer,

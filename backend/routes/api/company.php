@@ -29,6 +29,8 @@ Route::prefix('company/billing')->middleware('can:owner')->group(function(){
     Route::post('setup-intent', [planSelectionController::class,'setupIntent'])->middleware('throttle:10,1')   ->name('web.empresa.plan.tarjeta');
     Route::post('subscribe', [planSelectionController::class,'subscribe'])->middleware('throttle:10,1')        ->name('web.empresa.plan.cambiar');
     Route::post('coupon', [planSelectionController::class,'coupon'])->middleware('throttle:10,1')              ->name('web.empresa.plan.cupon');
+    Route::post('cancel', [planSelectionController::class,'cancelRenewal'])->middleware('throttle:5,1')        ->name('web.empresa.plan.cancelar');
+    Route::post('resume', [planSelectionController::class,'resumeRenewal'])->middleware('throttle:5,1')        ->name('web.empresa.plan.reactivar');
 });
 
 // Eliminar la empresa de AsistControl: solo el dueño

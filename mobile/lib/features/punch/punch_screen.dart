@@ -138,7 +138,10 @@ class _PunchScreenState extends State<PunchScreen> {
         MaterialPageRoute(
           builder: (_) => PunchSuccessScreen(
             result: result,
-            onAddPhoto: result.deferred || result.duplicate
+            onAddPhoto:
+                result.deferred ||
+                    result.duplicate ||
+                    !(widget.session.user?.canAddPunchPhoto ?? false)
                 ? null
                 : () => _takePhoto(clientUuid),
             footer: withAd
@@ -163,11 +166,11 @@ class _PunchScreenState extends State<PunchScreen> {
     }
   }
 
-  /// Foto opcional con la cámara frontal, ligada a la checada.
+  /// Foto opcional de su lugar de trabajo (cámara trasera, nunca galería), ligada a la checada.
   Future<bool> _takePhoto(String clientUuid) async {
     final photo = await ImagePicker().pickImage(
       source: ImageSource.camera,
-      preferredCameraDevice: CameraDevice.front,
+      preferredCameraDevice: CameraDevice.rear,
       imageQuality: 70,
       maxWidth: 1280,
     );
@@ -231,9 +234,10 @@ class _PunchScreenState extends State<PunchScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Encabezado del color de la empresa, unido a la barra superior
+                // Franja corta: la identidad de la empresa sin ocupar media pantalla
                 Container(
                   color: brand.brand,
-                  padding: const EdgeInsets.fromLTRB(24, 4, 24, 44),
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
                   child: DefaultTextStyle.merge(
                     style: TextStyle(color: onBrand),
                     child: Column(
@@ -251,7 +255,7 @@ class _PunchScreenState extends State<PunchScreen> {
                               TextSpan(
                                 text: DateFormat(':ss').format(_now),
                                 style: TextStyle(
-                                  fontSize: 28,
+                                  fontSize: 22,
                                   fontWeight: FontWeight.w500,
                                   letterSpacing: 0,
                                   color: onBrand.withValues(alpha: 0.55),
@@ -260,10 +264,10 @@ class _PunchScreenState extends State<PunchScreen> {
                             ],
                           ),
                           style: const TextStyle(
-                            fontSize: 72,
+                            fontSize: 56,
                             fontWeight: FontWeight.w700,
                             height: 1.05,
-                            letterSpacing: -2,
+                            letterSpacing: -1.5,
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
@@ -271,7 +275,7 @@ class _PunchScreenState extends State<PunchScreen> {
                           dateLabel,
                           style: TextStyle(fontSize: 15, color: soft),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 10),
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,

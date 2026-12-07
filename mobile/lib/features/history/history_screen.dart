@@ -22,7 +22,6 @@ class HistoryScreen extends StatefulWidget {
 
 class _HistoryScreenState extends State<HistoryScreen> {
   DateTime _date = DateTime.now();
-  bool _downloading = false;
 
   String get _label => capitalize(DateFormat('MMMM y', 'es_MX').format(_date));
 
@@ -31,15 +30,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   void _move(int step) =>
       setState(() => _date = DateTime(_date.year, _date.month + step, 1));
-
-  Future<void> _download() async {
-    setState(() => _downloading = true);
-    await runAction(
-      context,
-      () => HistoryApi(widget.api).openReport('month', _date),
-    );
-    if (mounted) setState(() => _downloading = false);
-  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -223,17 +213,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ),
                       ],
                     ),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _downloading ? null : _download,
-              icon: _downloading
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(LucideIcons.fileDown),
-              label: const Text('Descargar reporte PDF'),
             ),
           ],
         );

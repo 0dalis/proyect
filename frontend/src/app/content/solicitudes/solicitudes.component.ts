@@ -10,6 +10,7 @@ import { SolicitudService } from '../../services/solicitud.service';
 import { ToastService } from '../../services/toast.service';
 import { errorMessage } from '../../utils/error-message';
 import { REQUEST_TYPE_LABELS, STATUS_LABELS } from '../../utils/labels';
+import { reviewRequest } from '../../utils/review-request';
 import { ModalComponent } from '../shippets/modal/modal.component';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { PAGE_SIZES, PaginatorComponent } from '../shippets/paginator/paginator.component';
@@ -55,6 +56,9 @@ export class SolicitudesComponent implements OnInit {
   /** Saldo del propio empleado, para pedir vacaciones sabiendo cuántos días le quedan. */
   vacation: VacationBalance | null = null;
   requestForm: FormGroup;
+  /** Comprobante opcional (receta, foto de la avería del metro). */
+  attachment: File | null = null;
+  attachmentError: string | null = null;
 
   constructor(
     public auth: AuthService,
@@ -73,6 +77,24 @@ export class SolicitudesComponent implements OnInit {
 
   get type(): string {
     return this.requestForm.get('type')!.value;
+  }
+
+  /** Igual que en la app: vacaciones y home office no llevan comprobante. */
+  get allowsAttachment(): boolean {
+    return ['justification', 'late_arrival', 'early_departure', 'leave', 'leave_unpaid'].includes(this.type);
+  }
+
+  onAttachment(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.attachmentError = null;
+    if (file && !/\.(jpe?g|png|pdf)$/i.test(file.name)) {
+      this.attachmentError = 'Usa una imagen JPG o PNG, o un PDF.';
+    } else if (file && file.size > 5 * 1024 * 1024) {
+      this.attachmentError = 'El archivo pesa más de 5 MB.';
+    }
+    this.attachment = this.attachmentError ? null : file;
+    if (this.attachmentError) input.value = '';
   }
 
   /** Sin página = vuelve a la 1 (al cambiar el filtro o tras aprobar/rechazar/crear). */
@@ -100,6 +122,8 @@ export class SolicitudesComponent implements OnInit {
 
   openRequestModal(): void {
     this.requestForm = this.emptyForm();
+    this.attachment = null;
+    this.attachmentError = null;
     this.isRequestModalOpen = true;
     if (this.auth.user?.employee) {
       this.perfilService.summary().subscribe({
@@ -127,7 +151,7 @@ export class SolicitudesComponent implements OnInit {
         reason: value.reason,
         ends_on: value.ends_on || null,
         expected_time: value.expected_time || null,
-      })
+      }, this.allowsAttachment ? this.attachment : null)
       .subscribe({
         next: () => {
           done();
@@ -147,40 +171,10 @@ export class SolicitudesComponent implements OnInit {
   }
 
   async reviewRequest(request: EmployeeRequest, decision: 'approved' | 'rejected'): Promise<void> {
-    const name = `${request.employee?.first_name ?? ''} ${request.employee?.last_name ?? ''}`.trim();
-    let notes: string | undefined;
-
-    if (decision === 'rejected') {
-      const reason = await this.dialog.prompt({
-        title: 'Rechazar solicitud',
-        text: `${this.types[request.type]} de ${name}. El empleado verá el motivo.`,
-        inputLabel: 'Motivo del rechazo (opcional)',
-        placeholder: 'Ej. Faltan documentos que lo respalden',
-        confirmText: 'Rechazar',
-        variant: 'danger',
-      });
-      if (reason === null) {
-        return;
-      }
-      notes = reason || undefined;
+    const deps = { dialog: this.dialog, toast: this.toast, solicitudes: this.solicitudService, isOwner: this.auth.isOwner() };
+    if (await reviewRequest(deps, request, decision)) {
+      this.loadRequests();
     }
-
-    const done = this.dialog.processing();
-    this.solicitudService.review(request.id, decision, notes).subscribe({
-      next: () => {
-        done();
-        if (decision === 'approved') {
-          this.toast.success(`${this.types[request.type]} de ${name} aprobada.`, { title: 'Solicitud aprobada' });
-        } else {
-          this.toast.info(`Se notificará a ${name}.`, { title: 'Solicitud rechazada', icon: 'x-circle-fill' });
-        }
-        this.loadRequests();
-      },
-      error: (e) => {
-        done();
-        this.toast.error(errorMessage(e));
-      },
-    });
   }
 
   isFieldInvalid(field: string): boolean {

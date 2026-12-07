@@ -155,7 +155,7 @@
   </div>
 </section>
 
-<app-modal *ngIf="isSessionsModalOpen" heading="Cerrar las demás sesiones" (closed)="closeSessionsModal()">
+<app-modal icon="shield-lock" subtitle="Se cerrarán en los demás navegadores y dispositivos" *ngIf="isSessionsModalOpen" heading="Cerrar las demás sesiones" (closed)="closeSessionsModal()">
   <p class="mb-4 text-sm text-neutral-600 dark:text-neutral-400">
     Saldrás de AsistControl en los demás navegadores y en la app. Esta sesión sigue abierta.
   </p>

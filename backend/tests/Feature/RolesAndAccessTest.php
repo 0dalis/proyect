@@ -146,6 +146,18 @@ class RolesAndAccessTest extends TestCase
         $this->as($this->admin)->patchJson('/api/company/settings', ['employees_can_use_web' => false])->assertForbidden();
     }
 
+    public function test_owner_sets_the_attendance_goal_and_everyone_on_the_panel_gets_it(): void
+    {
+        $this->as($this->manager)->getJson('/api/me')->assertJsonPath('company.attendance_goal', 90);
+
+        $this->as($this->owner)->patchJson('/api/company/settings', ['attendance_goal' => 120])
+            ->assertUnprocessable()->assertJsonValidationErrors('attendance_goal');
+        $this->as($this->owner)->patchJson('/api/company/settings', ['attendance_goal' => 85])->assertOk();
+        $this->as($this->admin)->patchJson('/api/company/settings', ['attendance_goal' => 70])->assertForbidden();
+
+        $this->as($this->manager->refresh())->getJson('/api/me')->assertJsonPath('company.attendance_goal', 85);
+    }
+
     public function test_plain_employee_cannot_manage_the_company(): void
     {
         $this->as($this->seller, 'app')->getJson('/api/users')->assertForbidden();

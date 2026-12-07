@@ -5,6 +5,7 @@ import { DialogService } from '../../../services/dialog.service';
 import { EmpleadoService } from '../../../services/empleado.service';
 import { ToastService } from '../../../services/toast.service';
 import { saveBlob } from '../../../utils/download';
+import { snapshot } from '../../../utils/snapshot';
 import { errorMessage } from '../../../utils/error-message';
 import { CredentialCardComponent } from '../credential-card/credential-card.component';
 import { ModalComponent } from '../modal/modal.component';
@@ -122,25 +123,16 @@ export class CredentialViewerComponent {
     if (!front || !back) {
       return null;
     }
-    // html2canvas mide la línea base del texto con un <img> de 1×1 en el body; el preflight
-    // de Tailwind (img { display:block }) rompe esa medida y el texto sale corrido y cortado
-    const fix = document.createElement('style');
-    fix.textContent = 'body > div > img[src^="data:image/gif"] { display: inline; }';
-    document.head.appendChild(fix);
     try {
-      // Se carga solo al descargar, no en el bundle inicial
-      const { default: html2canvas } = await import('html2canvas');
       const options = { backgroundColor: '#ffffff', scale: 3, logging: false };
-      const backCanvas = await html2canvas(back, options);
+      const backCanvas = await snapshot(back, options);
       return {
-        front: (await html2canvas(front, options)).toDataURL('image/png'),
+        front: (await snapshot(front, options)).toDataURL('image/png'),
         // En horizontal el reverso va de cabeza: al doblar por la línea central se lee derecho
         back: (this.orientation === 'horizontal' ? rotate180(backCanvas) : backCanvas).toDataURL('image/png'),
       };
     } catch {
       return null;
-    } finally {
-      fix.remove();
     }
   }
 }

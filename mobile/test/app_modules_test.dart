@@ -20,6 +20,7 @@ CurrentUser _user(
   List<String> permissions, {
   bool employee = true,
   bool bonuses = false,
+  List<String> modules = const ['announcements', 'events'],
 }) => CurrentUser.fromJson({
   'id': 1,
   'name': 'Odalis Reséndiz',
@@ -28,6 +29,7 @@ CurrentUser _user(
   'company': {
     'name': 'Empresa',
     'bonuses_enabled': bonuses,
+    'modules': modules,
     'brand_color': '#0EA5E9',
   },
   if (employee) 'employee': {'id': 5, 'name': 'Odalis Reséndiz'},
@@ -49,8 +51,17 @@ void main() {
         'Justificaciones',
         'Home Office',
         'Historial',
+        'Avisos',
+        'Noticias',
         'Eventos',
       ]),
+    );
+    // Plan sin avisos ni eventos (Básico): no aparecen secciones vacías
+    expect(
+      _labels(_user('employee', const [], modules: const [])),
+      isNot(
+        anyOf(contains('Avisos'), contains('Noticias'), contains('Eventos')),
+      ),
     );
     expect(labels, isNot(contains('Bonos')));
     expect(labels, isNot(contains('Aprobaciones')));
@@ -100,8 +111,8 @@ void main() {
     'el color de la empresa pinta la app; si es inválido se usa el índigo',
     () {
       expect(brandFromHex('#0EA5E9'), const Color(0xFF0EA5E9));
-      expect(brandFromHex(null), kBrandIndigo);
-      expect(brandFromHex('azul'), kBrandIndigo);
+      expect(brandFromHex(null), kBrandBlue);
+      expect(brandFromHex('azul'), kBrandBlue);
       expect(_user('employee', const []).brandColor, '#0EA5E9');
     },
   );

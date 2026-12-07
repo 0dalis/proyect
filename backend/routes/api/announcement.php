@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 // Bandeja y noticias: cualquier usuario (solo recibe lo que le enviaron)
 Route::get('notifications', [announcementController::class,'inbox'])                            ->name('web.avisos.bandeja');
+Route::get('notifications/{announcement}', [announcementController::class,'showMine'])->whereNumber('announcement') ->name('web.avisos.ver');
 Route::post('notifications/{announcement}/read', [announcementController::class,'markRead'])     ->name('web.avisos.leido');
 Route::get('news', [announcementController::class,'news'])                                       ->name('web.avisos.noticias');
 

@@ -80,7 +80,7 @@
         .h-code { position: absolute; left: 3.5mm; bottom: 3mm; }
         .h-issued { position: absolute; right: 30.5mm; bottom: 3.4mm; }
         .right { position: absolute; left: 58.6mm; top: 8.5mm; width: 27mm; height: 45.48mm; border-left: 0.3mm solid #eeeeee; text-align: center; }
-        .cred-h .qr { display: block; width: 17mm; height: 17mm; margin: 9.5mm auto 1.5mm; }
+        .cred-h .qr { display: block; width: 21mm; height: 21mm; margin: 7.5mm auto 1.5mm; }
 
         /* Vertical */
         .cred-v .body { position: absolute; left: 0; top: 8mm; width: {{ $cardW }}mm; padding-top: 3mm; text-align: center; }
@@ -89,7 +89,7 @@
         .cred-v .name { font-size: 10.5pt; margin: 2mm 3mm 0.8mm; max-height: 9mm; }
         .cred-v .role, .cred-v .dept { margin: 0 3mm; }
         .cred-v .pill { display: inline-block; margin-top: 1.5mm; }
-        .cred-v .qr { display: block; width: 19mm; height: 19mm; margin: 2mm auto 1mm; }
+        .cred-v .qr { display: block; width: 22mm; height: 22mm; margin: 2mm auto 1mm; }
 
         /* Reverso */
         .content { position: absolute; left: 0; width: {{ $cardW - 7 }}mm; padding: 3mm 3.5mm; }

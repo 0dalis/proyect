@@ -536,7 +536,33 @@ html.dark {
 }
 
 .app-swal__actions {
-  @apply mt-5 gap-2;
+  @apply mt-6 w-full gap-2;
+}
+
+/* Botones de la confirmación: mismo alto que en el panel y un poco más anchos */
+.app-swal__actions .btn {
+  @apply min-w-28 justify-center px-5 py-2.5;
+}
+
+/* Ícono en cuadro redondeado de color (kpi-icon), no el círculo con borde de SweetAlert */
+.swal2-icon.app-swal__icon {
+  @apply mx-auto mt-1 mb-1 size-14 rounded-2xl border-0 text-2xl;
+}
+
+.swal2-icon.app-swal__icon .swal2-icon-content {
+  @apply text-2xl;
+}
+
+.swal2-icon.app-swal__icon.app-swal__icon--blue {
+  @apply bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400;
+}
+
+.swal2-icon.app-swal__icon.app-swal__icon--red {
+  @apply bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400;
+}
+
+.swal2-icon.app-swal__icon.app-swal__icon--amber {
+  @apply bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-400;
 }
 
 .app-swal__label {
@@ -598,5 +624,57 @@ html.dark {
   .btn-neon::before,
   .btn-neon::after {
     animation: none;
+  }
+}
+
+/* Imprimir / Guardar PDF (Avisos, Eventos): solo la sección .print-sheet de la vista, sin menú ni barra */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body,
+  html.dark,
+  html.dark body {
+    background: #fff !important;
+    color: #171717 !important;
+  }
+  app-sidebar,
+  app-topbar,
+  app-calificacion,
+  app-toast-container,
+  [role='alert'] {
+    display: none !important;
+  }
+  .panel-grid,
+  .panel-grid > div,
+  .panel-grid main {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  .print-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+  .print-sheet th,
+  .print-sheet td {
+    border-bottom: 1px solid #e5e5e5;
+    padding: 6px 8px 6px 0;
+    text-align: left;
+    vertical-align: top;
+  }
+  .print-sheet th {
+    font-size: 8.5pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #737373;
+  }
+  .print-sheet thead {
+    display: table-header-group; /* el encabezado se repite en cada hoja */
+  }
+  .print-sheet tr {
+    break-inside: avoid;
   }
 }

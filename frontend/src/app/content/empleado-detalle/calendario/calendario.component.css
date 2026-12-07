@@ -297,8 +297,7 @@
    sin botones de mes ni animaciones en vuelo */
 .cal-card.is-capturing {
   width: 720px;
-  /* html2canvas dibuja el texto un poco más abajo: margen para que no se corte */
-  padding: 8px 12px 16px;
+  padding: 8px 12px 12px;
 }
 
 .cal-card.is-capturing .cal-nav {

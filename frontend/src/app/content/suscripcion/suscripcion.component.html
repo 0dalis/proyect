@@ -26,11 +26,8 @@
         <div class="flex-1">
           <div class="text-xs text-neutral-500">Plan actual</div>
           <div class="text-3xl font-bold">{{ s.plan.name }}</div>
-          <div class="mt-1 text-sm text-neutral-500">
-            <ng-container *ngIf="s.billing_interval">
-              Pago {{ s.billing_interval === 'year' ? 'anual (11 meses, 1 de regalo)' : 'mensual' }} ·
-            </ng-container>
-            Base de datos {{ s.database_tier.toLowerCase() }}
+          <div *ngIf="s.billing_interval" class="mt-1 text-sm text-neutral-500">
+            Pago {{ s.billing_interval === 'year' ? 'anual (11 meses, 1 de regalo)' : 'mensual' }}
           </div>
         </div>
         <span
@@ -42,11 +39,73 @@
         >
       </div>
 
-      <div
-        *ngIf="s.status === 'trial'"
-        class="mt-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200"
-      >
-        Tu prueba termina el <strong>{{ s.trial_ends_at | date: 'longDate' }}</strong>.
+      <!-- Fechas del periodo: qué pasa y cuándo -->
+      <ng-container [ngSwitch]="periodState">
+        <div *ngSwitchCase="'past_due'" class="mt-4 flex gap-2 rounded-xl border px-4 py-3 text-sm border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200" role="status">
+          <i class="bi bi-exclamation-octagon mt-0.5" aria-hidden="true"></i>
+          <span>
+            No pudimos cobrar desde el <strong>{{ s.past_due_since | date: 'longDate' }}</strong>. Si no se resuelve antes del
+            <strong>{{ s.downgrade_on | date: 'longDate' }}</strong>, tu empresa pasa al plan Free. Revisa tu tarjeta o registra
+            otra al cambiar de plan.
+          </span>
+        </div>
+        <div *ngSwitchCase="'canceled'" class="mt-4 flex gap-2 rounded-xl border px-4 py-3 text-sm border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200" role="status">
+          <i class="bi bi-calendar-x mt-0.5" aria-hidden="true"></i>
+          <span>
+            Cancelaste la renovación. Tu plan {{ s.plan.name }} sigue activo hasta el
+            <strong>{{ s.plan_ends_at | date: 'longDate' }}</strong>; ese día tu empresa pasa al plan Free.
+            <strong>No se hará ningún cobro.</strong>
+          </span>
+        </div>
+        <div *ngSwitchCase="'trial'" class="mt-4 flex gap-2 rounded-xl border px-4 py-3 text-sm border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200">
+          <i class="bi bi-hourglass-split mt-0.5" aria-hidden="true"></i>
+          <span>
+            Tu prueba gratuita termina el <strong>{{ s.trial_ends_at | date: 'longDate' }}</strong>. El primer cobro
+            ({{ s.billing_interval === 'year' ? 'anual' : 'mensual' }}) se hará el
+            <strong>{{ s.first_charge_on | date: 'longDate' }}</strong><ng-container *ngIf="s.payment_method"> con tu {{ s.payment_method }}</ng-container>.
+          </span>
+        </div>
+        <div *ngSwitchCase="'renews'" class="mt-4 flex gap-2 rounded-xl border px-4 py-3 text-sm border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
+          <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+          <span *ngIf="s.billing_interval === 'year'; else mensual">
+            Tu plan anual vence el <strong>{{ s.renews_at | date: 'longDate' }}</strong>. Ese día cobraremos la renovación de
+            otro año<ng-container *ngIf="s.payment_method"> a tu {{ s.payment_method }}</ng-container>.
+          </span>
+          <ng-template #mensual>
+            <span>
+              Tu periodo actual termina el <strong>{{ s.renews_at | date: 'longDate' }}</strong>. Ese día cobraremos la renovación
+              del mes<ng-container *ngIf="s.payment_method"> a tu {{ s.payment_method }}</ng-container>.
+            </span>
+          </ng-template>
+        </div>
+        <div *ngSwitchCase="'free'" class="mt-4 flex gap-2 rounded-xl border px-4 py-3 text-sm border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300">
+          <i class="bi bi-gift mt-0.5" aria-hidden="true"></i>
+          <span>Plan gratuito: no hay cobros.</span>
+        </div>
+      </ng-container>
+
+      <!-- Cancelar o reactivar la renovación: solo el dueño -->
+      <div *ngIf="auth.isOwner()" class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <button
+          *ngIf="periodState === 'canceled'"
+          type="button"
+          class="btn btn-primary px-3 py-1.5 text-sm"
+          (click)="resumeRenewal()"
+        >
+          <i class="bi bi-arrow-repeat" aria-hidden="true"></i> Reactivar renovación
+        </button>
+        <button
+          *ngIf="periodState === 'trial' || periodState === 'renews'"
+          type="button"
+          class="text-neutral-500 underline-offset-2 hover:text-red-700 hover:underline dark:hover:text-red-400"
+          (click)="openCancel()"
+        >
+          Cancelar renovación
+        </button>
+        <app-help-tip
+          *ngIf="periodState === 'trial' || periodState === 'renews' || periodState === 'canceled'"
+          text="Al cancelar no se cobra más: conservas tu plan hasta el fin del periodo (o de la prueba) y ese día pasas a Free. Puedes reactivarla antes de esa fecha."
+        ></app-help-tip>
       </div>
 
       <div
@@ -108,6 +167,46 @@
   </div>
 
   <!-- El dueño cambia de plan; los demás solo ven los disponibles -->
+  <!-- Cancelar la renovación: motivo opcional -->
+  <app-modal
+    *ngIf="cancelOpen"
+    icon="calendar-x"
+    tone="danger"
+    heading="Cancelar renovación"
+    subtitle="No se cobrará más; conservas tu plan hasta el fin del periodo"
+    (closed)="cancelOpen = false"
+  >
+    <p class="mb-4 text-sm text-neutral-600 dark:text-neutral-400">
+      Tu plan {{ s.plan.name }} sigue activo hasta el
+      <strong>{{ (s.status === 'trial' ? s.trial_ends_at : s.renews_at) | date: 'longDate' }}</strong>. Ese día tu empresa pasa
+      al plan Free: tus datos se conservan, pero solo podrás usar a tus primeros empleados del plan Free y se apagan la
+      pre-nómina y los bonos. Puedes reactivarla antes de esa fecha.
+    </p>
+    <fieldset>
+      <legend class="label">¿Por qué cancelas? (opcional)</legend>
+      <div class="grid gap-1.5 sm:grid-cols-2">
+        <label *ngFor="let reason of reasons" class="flex items-center gap-2 text-sm">
+          <input type="radio" name="cancel-reason" [value]="reason.key" [checked]="cancelReason === reason.key" (change)="cancelReason = reason.key" />
+          {{ reason.label }}
+        </label>
+      </div>
+    </fieldset>
+    <label class="label mt-4" for="cancel-comment">Comentario (opcional)</label>
+    <textarea
+      id="cancel-comment"
+      rows="3"
+      maxlength="1000"
+      class="field"
+      placeholder="¿Qué podríamos mejorar?"
+      [value]="cancelComment"
+      (input)="cancelComment = $any($event.target).value"
+    ></textarea>
+    <div modal-footer>
+      <button class="btn" type="button" (click)="cancelOpen = false">Conservar mi plan</button>
+      <button class="btn btn-danger" type="button" (click)="confirmCancel()">Cancelar renovación</button>
+    </div>
+  </app-modal>
+
   <section *ngIf="auth.isOwner(); else planesDisponibles" class="card mt-8">
     <div class="flex flex-wrap items-center gap-3">
       <div class="flex-1">

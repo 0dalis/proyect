@@ -1,5 +1,8 @@
 import { DatePipe, NgFor, NgIf, NgClass } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { fetchAllPages, periodText, printAs } from '../../utils/print';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AttendanceRecord, Employee } from '../../models';
 import { AsistenciaService } from '../../services/asistencia.service';
@@ -27,6 +30,7 @@ import { SearchOption, SearchSelectComponent } from '../shippets/search-select/s
   selector: 'app-asistencia',
   standalone: true,
   imports: [
+    HelpTipComponent,
     NgIf,
     NgClass,
     NgFor,
@@ -93,6 +97,7 @@ export class AsistenciaComponent implements OnInit {
     private empleadoService: EmpleadoService,
     private dialog: DialogService,
     private toast: ToastService,
+    private cdr: ChangeDetectorRef,
   ) {
     this.manualForm = this.fb.group({
       employee_id: [null, Validators.required],
@@ -107,18 +112,39 @@ export class AsistenciaComponent implements OnInit {
     this.loadRecords();
   }
 
+  /** Filas para imprimir: todas las páginas del filtro (se piden al tocar "Descargar PDF"). */
+  printRows: AttendanceRecord[] = [];
+  printing = false;
+  printedAt = new Date();
+
+  /** PDF con todo el filtro: el navegador lo arma con "Guardar como PDF", no el servidor. */
+  async downloadPdf(): Promise<void> {
+    this.printing = true;
+    try {
+      this.printRows = await fetchAllPages((page, per_page) => this.asistenciaService.list({ ...this.listFilters, page, per_page }));
+      this.printedAt = new Date();
+      this.cdr.detectChanges(); // la tabla ya en el DOM antes de abrir el diálogo
+      printAs(`Asistencia ${this.from} a ${this.to}`);
+    } catch (e) {
+      this.toast.error(e instanceof Error && !(e instanceof HttpErrorResponse) ? e.message : errorMessage(e));
+    } finally {
+      this.printing = false;
+    }
+  }
+
+  get periodText(): string {
+    return periodText({ from: this.from, to: this.to });
+  }
+
+  private get listFilters() {
+    return { from: this.from, to: this.to, status: this.status, employee_id: this.onlyMine ? this.myEmployeeId : null };
+  }
+
   /** Sin página = vuelve a la 1 (al cambiar filtros o registrar una checada). */
   loadRecords(page = 1): void {
     this.loading = true;
     this.asistenciaService
-      .list({
-        from: this.from,
-        to: this.to,
-        status: this.status,
-        employee_id: this.onlyMine ? this.myEmployeeId : null,
-        page,
-        per_page: this.perPage,
-      })
+      .list({ ...this.listFilters, page, per_page: this.perPage })
       .subscribe({
         next: (result) => {
           this.records = result.data;

@@ -23,10 +23,13 @@ class companySettingsController extends Controller{
             // Séptimo día proporcional por falta injustificada (LFT art. 69)
             'deduct_seventh_day' => ['sometimes', 'boolean'],
             'timezone' => ['sometimes', 'timezone:all'],
+            // Meta de asistencia diaria del inicio (%)
+            'attendance_goal' => ['sometimes', 'integer', 'between:50,100'],
             // Color de la app móvil de los empleados; null vuelve al de AsistControl
             'brand_color' => ['sometimes', 'nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ], [
             'brand_color.regex' => 'Elige un color válido (#RRGGBB).',
+            'attendance_goal.between' => 'La meta debe estar entre 50% y 100%.',
         ]);
 
         $company = $request->user()->company;
@@ -111,10 +114,16 @@ class companySettingsController extends Controller{
             ],
             'billing_interval' => $company->billing_interval,
             'past_due_since' => $company->past_due_since,
-            'database_tier' => $company->plan->database_tier->label(),
             'status' => $company->status->value,
             'status_label' => $company->status->label(),
             'trial_ends_at' => $company->trial_ends_at,
+            // Fechas del periodo: primer cobro de la prueba, próxima renovación, fin del plan
+            // cancelado y, con el pago vencido, el día en que pasa a Free
+            'first_charge_on' => $company->status->value === 'trial' ? $company->firstChargeOn() : null,
+            'renews_at' => $company->renews_at,
+            'plan_ends_at' => $company->plan_ends_at,
+            'downgrade_on' => $company->downgradeOn(),
+            'cancel_reasons' => planSelectionController::CANCEL_REASONS,
             // hint: qué hacer al llegar al límite (subir de plan o plan a la medida)
             'usage' => [
                 'employees' => ['used' => Employee::query()->where('status', EmployeeStatus::Active)->count(), 'limit' => $company->employeeLimit(),

@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { Announcement, Paginated } from '../models';
+import { Period, rangeParams } from '../utils/period';
 
 export type Audience = 'all' | 'areas' | 'offices' | 'roles' | 'employees';
 
@@ -14,6 +15,14 @@ export interface NewAnnouncement {
   audience_ids: (number | string)[] | null;
   show_on_kiosk: boolean;
   publish_at: string | null;
+  kiosk_until: string | null;
+}
+
+/** KPIs de todos los avisos (no dependen del filtro de fechas). */
+export interface AnnouncementStats {
+  sent_this_month: number;
+  scheduled: number;
+  read_rate: number | null;
 }
 
 /** Avisos que envía la empresa. */
@@ -23,9 +32,11 @@ export class AvisoService {
 
   constructor(private http: HttpClient) {}
 
-  /** Los más recientes (hasta 100): la vista pagina y calcula sus KPI con ellos. */
-  sent(): Observable<Paginated<Announcement>> {
-    return this.http.get<Paginated<Announcement>>(`${this.api}/announcements`, { params: { per_page: 100 } });
+  /** Creados en el periodo (hasta 100, la vista pagina) y los KPIs de todos. */
+  sent(period: Period): Observable<Paginated<Announcement> & { stats: AnnouncementStats }> {
+    return this.http.get<Paginated<Announcement> & { stats: AnnouncementStats }>(`${this.api}/announcements`, {
+      params: { per_page: 100, ...rangeParams(period) },
+    });
   }
 
   send(payload: NewAnnouncement): Observable<Announcement> {

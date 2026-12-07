@@ -8,6 +8,7 @@ import { ThemeToggleComponent } from '../content/shippets/theme-toggle/theme-tog
 import { LandingAppComponent } from './app/landing-app.component';
 import { LandingContactComponent } from './contact/landing-contact.component';
 import { LandingFaqComponent } from './faq/landing-faq.component';
+import { LEGAL } from '../utils/legal';
 import { LandingFeaturesComponent } from './features/landing-features.component';
 import { LandingHeroComponent } from './hero/landing-hero.component';
 import { LandingPricingComponent } from './pricing/landing-pricing.component';
@@ -46,6 +47,7 @@ export class LandingComponent implements OnInit {
   /** Opiniones que el Super Admin eligió mostrar (null = la sección no sale). */
   testimonials: Testimonials | null = null;
   /** WhatsApp de ventas (lo configura el .env de Laravel). */
+  readonly legal = LEGAL;
   whatsapp: string | null = null;
   supportEmail: string | null = null;
 

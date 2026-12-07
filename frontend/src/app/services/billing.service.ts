@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { BillingInterval, ChoosePlanResult, CouponInfo, PlanOptions } from '../models';
+import { BillingInterval, ChoosePlanResult, CouponInfo, CurrentUser, PlanOptions } from '../models';
 
 /**
  * onboarding = modal de bienvenida (primera vez del dueño).
@@ -36,6 +36,15 @@ export class BillingService {
       accept_privacy: true,
       accept_terms: true,
     });
+  }
+
+  /** El plan sigue hasta el fin del periodo (o de la prueba) y luego pasa a Free; no se cobra más. */
+  cancelRenewal(reason: string | null, comment: string | null): Observable<{ user: CurrentUser }> {
+    return this.http.post<{ user: CurrentUser }>(`${this.api}/company/billing/cancel`, { reason, comment });
+  }
+
+  resumeRenewal(): Observable<{ user: CurrentUser }> {
+    return this.http.post<{ user: CurrentUser }>(`${this.api}/company/billing/resume`, {});
   }
 
   setupIntent(context: PlanContext): Observable<string | null> {

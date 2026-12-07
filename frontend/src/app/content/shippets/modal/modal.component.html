@@ -1,24 +1,45 @@
 <div
-  class="backdrop fixed inset-0 z-[2000] grid place-items-center bg-neutral-900/40 p-4 backdrop-blur-sm"
+  class="backdrop fixed inset-0 z-[2000] flex items-end justify-center bg-neutral-900/40 backdrop-blur-sm sm:items-center sm:p-4"
   (click)="close()"
 >
   <div
-    class="dialog max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl dark:border-neutral-800 dark:bg-neutral-900"
-    [ngClass]="{ 'max-w-xl': size === 'md', 'max-w-2xl': size === 'lg', 'max-w-3xl': size === 'xl' }"
+    #dialog
+    class="dialog flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-neutral-200 bg-white shadow-xl outline-none sm:max-h-[90dvh] sm:rounded-2xl dark:border-neutral-800 dark:bg-neutral-900"
+    [ngClass]="{ 'sm:max-w-xl': size === 'md', 'sm:max-w-2xl': size === 'lg', 'sm:max-w-3xl': size === 'xl' }"
     role="dialog"
     aria-modal="true"
     [attr.aria-label]="heading"
+    tabindex="-1"
     (click)="$event.stopPropagation()"
+    (keydown)="trapFocus($event)"
   >
-    <div class="mb-4 flex items-start gap-3">
-      <h2 class="flex-1 text-xl">{{ heading }}</h2>
-      <button type="button" class="btn btn-ghost px-2 py-1" (click)="close()" aria-label="Cerrar">
+    <!-- Agarradera de la hoja (solo celular) -->
+    <span class="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-neutral-200 sm:hidden dark:bg-neutral-700" aria-hidden="true"></span>
+
+    <header class="flex shrink-0 items-start gap-3 border-b border-neutral-100 px-5 py-4 sm:px-6 dark:border-neutral-800">
+      <span
+        *ngIf="icon"
+        class="kpi-icon"
+        [ngClass]="tone === 'danger' ? 'bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-400' : 'bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400'"
+        aria-hidden="true"
+      >
+        <i class="bi" [ngClass]="'bi-' + icon"></i>
+      </span>
+      <div class="min-w-0 flex-1 self-center">
+        <h2 class="text-lg leading-tight sm:text-xl">{{ heading }}</h2>
+        <p *ngIf="subtitle" class="mt-0.5 text-sm text-neutral-500">{{ subtitle }}</p>
+      </div>
+      <button type="button" class="btn btn-ghost -mr-1 px-2 py-1" (click)="close()" aria-label="Cerrar">
         <i class="bi bi-x-lg" aria-hidden="true"></i>
       </button>
+    </header>
+
+    <div class="body min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+      <ng-content></ng-content>
     </div>
-    <ng-content></ng-content>
-    <div class="footer mt-5 flex justify-end gap-2">
-      <ng-content select="[modal-footer]"></ng-content>
-    </div>
+
+    <footer
+      class="footer flex shrink-0 justify-end gap-2 border-t border-neutral-100 bg-neutral-50/70 px-5 py-3.5 sm:px-6 dark:border-neutral-800 dark:bg-neutral-950/40"
+    ><ng-content select="[modal-footer]"></ng-content></footer>
   </div>
 </div>

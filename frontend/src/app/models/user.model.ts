@@ -47,6 +47,10 @@ export interface CurrentUser {
     trial_ends_at: string | null;
     /** Cobro fallido: a los 3 días pasa a Free. */
     past_due_since: string | null;
+    /** Próximo cobro (null en Free o con la renovación cancelada). */
+    renews_at: string | null;
+    /** Renovación cancelada: ese día pasa a Free. */
+    plan_ends_at: string | null;
     /** Módulos que el panel muestra (plan + switches del dueño). */
     modules: string[];
     /** Módulos que trae el plan. */
@@ -56,6 +60,10 @@ export interface CurrentUser {
     bonuses_enabled: boolean;
     /** Descontar el séptimo día proporcional por falta injustificada (art. 69 LFT). */
     deduct_seventh_day: boolean;
+    /** Meta de asistencia diaria (%) del inicio; la fija el dueño. */
+    attendance_goal: number;
+    /** Días que se guarda la foto del lugar de trabajo al checar; 0 = su plan no la incluye. */
+    punch_photo_days: number;
     limits: { employees: number; offices: number };
   };
   /** Oficina para el clima: la del empleado o la primera de la empresa con coordenadas. */

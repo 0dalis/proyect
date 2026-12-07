@@ -113,7 +113,10 @@ class employeeRequestController extends Controller{
     public function review(Request $request, EmployeeRequest $employeeRequest): JsonResponse{
         $data = $request->validate([
             'decision' => ['required', 'in:approved,rejected'],
-            'notes' => ['nullable', 'string', 'max:1000'],
+            // Rechazar pide motivo (el empleado lo ve); el dueño puede omitirlo
+            'notes' => [$request->user()->is_owner ? 'nullable' : 'required_if:decision,rejected', 'nullable', 'string', 'max:1000'],
+        ], [
+            'notes.required_if' => 'Escribe el motivo del rechazo; el empleado lo verá.',
         ]);
 
         abort_unless($this->canReview($request, $employeeRequest), 403, $employeeRequest->type === RequestType::Vacation

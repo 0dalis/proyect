@@ -1,5 +1,5 @@
 @php($url = rtrim(config('app.frontend_url'), '/').'/login')
-<x-mail::message>
+<x-mail::message badge="BIENVENIDA">
 # ¡Bienvenido, {{ $object->user->name }}!
 
 Tu cuenta de {{ $object->company->name }} ya está confirmada. Al entrar por primera vez eliges tu plan y en unos minutos tienes todo listo:

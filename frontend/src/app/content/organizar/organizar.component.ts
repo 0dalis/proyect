@@ -10,6 +10,7 @@ import { ToastService } from '../../services/toast.service';
 import { errorMessage } from '../../utils/error-message';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 import { SkeletonComponent } from '../shippets/skeleton/skeleton.component';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
 
 type EmploymentType = 'permanent' | 'temporary';
 
@@ -23,6 +24,9 @@ interface RowDraft {
   contract_ends_on: string;
   app_access: boolean;
   email: string;
+  /** Antigüedad real (si ya trabajaba antes del sistema) y puesto; opcionales. */
+  hired_on: string;
+  position: string;
 }
 
 /**
@@ -34,12 +38,14 @@ interface RowDraft {
 @Component({
   selector: 'app-organizar',
   standalone: true,
-  imports: [NgIf, NgFor, FormsModule, RouterLink, PageHeaderComponent, SkeletonComponent],
+  imports: [NgIf, NgFor, FormsModule, RouterLink, PageHeaderComponent, SkeletonComponent, HelpTipComponent],
   templateUrl: './organizar.component.html',
   styleUrl: './organizar.component.css',
 })
 export class OrganizarComponent implements OnInit {
   loading = true;
+  /** Tope del selector de ingreso: no puede ser futuro. */
+  readonly today = new Date().toLocaleDateString('en-CA');
   saving = false;
   rows: RowDraft[] = [];
   offices: Office[] = [];
@@ -177,6 +183,8 @@ export class OrganizarComponent implements OnInit {
       contract_ends_on: r.employment_type === 'temporary' ? r.contract_ends_on : null,
       app_access: r.app_access,
       email: r.app_access ? r.email.trim() : null,
+      hired_on: r.hired_on || null,
+      position: r.position.trim() || null,
     }));
     this.saving = true;
     const done = this.dialog.processing();
@@ -216,6 +224,8 @@ export class OrganizarComponent implements OnInit {
       contract_ends_on: employee.contract_ends_on?.slice(0, 10) ?? '',
       app_access: false,
       email: employee.email ?? '',
+      hired_on: employee.hired_on?.slice(0, 10) ?? '',
+      position: employee.position ?? '',
     };
   }
 }

@@ -14,6 +14,8 @@ use App\Mail\billing\mailPagoFallido;
 use App\Mail\billing\mailPagoRecibido;
 use App\Mail\billing\mailPlanBajado;
 use App\Mail\billing\mailPlanIniciado;
+use App\Mail\billing\mailPlanPorTerminar;
+use App\Mail\billing\mailRenovacionCancelada;
 use App\Tenancy\TenantManager;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
@@ -320,6 +322,89 @@ class OnboardingAndBillingTest extends TestCase
 
         $this->as($admin)->postJson('/api/company/billing/subscribe', ['plan' => 'plus', 'interval' => 'month'])->assertForbidden();
         $this->as($admin)->postJson('/api/company/deletion', [])->assertForbidden();
+    }
+
+    public function test_trial_shows_the_first_charge_and_canceling_keeps_the_trial_until_it_ends(): void
+    {
+        $this->freezeTime();
+        Mail::fake();
+        $company = $this->onboardingCompany();
+        $owner = $this->ownerOf($company);
+        $this->accept($owner);
+        $this->as($owner)->postJson('/api/onboarding/subscribe', ['plan' => 'plus', 'interval' => 'month'])->assertOk();
+
+        $company->refresh();
+        $firstCharge = $company->trial_ends_at->copy()->subDay();
+        $this->assertSame($firstCharge->toDateString(), $company->renews_at->toDateString());
+        $this->as($owner)->getJson('/api/company/subscription')
+            ->assertJsonPath('first_charge_on', $firstCharge->toJSON())
+            ->assertJsonPath('plan_ends_at', null);
+
+        // RH ve la suscripción, pero solo el dueño cancela
+        $admin = $this->createUserFor($company, $this->createEmployee($company), [Role::Admin, Role::Employee]);
+        $this->as($admin)->postJson('/api/company/billing/cancel', [])->assertForbidden();
+
+        $this->as($owner)->postJson('/api/company/billing/cancel', ['reason' => 'nope'])->assertJsonValidationErrors('reason');
+        $this->as($owner)->postJson('/api/company/billing/cancel', ['reason' => 'price', 'comment' => 'Muy caro para 8 personas'])->assertOk();
+
+        $company->refresh();
+        $this->assertTrue($company->plan_ends_at->equalTo($company->trial_ends_at)); // usa la prueba completa
+        $this->assertNull($company->renews_at);
+        $this->assertSame('price', $company->cancel_reason);
+        Mail::assertSent(mailRenovacionCancelada::class, fn ($mail) => $mail->hasTo($owner->email));
+        $this->as($owner)->postJson('/api/company/billing/cancel', [])->assertUnprocessable(); // ya estaba cancelada
+
+        // Con la renovación cancelada ya no se anuncia el primer cobro
+        $this->travelTo($company->trial_ends_at->copy()->subDays(3)->addMinute());
+        $this->artisan('billing:trial-reminders')->assertSuccessful();
+        Mail::assertNotSent(\App\Mail\notificacion\mailFinPrueba::class);
+
+        // 3 días antes, un solo recordatorio
+        $this->artisan('billing:end-canceled-plans')->assertSuccessful();
+        $this->artisan('billing:end-canceled-plans')->assertSuccessful();
+        $this->assertCount(1, Mail::sent(mailPlanPorTerminar::class));
+        $this->assertSame('plus', $company->refresh()->plan->slug);
+
+        // Al terminar pasa a Free con el aviso de "terminó el plan que cancelaste"
+        $this->travelTo($company->plan_ends_at->copy()->addMinute());
+        $this->artisan('billing:end-canceled-plans')->assertSuccessful();
+        $company->refresh();
+        $this->assertSame('free', $company->plan->slug);
+        $this->assertSame(CompanyStatus::Active, $company->status);
+        $this->assertNull($company->plan_ends_at);
+        Mail::assertSent(mailPlanBajado::class, fn ($mail) => $mail->object->canceled === true);
+    }
+
+    public function test_owner_resumes_a_canceled_renewal_and_stripe_sets_the_next_charge(): void
+    {
+        Mail::fake();
+        $company = $this->createCompany('plus');
+        $company->forceFill(['status' => CompanyStatus::Active, 'billing_interval' => 'month', 'stripe_id' => 'cus_789'])->save();
+        $owner = $this->ownerOf($company);
+
+        // Stripe avisa la fecha del próximo cobro (API nuevo: por partida)
+        $periodEnd = now()->addMonth()->startOfMinute();
+        event(new WebhookReceived(['type' => 'customer.subscription.updated', 'data' => ['object' => [
+            'customer' => 'cus_789', 'status' => 'active', 'cancel_at_period_end' => false,
+            'items' => ['data' => [['current_period_end' => $periodEnd->timestamp]]],
+        ]]]));
+        $this->assertTrue($company->refresh()->renews_at->equalTo($periodEnd));
+        $this->as($owner)->getJson('/api/me')->assertJsonPath('company.renews_at', $periodEnd->toJSON());
+
+        $this->as($owner)->postJson('/api/company/billing/cancel', [])->assertOk();
+        $this->assertTrue($company->refresh()->plan_ends_at->equalTo($periodEnd));
+
+        $this->as($owner)->postJson('/api/company/billing/resume')->assertOk();
+        $company->refresh();
+        $this->assertNull($company->plan_ends_at);
+        $this->assertNotNull($company->renews_at);
+
+        // Con el pago vencido no se cancela: se muestra cuándo pasa a Free
+        $company->forceFill(['status' => CompanyStatus::PastDue, 'past_due_since' => $since = now()->startOfSecond()])->save();
+        $owner->refresh();
+        $this->as($owner)->postJson('/api/company/billing/cancel', [])->assertUnprocessable();
+        $this->as($owner)->getJson('/api/company/subscription')
+            ->assertJsonPath('downgrade_on', $since->copy()->addDays(mailPagoFallido::GRACE_DAYS)->toJSON());
     }
 
     private function stripe(string $type, string $customer, int $amountPaid = 0): void

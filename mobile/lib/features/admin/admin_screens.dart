@@ -1,4 +1,3 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
@@ -16,9 +15,12 @@ import '../requests/requests_api.dart';
 // ---------------------------------------------------------------------------
 
 class ApprovalsScreen extends StatefulWidget {
-  const ApprovalsScreen({super.key, required this.api});
+  const ApprovalsScreen({super.key, required this.api, this.isOwner = false});
 
   final ApiClient api;
+
+  /// El dueño puede rechazar sin motivo; los demás deben escribirlo.
+  final bool isOwner;
 
   @override
   State<ApprovalsScreen> createState() => _ApprovalsScreenState();
@@ -40,8 +42,10 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
             controller: controller,
             autofocus: true,
             maxLength: 300,
-            decoration: const InputDecoration(
-              labelText: 'Motivo (lo verá el empleado)',
+            decoration: InputDecoration(
+              labelText: widget.isOwner
+                  ? 'Motivo (opcional, lo verá el empleado)'
+                  : 'Motivo (lo verá el empleado)',
             ),
           ),
           actions: [
@@ -49,9 +53,14 @@ class _ApprovalsScreenState extends State<ApprovalsScreen> {
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancelar'),
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, controller.text.trim()),
-              child: const Text('Rechazar'),
+            ValueListenableBuilder(
+              valueListenable: controller,
+              builder: (context, value, _) => TextButton(
+                onPressed: widget.isOwner || value.text.trim().isNotEmpty
+                    ? () => Navigator.pop(context, controller.text.trim())
+                    : null,
+                child: const Text('Rechazar'),
+              ),
             ),
           ],
         ),
@@ -337,196 +346,5 @@ class _Big extends StatelessWidget {
         ),
       ),
     ],
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Gráficas (dueño y RH): por oficina del mes y entradas de los últimos 14 días
-// ---------------------------------------------------------------------------
-
-class ChartsScreen extends StatelessWidget {
-  const ChartsScreen({super.key, required this.api});
-
-  final ApiClient api;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Gráficas')),
-    body: AsyncBody<(Map<String, dynamic>, Map<String, dynamic>)>(
-      load: () async {
-        final results = await Future.wait([
-          api.get('dashboard/offices'),
-          api.get('dashboard'),
-        ]);
-        return (
-          results[0].data as Map<String, dynamic>,
-          results[1].data as Map<String, dynamic>,
-        );
-      },
-      builder: (context, data, _) {
-        final (byOffice, dashboard) = data;
-        final offices = (byOffice['offices'] as List)
-            .cast<Map<String, dynamic>>();
-        final series = (dashboard['series'] as List? ?? const [])
-            .cast<Map<String, dynamic>>();
-        final outline = Theme.of(context).colorScheme.outline;
-
-        return ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            SectionCard(
-              title: 'Este mes por oficina',
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 220,
-                    child: BarChart(
-                      BarChartData(
-                        gridData: const FlGridData(show: false),
-                        borderData: FlBorderData(show: false),
-                        titlesData: FlTitlesData(
-                          topTitles: const AxisTitles(),
-                          rightTitles: const AxisTitles(),
-                          leftTitles: const AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              reservedSize: 28,
-                            ),
-                          ),
-                          bottomTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              reservedSize: 32,
-                              getTitlesWidget: (value, _) => Padding(
-                                padding: const EdgeInsets.only(top: 6),
-                                child: Text(
-                                  value.toInt() < offices.length
-                                      ? '${offices[value.toInt()]['name']}'
-                                            .split(' ')
-                                            .last
-                                      : '',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: outline,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        barGroups: [
-                          for (var i = 0; i < offices.length; i++)
-                            BarChartGroupData(
-                              x: i,
-                              barsSpace: 3,
-                              barRods: [
-                                BarChartRodData(
-                                  toY: (offices[i]['on_time'] as num)
-                                      .toDouble(),
-                                  color: StatusColors.onTime,
-                                  width: 10,
-                                ),
-                                BarChartRodData(
-                                  toY: (offices[i]['lates'] as num).toDouble(),
-                                  color: StatusColors.late,
-                                  width: 10,
-                                ),
-                                BarChartRodData(
-                                  toY: (offices[i]['absences'] as num)
-                                      .toDouble(),
-                                  color: StatusColors.absent,
-                                  width: 10,
-                                ),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Wrap(
-                    spacing: 12,
-                    children: [
-                      StatusBadge('A tiempo', StatusColors.onTime),
-                      StatusBadge('Retardos', StatusColors.late),
-                      StatusBadge('Faltas', StatusColors.absent),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  for (final o in offices)
-                    InfoRow(
-                      '${o['name']} (${o['employees']})',
-                      o['punctuality'] == null
-                          ? '—'
-                          : '${o['punctuality']}% puntual',
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            SectionCard(
-              title: 'Entradas de los últimos 14 días',
-              child: SizedBox(
-                height: 200,
-                child: LineChart(
-                  LineChartData(
-                    gridData: const FlGridData(show: false),
-                    borderData: FlBorderData(show: false),
-                    titlesData: FlTitlesData(
-                      topTitles: const AxisTitles(),
-                      rightTitles: const AxisTitles(),
-                      leftTitles: const AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          reservedSize: 28,
-                        ),
-                      ),
-                      bottomTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          interval: 3,
-                          getTitlesWidget: (value, _) =>
-                              value.toInt() < series.length
-                              ? Text(
-                                  '${series[value.toInt()]['day']}'.substring(
-                                    8,
-                                  ),
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: outline,
-                                  ),
-                                )
-                              : const SizedBox.shrink(),
-                        ),
-                      ),
-                    ),
-                    lineBarsData: [
-                      for (final (key, color) in const [
-                        ('on_time', StatusColors.onTime),
-                        ('late', StatusColors.late),
-                        ('absent', StatusColors.absent),
-                      ])
-                        LineChartBarData(
-                          spots: [
-                            for (var i = 0; i < series.length; i++)
-                              FlSpot(
-                                i.toDouble(),
-                                (series[i][key] as num? ?? 0).toDouble(),
-                              ),
-                          ],
-                          color: color,
-                          isCurved: true,
-                          barWidth: 3,
-                          dotData: const FlDotData(show: false),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    ),
   );
 }

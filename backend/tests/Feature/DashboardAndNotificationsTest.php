@@ -190,6 +190,9 @@ class DashboardAndNotificationsTest extends TestCase
         }
         Mail::assertNotSent(mailNotificacionPanel::class, fn ($mail) => $mail->hasTo($otherManager->email));
 
+        // Rechazar sin motivo solo lo puede el dueño; RH y gerentes deben escribirlo
+        $this->as($admin)->postJson("/api/requests/{$id}/review", ['decision' => 'rejected'])
+            ->assertUnprocessable()->assertJsonValidationErrors('notes');
         $this->as($admin)->postJson("/api/requests/{$id}/review", ['decision' => 'rejected', 'notes' => 'Hay inventario ese día'])->assertOk();
 
         $this->as($seller)->getJson('/api/panel-notifications')
@@ -205,7 +208,7 @@ class DashboardAndNotificationsTest extends TestCase
         $this->as($this->owner)->getJson('/api/panel-notifications/unread')->assertJsonPath('unread', 0);
     }
 
-    public function test_announcements_reach_managers_and_employees_but_not_owner_or_admins(): void
+    public function test_announcements_reach_every_recipient_except_the_author(): void
     {
         $admin = $this->createUserFor($this->company, $this->createEmployee($this->company), [Role::Admin]);
         $employee = $this->createUserFor($this->company, $this->createEmployee($this->company));
@@ -214,16 +217,86 @@ class DashboardAndNotificationsTest extends TestCase
             'title' => 'Junta general', 'body' => 'El viernes a las 10', 'audience_type' => 'all',
         ])->assertCreated();
 
+        // "A todos" es a todos: también al admin de RH, que es empleado
         $this->as($employee)->getJson('/api/panel-notifications')
             ->assertJsonPath('data.0.type', 'announcement')
             ->assertJsonPath('data.0.title', 'Junta general');
-        $this->as($admin)->getJson('/api/panel-notifications/unread')->assertJsonPath('unread', 0);
+        $this->as($admin)->getJson('/api/panel-notifications')
+            ->assertJsonPath('data.0.type', 'announcement')
+            ->assertJsonPath('data.0.title', 'Junta general');
+        // Quien lo publicó no se notifica a sí mismo
         $this->as($this->owner)->getJson('/api/panel-notifications/unread')->assertJsonPath('unread', 0);
+
+        // Si lo publica el admin, él no lo recibe y los demás sí
+        $this->as($admin)->postJson('/api/announcements', [
+            'title' => 'Posada', 'body' => 'El 20 de diciembre', 'audience_type' => 'all',
+        ])->assertCreated();
+        $this->as($admin)->getJson('/api/panel-notifications')->assertJsonPath('data.0.title', 'Junta general');
+        $this->as($employee)->getJson('/api/panel-notifications')->assertJsonPath('data.0.title', 'Posada');
 
         // Leerlo en la campana también lo marca leído en "Avisos"
         $notification = $this->as($employee)->getJson('/api/panel-notifications')->json('data.0.id');
-        $this->as($employee)->postJson("/api/panel-notifications/{$notification}/read")->assertOk()->assertJsonPath('unread', 0);
-        $this->assertNotNull($this->as($employee)->getJson('/api/notifications')->json('data.0.pivot.read_at'));
+        // Tiene dos avisos (Junta y Posada): al leer la Posada queda uno pendiente
+        $this->as($employee)->postJson("/api/panel-notifications/{$notification}/read")->assertOk()->assertJsonPath('unread', 1);
+        $posada = collect($this->as($employee)->getJson('/api/notifications')->json('data'))->firstWhere('title', 'Posada');
+        $this->assertNotNull($posada['pivot']['read_at']);
+    }
+
+    public function test_announcements_and_events_filter_by_date_in_the_company_timezone(): void
+    {
+        $tz = $this->company->timezone ?: config('app.timezone');
+        $this->travelTo(Carbon::parse('2026-11-01 10:00', $tz));
+        $this->as($this->owner)->postJson('/api/announcements', ['title' => 'Viejo', 'body' => 'x', 'audience_type' => 'all'])->assertCreated();
+        // 23:30 del día 20 en la empresa ya es el 21 en UTC: cuenta como del 20
+        $this->travelTo(Carbon::parse('2026-11-20 23:30', $tz));
+        $this->as($this->owner)->postJson('/api/announcements', ['title' => 'Nuevo', 'body' => 'x', 'audience_type' => 'all'])->assertCreated();
+        $this->as($this->owner)->postJson('/api/announcements', ['title' => 'Programado', 'body' => 'x', 'audience_type' => 'all', 'publish_at' => now()->addWeek()->toIso8601String()])->assertCreated();
+
+        $this->as($this->owner)->getJson('/api/announcements?from=2026-11-20&to=2026-11-20')
+            ->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('stats.scheduled', 1)
+            ->assertJsonPath('stats.sent_this_month', 2); // los KPIs no dependen del filtro
+        $this->as($this->owner)->getJson('/api/announcements?from=2026-11-01&to=2026-11-01')->assertJsonCount(1, 'data')->assertJsonPath('data.0.title', 'Viejo');
+        $this->as($this->owner)->getJson('/api/announcements?from=2026-11-21')->assertJsonCount(0, 'data');
+        $this->as($this->owner)->getJson('/api/announcements?from=2026-11-20&to=2026-11-01')->assertJsonValidationErrors('to');
+        $this->as($this->owner)->getJson('/api/announcements?from=ayer')->assertJsonValidationErrors('from');
+
+        $this->as($this->owner)->postJson('/api/events', ['title' => 'Capacitación', 'starts_at' => '2026-12-15T09:00', 'audience_type' => 'all'])->assertCreated();
+        // Por la fecha del evento, no por cuándo se creó; sin "to" entran los próximos
+        $this->as($this->owner)->getJson('/api/events?from=2026-12-15&to=2026-12-15')->assertJsonCount(1, 'data');
+        $this->as($this->owner)->getJson('/api/events?from=2026-11-20&to=2026-11-30')->assertJsonCount(0, 'data');
+        $this->as($this->owner)->getJson('/api/events?from=2026-11-07')->assertJsonCount(1, 'data');
+    }
+
+    public function test_tapping_the_push_opens_only_my_announcement_and_marks_it_read(): void
+    {
+        $employee = $this->createUserFor($this->company, $this->createEmployee($this->company));
+        $area = Area::query()->create(['name' => 'Otra área']);
+        $outsider = $this->createUserFor($this->company, $this->createEmployee($this->company, ['area_id' => $area->id]));
+
+        $id = $this->as($this->owner)->postJson('/api/announcements', [
+            'title' => 'Junta', 'body' => 'El viernes a las 10', 'link_url' => 'https://example.com/agenda',
+            'audience_type' => 'employees', 'audience_ids' => [$employee->employee_id],
+        ])->assertCreated()->json('id');
+        $scheduled = $this->as($this->owner)->postJson('/api/announcements', [
+            'title' => 'Después', 'body' => 'x', 'audience_type' => 'all', 'publish_at' => now()->addDay()->toIso8601String(),
+        ])->assertCreated()->json('id');
+
+        $this->as($employee, 'app')->getJson("/api/notifications/{$id}")->assertOk()
+            ->assertJsonPath('title', 'Junta')
+            ->assertJsonPath('link_url', 'https://example.com/agenda')
+            ->assertJsonPath('read_at', null);
+        // A quien no le llegó, programado aún o inexistente: 404
+        $this->as($outsider, 'app')->getJson("/api/notifications/{$id}")->assertNotFound();
+        $this->as($employee, 'app')->getJson("/api/notifications/{$scheduled}")->assertNotFound();
+        $this->as($employee, 'app')->getJson('/api/notifications/999999')->assertNotFound();
+
+        // Leerlo en la app lo quita también de la campana
+        // (en pruebas la cola es síncrona: el programado también ya está en la campana)
+        $before = $this->as($employee, 'app')->getJson('/api/panel-notifications/unread')->json('unread');
+        $this->as($employee, 'app')->postJson("/api/notifications/{$id}/read")->assertOk();
+        $this->as($employee, 'app')->getJson('/api/panel-notifications/unread')->assertJsonPath('unread', $before - 1);
+        $this->assertNotNull($this->as($employee, 'app')->getJson("/api/notifications/{$id}")->json('read_at'));
     }
 
     public function test_users_only_touch_their_own_notifications(): void

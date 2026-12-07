@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/api/api_exception.dart';
+import '../../core/brand_mark.dart';
 import 'device_limit_dialog.dart';
 import 'session_controller.dart';
 
@@ -145,14 +146,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Container(
                           width: 76,
                           height: 76,
+                          // Tinte suave como los íconos del panel web, no un bloque de color
                           decoration: BoxDecoration(
                             color: theme.colorScheme.primary,
                             borderRadius: BorderRadius.circular(22),
                           ),
-                          child: const Icon(
-                            LucideIcons.fingerprint,
-                            size: 48,
-                            color: Colors.white,
+                          alignment: Alignment.center,
+                          child: BrandMark(
+                            size: 46,
+                            color: theme.colorScheme.onPrimary,
                           ),
                         ),
                       ),

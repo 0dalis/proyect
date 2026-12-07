@@ -148,9 +148,9 @@ class PasswordResetAndEmailsTest extends TestCase
             'url' => $this->passwordResetUrl($owner, 'abc'),
         ]))->render();
 
-        $this->assertStringContainsString('JALY SYSTEMS', $html);
+        $this->assertStringContainsString('JALY SYSTEM', $html);
         $this->assertStringContainsString('Si el botón', $html);
-        $this->assertStringContainsString('#3b82f6', $html);
+        $this->assertStringContainsString('#1e6ef4', $html);
         $this->assertStringNotContainsString('Regards', $html);
         $this->assertStringNotContainsString('Laravel', $html);
 

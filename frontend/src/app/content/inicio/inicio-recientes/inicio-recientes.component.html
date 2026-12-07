@@ -24,7 +24,11 @@
         <div class="truncate text-xs text-neutral-500">{{ request.reason }}</div>
       </div>
       <span class="text-xs text-neutral-500">{{ request.starts_on | date: 'd MMM' }}</span>
-      <span class="badge" [class]="request.status">{{ labels[request.status] }}</span>
+      <!-- El equipo ve solo las que puede revisar: se resuelven aquí sin ir a Solicitudes -->
+      <button *ngIf="seesTeam && request.can_review; else status" type="button" class="btn px-2.5 py-1 text-xs" (click)="selected = request">
+        Revisar
+      </button>
+      <ng-template #status><span class="badge" [class]="request.status">{{ labels[request.status] }}</span></ng-template>
     </div>
     <p *ngIf="!requests.length" class="flex items-center gap-2 py-4 text-sm text-neutral-500">
       <i class="bi bi-check2-circle text-green-600" aria-hidden="true"></i> Nada pendiente por ahora.
@@ -49,3 +53,38 @@
     Ver todas <i class="bi bi-arrow-right" aria-hidden="true"></i>
   </a>
 </section>
+
+<!-- Revisar: los mismos datos que en Solicitudes (motivo, fechas y adjunto) antes de decidir -->
+<app-modal
+  *ngIf="selected as request"
+  icon="inbox"
+  [heading]="types[request.type] ?? 'Solicitud'"
+  [subtitle]="(request.employee?.first_name ?? '') + ' ' + (request.employee?.last_name ?? '')"
+  (closed)="selected = null"
+>
+  <dl class="grid gap-3 text-sm">
+    <div>
+      <dt class="text-xs text-neutral-500">Fechas</dt>
+      <dd>
+        {{ request.starts_on | date: 'EEEE d MMM' }}
+        <ng-container *ngIf="request.ends_on && request.ends_on !== request.starts_on"> – {{ request.ends_on | date: 'EEEE d MMM' }}</ng-container>
+        <ng-container *ngIf="request.expected_time"> · {{ request.expected_time.slice(0, 5) }}</ng-container>
+      </dd>
+    </div>
+    <div>
+      <dt class="text-xs text-neutral-500">Motivo</dt>
+      <dd class="whitespace-pre-line">{{ request.reason }}</dd>
+    </div>
+    <div *ngIf="request.attachment_url">
+      <a [href]="request.attachment_url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-blue-700 hover:underline dark:text-blue-400">
+        <i class="bi bi-paperclip" aria-hidden="true"></i> Ver adjunto
+      </a>
+    </div>
+  </dl>
+  <div modal-footer>
+    <button class="btn btn-danger" type="button" (click)="review(request, 'rejected')">Rechazar</button>
+    <button class="btn !border-green-600 !bg-green-600 !text-white hover:!bg-green-700" type="button" (click)="review(request, 'approved')">
+      Aprobar
+    </button>
+  </div>
+</app-modal>

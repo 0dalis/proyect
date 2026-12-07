@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Símbolo de AsistControl (frontend/public/brand/asistcontrol-symbol.svg) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="88dp" android:height="88dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="#1E6EF4" android:pathData="M140,0H372A140,140 0,0 1,512 140V372A140,140 0,0 1,372 512H140A140,140 0,0 1,0 372V140A140,140 0,0 1,140 0Z"/>
+    <group android:pivotX="256" android:pivotY="256" android:scaleX="0.59" android:scaleY="0.59">
+        <path android:pathData="M354,112.8A177,177 0,1 0,391.4 362.5" android:strokeColor="#FFFFFF" android:strokeWidth="72"
+            android:strokeLineCap="round" android:fillColor="#00000000"/>
+        <path android:pathData="M197,251L257,316L446,159" android:strokeColor="#FFFFFF" android:strokeWidth="58"
+            android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    </group>
+</vector>

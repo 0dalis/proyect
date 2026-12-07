@@ -7,18 +7,19 @@ import { DialogService } from '../../services/dialog.service';
 import { CompanySettings, EmpresaService } from '../../services/empresa.service';
 import { ToastService } from '../../services/toast.service';
 import { errorMessage } from '../../utils/error-message';
+import { HelpTipComponent } from '../shippets/help-tip/help-tip.component';
 import { ImageUploadComponent } from '../shippets/image-upload/image-upload.component';
 import { PageHeaderComponent } from '../shippets/page-header/page-header.component';
 
 /** Configuración de la empresa: nombre, logotipo, acceso web de empleados y módulos. */
 /** Índigo de la app móvil cuando la empresa no elige color. */
-const DEFAULT_BRAND = '#4F46E5';
+const DEFAULT_BRAND = '#1E6EF4';
 
 import { EliminarEmpresaComponent } from './eliminar-empresa/eliminar-empresa.component';
 @Component({
   selector: 'app-configuracion',
   standalone: true,
-  imports: [NgIf, ReactiveFormsModule, PageHeaderComponent, ImageUploadComponent, EliminarEmpresaComponent],
+  imports: [NgIf, ReactiveFormsModule, PageHeaderComponent, HelpTipComponent, ImageUploadComponent, EliminarEmpresaComponent],
   templateUrl: './configuracion.component.html',
   styleUrl: './configuracion.component.css',
 })
@@ -41,6 +42,7 @@ export class ConfiguracionComponent implements OnInit {
       employees_can_use_web: [false],
       // Vacío = los retardos no se convierten en faltas
       deduct_seventh_day: [false],
+      attendance_goal: [90, [Validators.required, Validators.min(50), Validators.max(100)]],
       brand_color: [DEFAULT_BRAND as string | null],
     });
   }
@@ -56,6 +58,7 @@ export class ConfiguracionComponent implements OnInit {
       name: company.name,
       employees_can_use_web: company.employees_can_use_web,
       deduct_seventh_day: company.deduct_seventh_day ?? false,
+      attendance_goal: company.attendance_goal ?? 90,
       brand_color: company.brand_color ?? DEFAULT_BRAND,
     });
   }
@@ -143,6 +146,7 @@ export class ConfiguracionComponent implements OnInit {
     if (control.hasError('server')) return control.errors['server'];
     if (control.hasError('required')) return 'Este campo es requerido';
     if (control.hasError('maxlength')) return `Máximo ${control.errors['maxlength'].requiredLength} caracteres`;
+    if (control.hasError('min') || control.hasError('max')) return 'Escribe un valor entre 50 y 100.';
     return 'Campo inválido';
   }
 }

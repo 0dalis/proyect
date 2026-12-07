@@ -1,4 +1,4 @@
-<x-mail::message>
+<x-mail::message badge="TU CUENTA">
 # Hola, {{ $object->deletion->owner_name ?? '' }}
 
 @if ($object->resent ?? false)

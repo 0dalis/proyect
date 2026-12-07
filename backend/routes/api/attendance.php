@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 
 // Consultar: cualquier usuario; cada quien ve solo los empleados que le corresponden
 Route::get('attendance', [attendanceController::class,'index'])                         ->name('web.asistencia.index');
+Route::get('attendance/{record}/photo', [attendanceController::class,'photo'])            ->name('web.asistencia.foto');
 
 // Registro manual y justificar
 Route::middleware('can:attendance.manage')->group(function(){

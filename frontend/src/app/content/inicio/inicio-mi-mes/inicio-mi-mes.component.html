@@ -15,7 +15,12 @@
     </div>
     <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
       <div class="text-xs text-neutral-500">A tiempo</div>
-      <div class="text-2xl font-semibold">{{ metrics.on_time }}</div>
+      <div class="text-2xl font-semibold">
+        {{ metrics.on_time
+        }}<span *ngIf="metrics.worked_days" class="text-base font-medium text-neutral-400" title="Tu puntualidad: entradas a tiempo entre días trabajados">
+          · {{ (metrics.on_time / metrics.worked_days) * 100 | number: '1.0-0' }}%</span
+        >
+      </div>
     </div>
     <div class="rounded-xl bg-neutral-50 p-3 dark:bg-neutral-800/60">
       <div class="text-xs text-neutral-500">Retardos sin justificar</div>

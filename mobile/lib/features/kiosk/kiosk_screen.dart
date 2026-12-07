@@ -112,44 +112,48 @@ class _KioskScreenState extends State<KioskScreen> {
             ],
           ),
         ),
-        body: Stack(
-          children: [
-            TabBarView(
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
-                _QrTab(
-                  paused: _busy,
-                  scanner:
-                      widget.scanner ??
-                      (onCode) => _CameraScanner(onCode: onCode),
-                  onCode: _onCode,
-                ),
-                SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      TextField(
-                        key: const Key('kiosk-employee-number'),
-                        controller: _number,
-                        decoration: const InputDecoration(
-                          labelText: 'Número de empleado',
-                          hintText: 'Ej. 6 o ALDE-0006',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      PinPad(enabled: !_busy, onCompleted: _onPin),
-                    ],
+        // Sin SafeArea el texto de abajo queda debajo de los botones de Android
+        body: SafeArea(
+          top: false,
+          child: Stack(
+            children: [
+              TabBarView(
+                physics: const NeverScrollableScrollPhysics(),
+                children: [
+                  _QrTab(
+                    paused: _busy,
+                    scanner:
+                        widget.scanner ??
+                        (onCode) => _CameraScanner(onCode: onCode),
+                    onCode: _onCode,
                   ),
-                ),
-              ],
-            ),
-            if (_busy)
-              const ColoredBox(
-                color: Color(0x66000000),
-                child: Center(child: CircularProgressIndicator()),
+                  SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        TextField(
+                          key: const Key('kiosk-employee-number'),
+                          controller: _number,
+                          decoration: const InputDecoration(
+                            labelText: 'Número de empleado',
+                            hintText: 'Ej. 6 o ALDE-0006',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        PinPad(enabled: !_busy, onCompleted: _onPin),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-          ],
+              if (_busy)
+                const ColoredBox(
+                  color: Color(0x66000000),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+            ],
+          ),
         ),
       ),
     );

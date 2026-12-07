@@ -5,6 +5,7 @@ import { EmpleadoService } from '../../../services/empleado.service';
 import { ToastService } from '../../../services/toast.service';
 import { errorMessage } from '../../../utils/error-message';
 import { REQUEST_TYPE_LABELS } from '../../../utils/labels';
+import { snapshot } from '../../../utils/snapshot';
 import { SkeletonComponent } from '../../shippets/skeleton/skeleton.component';
 import { DAY_LABELS } from '../estadisticas/estadisticas.component';
 import { DiaDetalleComponent } from './dia-detalle/dia-detalle.component';
@@ -226,14 +227,12 @@ export class DetalleCalendarioComponent implements OnInit {
       return null;
     }
     try {
-      // Se carga solo al descargar el reporte, no en el bundle inicial
-      const { default: html2canvas } = await import('html2canvas');
       // Sin botones de mes ni animaciones a medio camino durante la foto
       node.classList.add('is-capturing');
       void node.offsetWidth;
       try {
         const background = getComputedStyle(node.closest('.card') ?? node).backgroundColor || '#ffffff';
-        const canvas = await html2canvas(node, { backgroundColor: background, scale: 2 });
+        const canvas = await snapshot(node, { backgroundColor: background, scale: 2, logging: false });
         return canvas.toDataURL('image/png');
       } finally {
         node.classList.remove('is-capturing');
