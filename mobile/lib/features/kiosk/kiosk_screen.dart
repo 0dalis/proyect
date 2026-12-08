@@ -136,7 +136,7 @@ class _KioskScreenState extends State<KioskScreen> {
                           controller: _number,
                           decoration: const InputDecoration(
                             labelText: 'Número de empleado',
-                            hintText: 'Ej. 6 o ALDE-0006',
+                            hintText: 'Ej. 6 o 0006',
                             border: OutlineInputBorder(),
                           ),
                         ),

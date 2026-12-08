@@ -47,6 +47,25 @@
       </div>
 
       <div>
+        <label class="label" for="employee-code-prefix">Letras del código de empleado</label>
+        <div class="flex items-center gap-3">
+          <input
+            id="employee-code-prefix"
+            class="field w-32 font-mono uppercase"
+            maxlength="6"
+            formControlName="employee_code_prefix"
+            [class.invalid]="isFieldInvalid('employee_code_prefix')"
+            aria-describedby="employee-code-prefix-hint"
+          />
+          <span class="font-mono text-sm text-neutral-500">{{ (settingsForm.value.employee_code_prefix || '').toUpperCase() }}-0005</span>
+        </div>
+        <p *ngIf="isFieldInvalid('employee_code_prefix')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('employee_code_prefix') }}</p>
+        <p id="employee-code-prefix-hint" class="mt-1 text-xs text-neutral-500">
+          Si las cambias, cada empleado conserva su número; el kiosko y los QR impresos siguen funcionando.
+        </p>
+      </div>
+
+      <div>
         <label class="label" for="brand-color">Color de la app móvil</label>
         <div class="flex items-center gap-3">
           <input

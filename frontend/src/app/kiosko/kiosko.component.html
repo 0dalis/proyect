@@ -236,7 +236,7 @@
         </div>
         <h2 class="text-xl tall:text-2xl">{{ keypadStep === 'number' ? 'Tu código de empleado' : 'Tu PIN de 6 dígitos' }}</h2>
         <p class="mt-1 text-sm text-neutral-500">
-          {{ keypadStep === 'number' ? 'Las cifras de tu credencial, sin las letras (ALDE-0006 → 0006)' : 'Código ' + employeeNumber }}
+          {{ keypadStep === 'number' ? 'Las cifras de tu credencial, sin las letras (' + (info?.company?.employee_code_prefix ?? 'ABCD') + '-0006 → 0006)' : 'Código ' + employeeNumber }}
         </p>
         <div class="my-3 grid min-h-14 place-items-center rounded-2xl bg-neutral-100 p-2 text-3xl tall:my-4 tall:min-h-18 tall:text-4xl dark:bg-neutral-800 font-semibold tracking-[0.25em]">
           <ng-container *ngIf="keypadStep === 'number'">{{ employeeNumber || '—' }}</ng-container>

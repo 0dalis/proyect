@@ -29,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(TenantManager::class);
+        // Sin la página pública de pagos de Cashier (stripe/payment/{id}): cobramos con
+        // SetupIntent y nunca se usa. El webhook se registra a mano en routes/web.php.
+        Cashier::ignoreRoutes();
     }
 
     /**

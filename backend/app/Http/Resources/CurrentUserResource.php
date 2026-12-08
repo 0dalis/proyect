@@ -70,6 +70,10 @@ class CurrentUserResource extends JsonResource
                 // Color de la app móvil (null = índigo de AsistControl)
                 'brand_color' => $company->brand_color,
                 'code' => $company->code,
+                // Las que ya traen sus códigos (se fijan la primera vez); sin base aún, las del nombre
+                'employee_code_prefix' => $company->database
+                    ? $images->employeeCodePrefixFor($company)
+                    : $images->employeeCodePrefix($company->name, $company->code),
                 'timezone' => $company->timezone,
                 // Pre-nómina y reportes no van antes de esta fecha
                 'started_on' => $company->startedOn()->toDateString(),

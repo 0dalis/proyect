@@ -27,12 +27,22 @@ class companySettingsController extends Controller{
             'attendance_goal' => ['sometimes', 'integer', 'between:50,100'],
             // Color de la app móvil de los empleados; null vuelve al de AsistControl
             'brand_color' => ['sometimes', 'nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            // Letras de los códigos (JASY-0005): cambian en todos los empleados, el número no
+            'employee_code_prefix' => ['sometimes', 'string', 'regex:/^[A-Za-z]{2,6}$/'],
         ], [
+            'employee_code_prefix.regex' => 'Usa de 2 a 6 letras, sin números ni acentos.',
             'brand_color.regex' => 'Elige un color válido (#RRGGBB).',
             'attendance_goal.between' => 'La meta debe estar entre 50% y 100%.',
         ]);
 
         $company = $request->user()->company;
+
+        if (isset($data['employee_code_prefix'])) {
+            $data['employee_code_prefix'] = strtoupper($data['employee_code_prefix']);
+            if ($data['employee_code_prefix'] !== $this->employeeCodePrefixFor($company)) {
+                $this->employeeCodeChangePrefix($company, $data['employee_code_prefix']);
+            }
+        }
 
         $before = $company->only(array_keys($data));
         $company->update($data);

@@ -39,6 +39,7 @@ export class ConfiguracionComponent implements OnInit {
   ) {
     this.settingsForm = this.fb.group({
       name: ['', [Validators.required, Validators.maxLength(120)]],
+      employee_code_prefix: ['', [Validators.required, Validators.pattern(/^[A-Za-z]{2,6}$/)]],
       employees_can_use_web: [false],
       // Vacío = los retardos no se convierten en faltas
       deduct_seventh_day: [false],
@@ -56,6 +57,7 @@ export class ConfiguracionComponent implements OnInit {
     this.companyInitial = (company.name.trim()[0] ?? 'A').toUpperCase();
     this.settingsForm.reset({
       name: company.name,
+      employee_code_prefix: company.employee_code_prefix,
       employees_can_use_web: company.employees_can_use_web,
       deduct_seventh_day: company.deduct_seventh_day ?? false,
       attendance_goal: company.attendance_goal ?? 90,
@@ -105,6 +107,18 @@ export class ConfiguracionComponent implements OnInit {
       return;
     }
     const settings: CompanySettings = this.settingsForm.value;
+    settings.employee_code_prefix = settings.employee_code_prefix.toUpperCase();
+    const oldPrefix = this.auth.user?.company.employee_code_prefix;
+    if (
+      settings.employee_code_prefix !== oldPrefix &&
+      !(await this.dialog.confirm({
+        title: `¿Cambiar ${oldPrefix}- por ${settings.employee_code_prefix}-?`,
+        text: `Todos los códigos cambian de letras y conservan su número (${oldPrefix}-0005 pasa a ${settings.employee_code_prefix}-0005). En el kiosko se sigue tecleando el mismo número y los QR impresos siguen funcionando; reimprime las credenciales cuando quieras que muestren las letras nuevas.`,
+        confirmText: 'Cambiar letras',
+      }))
+    ) {
+      return;
+    }
     // El índigo de AsistControl se guarda como null: si cambia el default, la app lo sigue
     settings.brand_color = settings.brand_color?.toUpperCase() === DEFAULT_BRAND ? null : settings.brand_color;
     const done = this.dialog.processing();
@@ -147,6 +161,7 @@ export class ConfiguracionComponent implements OnInit {
     if (control.hasError('required')) return 'Este campo es requerido';
     if (control.hasError('maxlength')) return `Máximo ${control.errors['maxlength'].requiredLength} caracteres`;
     if (control.hasError('min') || control.hasError('max')) return 'Escribe un valor entre 50 y 100.';
+    if (control.hasError('pattern')) return 'Usa de 2 a 6 letras, sin números ni acentos.';
     return 'Campo inválido';
   }
 }

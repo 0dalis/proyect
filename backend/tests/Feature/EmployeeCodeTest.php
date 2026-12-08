@@ -98,4 +98,46 @@ class EmployeeCodeTest extends TestCase
             ->postJson('/api/kiosk/punch', ['method' => 'pin', 'employee_number' => '00042', 'pin' => '432100'])
             ->assertCreated();
     }
+
+    public function test_renaming_the_company_keeps_the_letters_of_new_codes(): void
+    {
+        $company = $this->createCompany('basico', ['name' => 'Almacenes Demo']);
+        $this->createEmployee($company);
+        $company->update(['name' => 'Jaly System']);
+
+        $this->assertSame('ALDE-0002', $this->createEmployee($company->fresh())->employee_code);
+    }
+
+    public function test_changing_the_letters_keeps_each_number_and_the_kiosk_pin(): void
+    {
+        $company = $this->createCompany('basico', ['name' => 'Almacenes Demo']);
+        $first = $this->createEmployee($company, ['pin' => '432100']);
+        $second = $this->createEmployee($company);
+        $owner = $this->ownerOf($company);
+
+        $this->as($owner)->patchJson('/api/company/settings', ['employee_code_prefix' => 'jasy'])
+            ->assertOk()->assertJsonPath('employee_code_prefix', 'JASY');
+
+        $this->assertSame('JASY-0001', $first->fresh()->employee_code);
+        $this->assertSame('JASY-0002', $second->fresh()->employee_code);
+        $this->assertSame('JASY-0003', $this->createEmployee($company->fresh())->employee_code);
+
+        $token = $this->as($owner)->postJson('/api/kiosks', ['name' => 'Entrada', 'office_id' => $first->office_id])
+            ->assertCreated()->json('token');
+        $this->withHeader('X-Kiosk-Token', $token)
+            ->postJson('/api/kiosk/punch', ['method' => 'pin', 'employee_number' => '0001', 'pin' => '432100'])
+            ->assertCreated()
+            ->assertJsonPath('employee.employee_code', 'JASY-0001');
+    }
+
+    public function test_the_letters_must_be_two_to_six_letters(): void
+    {
+        $company = $this->createCompany('basico', ['name' => 'Almacenes Demo']);
+        $this->createEmployee($company);
+
+        foreach (['J', 'JA-1', 'ÑAÑA', 'ABCDEFG'] as $prefix) {
+            $this->as($this->ownerOf($company))->patchJson('/api/company/settings', ['employee_code_prefix' => $prefix])
+                ->assertUnprocessable()->assertJsonValidationErrors('employee_code_prefix');
+        }
+    }
 }

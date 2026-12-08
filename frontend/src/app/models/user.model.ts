@@ -27,6 +27,8 @@ export interface CurrentUser {
   company: {
     id: number;
     name: string;
+    /** Letras de los códigos de empleado (JASY de JASY-0005). */
+    employee_code_prefix: string;
     /** Logotipo en la marca del sidebar; null si no hay. */
     logo_url: string | null;
     /** Color de la app móvil de los empleados (#RRGGBB); null = el de AsistControl. */

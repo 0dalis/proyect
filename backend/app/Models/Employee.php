@@ -147,7 +147,7 @@ class Employee extends Model{
     private const SETUP_FIELDS = ['office_id', 'shift_id', 'area_id', 'employment_type'];
 
     protected static function booted(): void{
-        // Todo alta (formulario, importación, seeder, fábrica) recibe su número interno y su código visible ALDE-0001
+        // Todo alta (formulario, importación, seeder, fábrica) recibe su número interno y su código visible (JASY-0001)
         static::creating(function (Employee $employee): void {
             $employee->employee_number ??= self::nextEmployeeNumber();
             $employee->employee_code ??= (new class { use functions; })->employeeCodeGenerate(app(TenantManager::class)->currentOrFail());

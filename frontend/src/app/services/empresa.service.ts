@@ -12,6 +12,8 @@ export interface CompanySettings {
   attendance_goal: number;
   /** Color de la app móvil (#RRGGBB); null = índigo de AsistControl. */
   brand_color: string | null;
+  /** Letras de los códigos de empleado (JASY-0005); el número no cambia. */
+  employee_code_prefix: string;
 }
 
 export interface LogoResponse {

@@ -7,6 +7,9 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+// Webhook de Stripe (la firma la valida el controlador de Cashier); fuera de CSRF en bootstrap/app.php
+Route::post('stripe/webhook', [\Laravel\Cashier\Http\Controllers\WebhookController::class, 'handleWebhook'])->name('cashier.webhook');
+
 // Correos masivos: baja con enlace firmado (GET desde el correo, POST de un clic de Gmail/Outlook)
 Route::get('correo/baja/{user}', [emailCampaignController::class, 'unsubscribe'])->middleware('signed')->name('correo.baja');
 Route::post('correo/baja/{user}', [emailCampaignController::class, 'unsubscribeOneClick'])->middleware('signed')->name('correo.baja.clic');

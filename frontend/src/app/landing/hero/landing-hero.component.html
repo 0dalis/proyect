@@ -9,8 +9,8 @@
         <span class="text-blue-600">sin checadores caros</span>.
       </h1>
       <p class="enter mt-6 max-w-xl text-lg leading-relaxed text-neutral-500 dark:text-neutral-400" style="animation-delay: 180ms">
-        Tus empleados checan con la huella o Face ID de su propio celular. Quien no usa celular, checa en un kiosko con
-        su credencial QR. Tú ves todo en un solo panel.
+        Tus empleados checan desde la app con el desbloqueo de su celular, dentro de la geocerca de su oficina. Quien no
+        tenga celular checa en un kiosko con su credencial QR. Tú lo ves todo en un solo panel.
       </p>
       <div class="enter mt-8 flex flex-wrap gap-3" style="animation-delay: 270ms">
         <a routerLink="/registro" class="btn btn-primary !rounded-full !px-6 !py-3 !text-base">Empieza tu prueba gratis</a>
@@ -20,6 +20,7 @@
         <li><i class="bi bi-check2 text-blue-600" aria-hidden="true"></i> Plan Free sin tarjeta</li>
         <li><i class="bi bi-check2 text-blue-600" aria-hidden="true"></i> Listo en minutos</li>
         <li><i class="bi bi-check2 text-blue-600" aria-hidden="true"></i> App gratis para tus empleados</li>
+        <li><i class="bi bi-check2 text-blue-600" aria-hidden="true"></i> Vacaciones, festivos y horas extra según la LFT</li>
       </ul>
     </div>
 
@@ -27,7 +28,8 @@
     <div class="enter relative mx-auto h-[540px] w-full max-w-sm" style="animation-delay: 200ms" aria-hidden="true">
       <div class="absolute inset-x-6 top-1/4 -z-10 h-2/3 rounded-full bg-blue-500/20 blur-3xl dark:bg-blue-500/15"></div>
       <!-- Pantalla Checar de la app real (render de maqueta-app.html con el azul del panel) -->
-      <img src="landing/app-checar.webp" alt="" width="390" height="844" class="mx-auto h-full w-auto drop-shadow-2xl dark:drop-shadow-[0_0_1px_rgb(255_255_255/0.5)]" />
+      <img src="landing/app-checar-light.webp" alt="" width="390" height="844" class="mx-auto h-full w-auto drop-shadow-2xl dark:hidden" />
+      <img src="landing/app-checar-dark.webp" alt="" width="390" height="844" class="mx-auto hidden h-full w-auto drop-shadow-[0_0_1px_rgb(255_255_255/0.5)] dark:block" />
       <div class="float-a card absolute top-[58%] -left-4 flex items-center gap-3 !p-3 shadow-lg sm:-left-16">
         <div class="grid grid-cols-4 gap-0.5">
           <span *ngFor="let cell of cells" class="size-2 rounded-[1px] bg-neutral-900 dark:bg-neutral-100" [class.opacity-0]="cell % 3 === 0"></span>

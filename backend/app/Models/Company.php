@@ -23,6 +23,8 @@ class Company extends Model{
     protected $table = 'companies';
     protected $fillable = [
         'name',
+        // Letras del código del empleado (JASY-0005); el número de cada empleado no cambia
+        'employee_code_prefix',
         'logo_path',
         'brand_color',
         'slug',

@@ -22,11 +22,14 @@ class kioskTerminalController extends Controller{
         /** @var Kiosk $kiosk */
         $kiosk = $request->attributes->get('kiosk');
 
+        $company = app(TenantManager::class)->currentOrFail();
+
         return response()->json([
             'kiosk' => $kiosk->only(['id', 'name', 'theme']),
             // Coordenadas de la oficina (no de personas): el kiosko muestra su clima
             'office' => $kiosk->office->only(['id', 'name', 'timezone', 'latitude', 'longitude']),
-            'company' => app(TenantManager::class)->currentOrFail()->only(['id', 'name']),
+            // Las letras solo sirven de ejemplo en el teclado ("JASY-0006 → 0006")
+            'company' => $company->only(['id', 'name']) + ['employee_code_prefix' => $this->employeeCodePrefixFor($company)],
         ]);
     }
 

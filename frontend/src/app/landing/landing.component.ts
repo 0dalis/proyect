@@ -11,6 +11,8 @@ import { LandingFaqComponent } from './faq/landing-faq.component';
 import { LEGAL } from '../utils/legal';
 import { LandingFeaturesComponent } from './features/landing-features.component';
 import { LandingHeroComponent } from './hero/landing-hero.component';
+import { LandingLftComponent } from './lft/landing-lft.component';
+import { LandingPanelComponent } from './panel/landing-panel.component';
 import { LandingPricingComponent } from './pricing/landing-pricing.component';
 import { RevealDirective } from './reveal.directive';
 import { LandingTestimonialsComponent } from './testimonials/landing-testimonials.component';
@@ -34,6 +36,8 @@ import { LandingTestimonialsComponent } from './testimonials/landing-testimonial
     LandingFaqComponent,
     LandingContactComponent,
     LandingAppComponent,
+    LandingLftComponent,
+    LandingPanelComponent,
   ],
   templateUrl: './landing.component.html',
   styleUrl: './ios-palette.css',

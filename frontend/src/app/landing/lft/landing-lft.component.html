@@ -1,0 +1,32 @@
+<section id="lft" class="scroll-mt-20 bg-white px-4 py-20 dark:bg-neutral-900">
+  <div class="mx-auto max-w-6xl">
+    <h2 class="text-center text-4xl font-semibold tracking-tight sm:text-5xl" appReveal>Calcula con las reglas de la LFT</h2>
+    <p class="mx-auto mt-4 max-w-2xl text-center text-lg text-neutral-500 dark:text-neutral-400" appReveal>
+      La pre-nómina y las vacaciones siguen la Ley Federal del Trabajo, para que no tengas que hacer cuentas a mano.
+    </p>
+    <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <article *ngFor="let rule of rules; let i = index" class="card !p-6" appReveal [revealIndex]="i">
+        <div class="flex items-center justify-between">
+          <span class="grid size-11 place-items-center rounded-xl bg-blue-50 text-xl text-blue-600 dark:bg-blue-950">
+            <i class="bi" [class]="'bi-' + rule.icon" aria-hidden="true"></i>
+          </span>
+          <span class="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">{{ rule.art }}</span>
+        </div>
+        <h3 class="mt-4 text-base">{{ rule.title }}</h3>
+        <p class="mt-2 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">{{ rule.text }}</p>
+      </article>
+      <article class="card flex flex-col !border-blue-600 !bg-blue-600 !p-6 text-white" appReveal [revealIndex]="rules.length">
+        <span class="grid size-11 place-items-center rounded-xl bg-white/15 text-xl">
+          <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+        </span>
+        <h3 class="mt-4 text-base !text-white">Lista para tu contador</h3>
+        <p class="mt-2 text-sm leading-relaxed text-blue-100">
+          Exporta la pre-nómina a Excel y tu contador calcula ISR e IMSS, que AsistControl no incluye.
+        </p>
+      </article>
+    </div>
+    <p class="mx-auto mt-8 max-w-3xl text-center text-xs text-neutral-500 dark:text-neutral-400">
+      La pre-nómina, el tiempo extra y los bonos están en los planes Plus y Premium. AsistControl es una herramienta de cálculo y registro: no sustituye la asesoría de tu contador o abogado laboral.
+    </p>
+  </div>
+</section>

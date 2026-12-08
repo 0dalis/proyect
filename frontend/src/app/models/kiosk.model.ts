@@ -15,7 +15,7 @@ export interface Kiosk {
 export interface KioskInfo {
   kiosk: { id: number; name: string; theme: KioskTheme };
   office: { id: number; name: string; timezone: string; latitude: number | null; longitude: number | null };
-  company: { id: number; name: string };
+  company: { id: number; name: string; employee_code_prefix: string };
 }
 
 export interface PunchResult {

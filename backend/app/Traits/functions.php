@@ -1708,24 +1708,78 @@ trait functions{
         return str_pad(mb_substr($letters, 0, 4), 4, 'X');
     }
 
-    /** Siguiente código libre de la empresa (PREFIX-0001...); cuenta a los dados de baja. */
+    /**
+     * Letras que usa la empresa en los códigos. Si aún no las eligió, se toman de sus
+     * códigos actuales (o del nombre si no tiene empleados) y se guardan: así renombrar
+     * la empresa no cambia el prefijo de los nuevos. Requiere la base de la empresa conectada.
+     */
+    public function employeeCodePrefixFor(Company $company): string{
+        if ($company->employee_code_prefix) {
+            return $company->employee_code_prefix;
+        }
+
+        $latest = Employee::withTrashed()->where('company_id', $company->id)
+            ->whereNotNull('employee_code')->latest('id')->value('employee_code');
+        $prefix = $latest && str_contains($latest, '-')
+            ? strstr($latest, '-', true)
+            : $this->employeeCodePrefix($company->name, $company->code);
+
+        $company->forceFill(['employee_code_prefix' => $prefix])->save();
+
+        return $prefix;
+    }
+
+    /**
+     * Siguiente código libre (PREFIJO-0001...); cuenta a los dados de baja. El número
+     * sigue la secuencia de la empresa sin importar las letras, para que nunca se
+     * repita: el kiosko identifica al empleado solo con las cifras.
+     */
     public function employeeCodeGenerate(Company $company): string{
-        $prefix = $this->employeeCodePrefix($company->name, $company->code);
+        $prefix = $this->employeeCodePrefixFor($company);
 
-        $taken = Employee::withTrashed()
+        $numbers = Employee::withTrashed()
             ->where('company_id', $company->id)
-            ->where('employee_code', 'like', $prefix.'-%')
-            ->pluck('employee_code');
+            ->whereNotNull('employee_code')
+            ->pluck('employee_code')
+            ->map(fn (string $code): int => (int) substr((string) strrchr($code, '-'), 1));
 
-        $next = 1 + (int) $taken
-            ->map(fn (string $code): int => (int) mb_substr($code, mb_strlen($prefix) + 1))
-            ->max();
-
-        while ($taken->contains(sprintf('%s-%04d', $prefix, $next))) {
+        $next = 1 + (int) $numbers->max();
+        while ($numbers->contains($next)) {
             $next++;
         }
 
         return sprintf('%s-%04d', $prefix, $next);
+    }
+
+    /**
+     * Cambia las letras de todos los códigos (incluidos los dados de baja) y deja igual
+     * el número: JASY-0005 sigue tecleando 0005 en el kiosko y su QR no cambia.
+     *
+     * @throws ValidationException si dos empleados comparten número (códigos de antes con otras letras)
+     */
+    public function employeeCodeChangePrefix(Company $company, string $prefix): void{
+        $prefix = strtoupper($prefix);
+
+        $duplicated = Employee::withTrashed()
+            ->where('company_id', $company->id)
+            ->whereNotNull('employee_code')
+            ->pluck('employee_code')
+            ->groupBy(fn (string $code): int => (int) substr((string) strrchr($code, '-'), 1))
+            ->filter(fn (Collection $codes) => $codes->count() > 1)
+            ->flatten();
+        if ($duplicated->isNotEmpty()) {
+            throw ValidationException::withMessages(['employee_code_prefix' => 'Hay códigos con el mismo número ('
+                .$duplicated->take(4)->implode(', ').'). Escribe a soporte para ordenarlos antes de cambiar las letras.']);
+        }
+
+        DB::connection('tenant')->transaction(function () use ($company, $prefix) {
+            Employee::withTrashed()
+                ->where('company_id', $company->id)
+                ->whereNotNull('employee_code')
+                ->update(['employee_code' => DB::raw("CONCAT(".DB::connection('tenant')->getPdo()->quote($prefix).", SUBSTRING(employee_code, LOCATE('-', employee_code)))")]);
+        });
+
+        $company->forceFill(['employee_code_prefix' => $prefix])->save();
     }
 
     // =====================================================================

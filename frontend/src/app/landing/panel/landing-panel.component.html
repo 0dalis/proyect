@@ -1,0 +1,42 @@
+<section id="panel" class="scroll-mt-20 overflow-x-clip px-4 py-20">
+  <div class="mx-auto max-w-6xl">
+    <h2 class="text-center text-4xl font-semibold tracking-tight sm:text-5xl" appReveal>Tú lo ves todo en un solo panel</h2>
+    <p class="mx-auto mt-4 max-w-2xl text-center text-lg text-neutral-500 dark:text-neutral-400" appReveal>
+      Abre el panel desde cualquier computadora y sabes cómo va tu equipo sin pedir reportes.
+    </p>
+
+    <!-- Capturas reales del panel; la de pre-nómina flota sobre la del inicio -->
+    <div class="relative mt-12 lg:mr-24" appReveal="zoom">
+      <div class="absolute inset-x-10 top-10 -z-10 h-3/4 rounded-full bg-blue-500/20 blur-3xl dark:bg-blue-500/15" aria-hidden="true"></div>
+      <figure class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900">
+        <div class="flex items-center gap-1.5 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800" aria-hidden="true">
+          <span class="size-2.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>
+          <span class="size-2.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>
+          <span class="size-2.5 rounded-full bg-neutral-300 dark:bg-neutral-700"></span>
+        </div>
+        <img src="landing/panel-inicio-light.webp" alt="Inicio del panel: 9 de 11 empleados ya entraron, con retardos y faltas del día"
+             width="1600" height="856" loading="lazy" class="block w-full dark:hidden" />
+        <img src="landing/panel-inicio-dark.webp" alt="Inicio del panel: 9 de 11 empleados ya entraron, con retardos y faltas del día"
+             width="1600" height="856" loading="lazy" class="hidden w-full dark:block" />
+      </figure>
+      <figure class="absolute -right-24 -bottom-16 hidden w-[46%] overflow-hidden rounded-xl border-4 border-white shadow-2xl lg:block dark:border-neutral-900">
+        <img src="landing/panel-prenomina-light.webp" alt="Pre-nómina de la quincena con descuentos por faltas y tiempo extra"
+             width="1200" height="571" loading="lazy" class="block w-full dark:hidden" />
+        <img src="landing/panel-prenomina-dark.webp" alt="Pre-nómina de la quincena con descuentos por faltas y tiempo extra"
+             width="1200" height="571" loading="lazy" class="hidden w-full dark:block" />
+      </figure>
+    </div>
+
+    <div class="mt-24 grid gap-8 sm:grid-cols-3">
+      <div *ngFor="let point of points; let i = index" class="flex gap-4" appReveal [revealIndex]="i">
+        <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-blue-600 text-xl text-white shadow-md shadow-blue-600/25">
+          <i class="bi" [class]="'bi-' + point.icon" aria-hidden="true"></i>
+        </span>
+        <div>
+          <h3 class="text-base">{{ point.title }}</h3>
+          <p class="mt-1 text-sm leading-relaxed text-neutral-500 dark:text-neutral-400">{{ point.text }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
