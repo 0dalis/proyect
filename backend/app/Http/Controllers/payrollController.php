@@ -39,6 +39,7 @@ class payrollController extends Controller{
         $closed = $beforeStart ? collect() : PayrollPeriod::query()->overlapping($from, $to)->get(['id', 'name', 'starts_on', 'ends_on']);
 
         if ($request->query('format') === 'csv') {
+            // Datos de sueldos que salen del sistema: sí se registra
             $this->logActivity('exported', description: "Exportó la pre-nómina del {$from->format('d/m/Y')} al {$to->format('d/m/Y')}");
 
             return $this->csv("prenomina-{$from->toDateString()}-{$to->toDateString()}.csv", $rows);

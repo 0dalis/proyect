@@ -114,8 +114,6 @@ class employeeProfileController extends Controller{
             $calendarCapture = "data:image/png;base64,{$matches[1]}";
         }
 
-        $this->logActivity('downloaded', $employee, "Descargó el reporte de asistencia de {$employee->fullName()} ({$from->format('d/m/Y')} – {$to->format('d/m/Y')})");
-
         return Pdf::loadView('pdf.employee-report', [
             'company' => app(TenantManager::class)->currentOrFail(),
             'employee' => $employee,

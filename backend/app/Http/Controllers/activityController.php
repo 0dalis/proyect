@@ -44,7 +44,6 @@ class activityController extends Controller{
             'user_id' => ['nullable', 'integer'],
             'employee_id' => ['nullable', 'integer'],
             'subject_type' => ['nullable', 'string', 'max:40'],
-            'search' => ['nullable', 'string', 'max:100'],
             'scope' => ['nullable', 'in:all,general,employees'],
         ]);
 
@@ -57,17 +56,11 @@ class activityController extends Controller{
             ->when($request->string('subject_type')->toString(), fn ($q, $type) => $q->where('subject_type', $type))
             ->when($request->query('scope') === 'general', fn ($q) => $q->whereNull('employee_id'))
             ->when($request->query('scope') === 'employees', fn ($q) => $q->whereNotNull('employee_id'))
-            ->when($request->string('search')->toString(), fn ($q, $search) => $q->where(fn ($inner) => $inner
-                ->where('description', 'like', "%{$search}%")
-                ->orWhere('user_name', 'like', "%{$search}%")
-                ->orWhere('subject_label', 'like', "%{$search}%")))
             ->latest('created_at')
             ->latest('id');
 
         if ($request->query('format') === 'csv') {
             $rows = $query->limit(5000)->get();
-            $this->logActivity('exported', description: "Exportó la bitácora ({$rows->count()} registros)");
-
             return $this->csvDownload(
                 'bitacora-'.now()->format('Y-m-d').'.csv',
                 ['Fecha', 'Usuario', 'Acción', 'Descripción', 'Sobre'],

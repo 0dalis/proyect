@@ -160,16 +160,10 @@ class authController extends Controller{
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
 
-        // Mientras elige plan la empresa aún no tiene base de datos ni bitácora
-        if ($user->company->status !== CompanyStatus::Onboarding) {
-            $this->logActivity('login', description: 'Inició sesión en el panel web', actor: $user);
-        }
-
         return response()->json(['user' => new CurrentUserResource($user)]);
     }
 
     public function logout(Request $request){
-        $this->logActivity('logout', description: 'Cerró sesión');
         $token = $request->user()->currentAccessToken();
 
         if ($token instanceof PersonalAccessToken) {

@@ -9,7 +9,6 @@
 
 <form
   [formGroup]="filtersForm"
-  (ngSubmit)="loadEntries()"
   class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
 >
   <div class="flex gap-1 rounded-xl bg-neutral-100 p-1 dark:bg-neutral-800">
@@ -49,7 +48,7 @@
     ></i>
     <input
       class="field !py-1 !pl-8"
-      placeholder="Buscar en descripción, usuario o empleado"
+      placeholder="Buscar en esta página"
       formControlName="search"
       aria-label="Buscar"
     />
@@ -60,7 +59,7 @@
 
 <section *ngIf="!loading" class="card">
   <p class="mb-2 text-sm text-neutral-500">{{ total }} registro(s)</p>
-  <app-activity-timeline [entries]="entries" [actions]="actions" [linkEmployees]="true"></app-activity-timeline>
+  <app-activity-timeline [entries]="visibleEntries" [actions]="actions" [linkEmployees]="true"></app-activity-timeline>
 
   <app-paginator
     class="mt-4 block"

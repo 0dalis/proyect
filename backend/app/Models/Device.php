@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use App\Traits\Auditable;
 use App\Traits\BelongsToCompany;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Device extends Model{
-    use Auditable, BelongsToCompany;
+    // Sin Auditable: se crea y borra en cada inicio/cierre de sesión de la app; el panel registra desbloquear/bloquear
+    use BelongsToCompany;
 
     protected $connection = 'tenant';
     protected $table = 'devices';

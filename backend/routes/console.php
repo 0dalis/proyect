@@ -66,6 +66,9 @@ Schedule::command('accounts:prune-unverified')->daily();
 // Diario a la 1:00: borra las fotos de checada más antiguas de lo que guarda el plan (Básico/Plus 4 meses, Premium 1 año)
 Schedule::command('attendance:prune-photos')->dailyAt('01:00');
 
+// Día 1 de cada mes a la 1:30: la bitácora de más de 12 meses (Premium 24) pasa a un CSV por empresa y se borra de la tabla
+Schedule::command('activity:archive')->monthlyOn(1, '01:30')->withoutOverlapping();
+
 // Cada hora: borrado definitivo de las empresas 30 días después de su solicitud de baja
 Schedule::command('companies:purge-deleted')->hourly();
 

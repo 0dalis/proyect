@@ -12,7 +12,6 @@ export interface ActivityFilters extends QueryParams {
   user_id?: number | null;
   employee_id?: number | null;
   scope?: 'all' | 'general' | 'employees';
-  search?: string;
   page?: number;
   per_page?: number;
 }

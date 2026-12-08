@@ -45,6 +45,7 @@ class deviceController extends Controller{
      */
     public function approve(Device $device): JsonResponse{
         $device->forceFill(['approved_at' => now(), 'revoked_at' => null])->save();
+        $this->logActivity('access_changed', $device, 'Desbloqueó el celular '.$this->activityLabel($device));
 
         return response()->json($device);
     }
@@ -58,6 +59,7 @@ class deviceController extends Controller{
         }
 
         $device->forceFill(['revoked_at' => now(), 'token_id' => null])->save();
+        $this->logActivity('access_changed', $device, 'Bloqueó el celular '.$this->activityLabel($device));
 
         return response()->json($device);
     }

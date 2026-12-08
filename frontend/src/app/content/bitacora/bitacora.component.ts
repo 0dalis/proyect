@@ -80,7 +80,17 @@ export class BitacoraComponent implements OnInit {
 
   get filters(): ActivityFilters {
     // getRawValue lee cada control: el valor del grupo aún no se actualiza en valueChanges del hijo
-    return this.filtersForm.getRawValue() as ActivityFilters;
+    const { search, ...filters } = this.filtersForm.getRawValue();
+    return filters as ActivityFilters;
+  }
+
+  /** Buscador tipo DataTables: filtra en el navegador solo la página cargada, sin consultar al servidor. */
+  get visibleEntries(): ActivityLogEntry[] {
+    const term = (this.filtersForm.get('search')!.value ?? '').trim().toLowerCase();
+    if (!term) return this.entries;
+    return this.entries.filter((e) =>
+      [e.description, e.user_name, e.subject_label].some((v) => v?.toLowerCase().includes(term)),
+    );
   }
 
   loadEntries(page = 1): void {

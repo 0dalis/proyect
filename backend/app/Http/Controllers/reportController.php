@@ -45,8 +45,6 @@ class reportController extends Controller{
         ]);
 
         if ($request->query('format') === 'csv') {
-            $this->logActivity('exported', description: "Exportó el reporte de asistencia del {$from->format('d/m/Y')} al {$to->format('d/m/Y')}");
-
             return $this->csvDownload(
                 "asistencia-{$from->toDateString()}-{$to->toDateString()}.csv",
                 ['No.', 'Empleado', 'Área', ...array_values(self::SUMMARY_METRICS)],

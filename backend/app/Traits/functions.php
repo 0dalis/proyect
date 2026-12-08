@@ -1286,7 +1286,7 @@ trait functions{
             ->reject(fn (PersonalAccessToken $token) => $this->appSessionIsIdle($token))
             ->modelKeys();
         [$active, $idle] = $others->partition(fn (Device $device) => in_array($device->token_id, $activeTokens, true));
-        $idle->each(fn (Device $device) => $this->closeAppSession($device, 'Sesión cerrada por inactividad en el celular'));
+        $idle->each(fn (Device $device) => $this->closeAppSession($device));
 
         $others = $active
             ->sortBy(fn (Device $device) => $device->last_used_at ?? $device->created_at)
@@ -1307,7 +1307,7 @@ trait functions{
 
             // Se cierran los más antiguos hasta dejar lugar para este
             foreach ($others->take($others->count() - $maxDevices + 1) as $oldest) {
-                $this->closeAppSession($oldest, 'Sesión cerrada al entrar en otro celular');
+                $this->closeAppSession($oldest);
             }
         }
 
@@ -1335,8 +1335,6 @@ trait functions{
             'last_used_at' => now(),
         ])->save();
 
-        $this->logActivity('device_login', $device, 'Inició sesión en el celular '.($device->name ?? $device->device_identifier), actor: $user);
-
         return $token->plainTextToken;
     }
 
@@ -1349,12 +1347,11 @@ trait functions{
     }
 
     /** Cierra la sesión de un celular: borra su token y el registro del celular. */
-    public function closeAppSession(Device $device, string $description = 'Cerró sesión en el celular'): void{
+    public function closeAppSession(Device $device): void{
         if ($device->token_id) {
             PersonalAccessToken::query()->whereKey($device->token_id)->delete();
         }
 
-        $this->logActivity('device_logout', $device, $description.' '.($device->name ?? $device->device_identifier));
         $device->delete();
     }
 

@@ -87,7 +87,7 @@ class EmployeeProfileTest extends TestCase
         $this->assertSame(1, $september['late']);
     }
 
-    public function test_report_pdf_is_downloaded_and_logged(): void
+    public function test_report_pdf_is_downloaded_without_logging_it(): void
     {
         $owner = $this->ownerOf($this->company);
 
@@ -97,9 +97,7 @@ class EmployeeProfileTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
 
         app(TenantManager::class)->connect($this->company);
-        $log = ActivityLog::query()->where('action', 'downloaded')->firstOrFail();
-        $this->assertSame($this->employee->id, $log->employee_id);
-        $this->assertSame($owner->id, $log->user_id);
+        $this->assertFalse(ActivityLog::query()->where('action', 'downloaded')->exists());
     }
 
     public function test_report_prints_the_calendar_capture_at_the_end(): void
@@ -141,13 +139,12 @@ class EmployeeProfileTest extends TestCase
     {
         $owner = $this->ownerOf($this->company);
 
-        $this->as($owner)
+        $response = $this->as($owner)
             ->post("/api/employees/{$this->employee->getRouteKey()}/report.pdf", ['period' => 'week', 'date' => '2026-09-10'])
             ->assertOk();
 
-        app(TenantManager::class)->connect($this->company);
-        $log = ActivityLog::query()->where('action', 'downloaded')->firstOrFail();
-        $this->assertStringContainsString('07/09/2026 – 13/09/2026', $log->description);
+        // La semana del 10/09/2026 empieza el lunes 07/09
+        $this->assertStringContainsString('2026-09-07.pdf', $response->headers->get('content-disposition'));
     }
 
     public function test_detail_includes_the_linked_user(): void

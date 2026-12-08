@@ -161,9 +161,6 @@ class ScheduledReportTest extends TestCase
         $report = ScheduledReport::query()->findOrFail($id);
         $this->assertSame('sent', $report->last_status);
         $this->assertSame('2026-10-05 06:00', $report->next_run_at->setTimezone('America/Mexico_City')->format('Y-m-d H:i'));
-
-        app(TenantManager::class)->connect($this->company);
-        $this->assertTrue(ActivityLog::query()->where('description', 'like', 'Envío automático del reporte programado%')->exists());
     }
 
     public function test_send_now_can_skip_the_next_automatic_one_and_test_goes_only_to_the_requester(): void
@@ -183,6 +180,11 @@ class ScheduledReportTest extends TestCase
 
         $this->as($owner)->postJson("/api/reports/scheduled/{$id}/test")->assertStatus(202);
         Mail::assertSent(mailReporteProgramado::class, fn ($mail) => $mail->object->test && $mail->hasTo($owner->email) && ! $mail->hasTo('contador@despacho.mx'));
+
+        // Solo el envío manual queda en la bitácora; el automático y la prueba no
+        app(TenantManager::class)->connect($this->company);
+        $this->assertSame(1, ActivityLog::query()->where('action', 'exported')->count());
+        $this->assertTrue(ActivityLog::query()->where('description', 'like', 'Envió manualmente el reporte programado%')->where('user_id', $owner->id)->exists());
     }
 
     public function test_changing_recipients_is_logged(): void

@@ -196,12 +196,6 @@ class attendanceController extends Controller{
             'reviewed_at' => now(),
         ])->save();
 
-        $this->logActivity('justified', $justification, sprintf(
-            'Justificó la falta de %s del %s',
-            $employee->fullName(),
-            Carbon::parse($data['date'])->format('d/m/Y'),
-        ).$this->reasonSuffix($data), employeeId: $employee->id);
-
         return response()->json(['id' => $justification->id], 201);
     }
 

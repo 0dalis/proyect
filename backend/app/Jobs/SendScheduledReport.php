@@ -7,8 +7,8 @@ use App\Mail\notificacion\mailReporteProgramado;
 use App\Models\ScheduledReport;
 use App\Models\User;
 use App\Support\ScheduledReportBuilder;
-use App\Tenancy\TenantManager;
 use App\Traits\functions;
+use App\Tenancy\TenantManager;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Carbon;
@@ -71,12 +71,14 @@ class SendScheduledReport implements ShouldQueue
                 'file' => $file,
             ]));
 
-            $kind = ['auto' => 'automático', 'manual' => 'manual', 'test' => 'de prueba'][$this->mode];
-            $this->logActivity('exported', description: sprintf(
-                'Envío %s del reporte programado «%s» (%s al %s, %s) a %s',
-                $kind, $report->name, $file['from']->format('d/m/Y'), $file['to']->format('d/m/Y'),
-                strtoupper($report->format === 'pdf' ? 'pdf' : 'excel'), implode(', ', $recipients),
-            ), actor: $user);
+            // Solo el envío que alguien pidió fuera del calendario; el automático y la prueba no se registran
+            if ($this->mode === 'manual') {
+                $this->logActivity('exported', description: sprintf(
+                    'Envió manualmente el reporte programado «%s» (%s al %s, %s) a %s',
+                    $report->name, $file['from']->format('d/m/Y'), $file['to']->format('d/m/Y'),
+                    strtoupper($report->format === 'pdf' ? 'pdf' : 'excel'), implode(', ', $recipients),
+                ), actor: $user);
+            }
         });
 
         if ($this->mode !== 'test') {

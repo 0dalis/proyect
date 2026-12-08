@@ -232,8 +232,6 @@ class employeeController extends Controller{
             $employee->issueBadge();
         }
 
-        $this->logActivity('downloaded', $employee, "Descargó la credencial de {$employee->fullName()}");
-
         return app(BadgeSheets::class)->pdf([$employee->load('area', 'office')], app(TenantManager::class)->currentOrFail(), $request->query('orientation'))
             ->download("credencial-{$employee->employee_code}.pdf");
     }
@@ -248,8 +246,6 @@ class employeeController extends Controller{
             'back' => ['required', 'string', 'max:4000000'],
             'orientation' => ['nullable', 'string'],
         ]);
-
-        $this->logActivity('downloaded', $employee, "Descargó la credencial de {$employee->fullName()}");
 
         // Hoja Carta: frente y reverso unidos en una pieza para recortar y doblar
         return Pdf::loadView('pdf.badge-capture', [
@@ -278,8 +274,6 @@ class employeeController extends Controller{
             'user_id' => $request->user()->id,
         ], now()->addHour());
         GenerateBadgeSheets::dispatch($company->id, $token, $ids, BadgeSheets::orientation($data['orientation'] ?? null));
-
-        $this->logActivity('downloaded', description: 'Descargó '.count($ids).' credenciales para imprimir');
 
         return response()->json(['token' => $token, 'count' => count($ids)], 202);
     }

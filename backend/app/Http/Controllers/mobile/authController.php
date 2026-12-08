@@ -58,7 +58,6 @@ class authController extends Controller{
         $token = $this->openAppSession($user, $data, (bool) ($data['replace_oldest'] ?? false));
 
         $user->forceFill(['last_login_at' => now()])->save();
-        $this->logActivity('login', description: 'Inició sesión en la app', actor: $user);
 
         return response()->json(['user' => new CurrentUserResource($user), 'token' => $token]);
     }
@@ -67,7 +66,6 @@ class authController extends Controller{
      * Cierra la sesión de este celular y libera su lugar (máximo 2 por usuario).
      */
     public function logout(Request $request): JsonResponse{
-        $this->logActivity('logout', description: 'Cerró sesión');
         $token = $request->user()->currentAccessToken();
 
         if ($token instanceof PersonalAccessToken) {

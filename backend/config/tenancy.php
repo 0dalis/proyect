@@ -27,6 +27,13 @@ return [
     // peticiones que ya estaban en curso antes de empezar a copiar.
     'move_grace_seconds' => (int) env('TENANT_MOVE_GRACE_SECONDS', 5),
 
+    // Meses de bitácora en la tabla por nivel de base; lo anterior pasa a CSV (activity:archive)
+    'activity_retention_months' => [
+        'basic' => 12,
+        'plus' => 12,
+        'premium' => 24,
+    ],
+
     // Checadas repetidas dentro de este lapso se ignoran
     'duplicate_punch_minutes' => 5,
 
