@@ -22,8 +22,8 @@ class RegistrationTest extends TestCase
             'company_name' => 'Mi Empresa',
             'name' => 'Laura Dueña',
             'email' => $email,
-            'password' => 'secreto123',
-            'password_confirmation' => 'secreto123',
+            'password' => 'Secreto#123',
+            'password_confirmation' => 'Secreto#123',
             'accept_terms' => true,
         ])->assertCreated();
     }
@@ -34,6 +34,18 @@ class RegistrationTest extends TestCase
             'id' => $user->id,
             'hash' => sha1($user->email),
         ], absolute: false);
+    }
+
+    public function test_registration_requires_a_strong_password(): void
+    {
+        $data = ['company_name' => 'Mi Empresa', 'name' => 'Laura Dueña', 'email' => 'dueno@empresa.test', 'accept_terms' => true];
+
+        foreach (['secreto123' => 'mayúsculas y minúsculas', 'Secreto123' => 'símbolo', 'Secreto#abc' => 'número', 'Se#1' => 'al menos 8', 'Aa#1'.str_repeat('x', 61) => 'más de 64'] as $password => $error) {
+            $this->postJson('/api/auth/register', $data + ['password' => $password, 'password_confirmation' => $password])
+                ->assertUnprocessable()
+                ->assertJsonPath('errors.password', fn (array $messages) => str_contains(implode(' ', $messages), $error));
+        }
+        $this->assertDatabaseMissing('users', ['email' => 'dueno@empresa.test'], 'central');
     }
 
     public function test_registration_leaves_company_pending_and_sends_verification_email(): void
@@ -57,7 +69,7 @@ class RegistrationTest extends TestCase
         Mail::fake();
         $this->register();
 
-        $this->fromPanel()->postJson('/api/auth/login', ['email' => 'dueno@empresa.test', 'password' => 'secreto123', 'client' => 'web'])
+        $this->fromPanel()->postJson('/api/auth/login', ['email' => 'dueno@empresa.test', 'password' => 'Secreto#123', 'client' => 'web'])
             ->assertForbidden()
             ->assertJsonPath('code', 'email_not_verified');
     }
@@ -78,7 +90,7 @@ class RegistrationTest extends TestCase
         setPermissionsTeamId($company->id);
         $this->assertTrue($owner->refresh()->hasRole('owner'));
 
-        $this->fromPanel()->postJson('/api/auth/login', ['email' => 'dueno@empresa.test', 'password' => 'secreto123', 'client' => 'web'])
+        $this->fromPanel()->postJson('/api/auth/login', ['email' => 'dueno@empresa.test', 'password' => 'Secreto#123', 'client' => 'web'])
             ->assertOk()
             ->assertJsonPath('user.role', 'owner')
             ->assertJsonPath('user.company.onboarding', true)

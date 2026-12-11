@@ -2,6 +2,7 @@ import { NgIf } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { PasswordRulesComponent, strongPassword } from '../content/shippets/password-rules/password-rules.component';
 import { RecaptchaNoticeComponent } from '../content/shippets/recaptcha-notice/recaptcha-notice.component';
 import { ThemeToggleComponent } from '../content/shippets/theme-toggle/theme-toggle.component';
 import { AuthService } from '../services/auth.service';
@@ -18,11 +19,12 @@ function sameAsPassword(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-restablecer-contrasena',
   standalone: true,
-  imports: [NgIf, ReactiveFormsModule, RouterLink, ThemeToggleComponent, RecaptchaNoticeComponent],
+  imports: [NgIf, ReactiveFormsModule, RouterLink, ThemeToggleComponent, RecaptchaNoticeComponent, PasswordRulesComponent],
   templateUrl: './restablecer-contrasena.component.html',
   host: { class: 'grid min-h-screen place-items-center px-4 py-10' },
 })
 export class RestablecerContrasenaComponent implements OnInit {
+  showPassword = false;
   form: FormGroup;
   token = '';
   email = '';
@@ -40,7 +42,7 @@ export class RestablecerContrasenaComponent implements OnInit {
     this.form = this.fb.nonNullable.group(
       {
         // Mínimo 8 caracteres, con letras y números
-        password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[a-zA-Z])(?=.*\d).+$/)]],
+        password: ['', [Validators.required, strongPassword]],
         password_confirmation: ['', Validators.required],
       },
       { validators: sameAsPassword },
@@ -65,8 +67,7 @@ export class RestablecerContrasenaComponent implements OnInit {
   getErrorMessage(field: string): string {
     const control = this.form.get(field);
     if (control?.hasError('required')) return 'Este campo es obligatorio.';
-    if (control?.hasError('minlength')) return 'Mínimo 8 caracteres.';
-    if (control?.hasError('pattern')) return 'Usa letras y números.';
+    if (control?.hasError('weakPassword')) return 'Aún no cumple los requisitos.';
     if (field === 'password_confirmation' && this.form.hasError('mismatch')) return 'Las contraseñas no coinciden.';
     return '';
   }

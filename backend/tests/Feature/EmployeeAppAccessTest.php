@@ -166,11 +166,11 @@ class EmployeeAppAccessTest extends TestCase
             'password' => $temporary, 'password_confirmation' => $temporary, 'pin' => '246810', 'pin_confirmation' => '246810',
         ])->assertUnprocessable()->assertJsonValidationErrors('password');
         $app()->postJson('/api/me/first-access', [
-            'password' => 'nueva1234', 'password_confirmation' => 'nueva1234', 'pin' => '1234', 'pin_confirmation' => '1234',
+            'password' => 'Nueva#1234', 'password_confirmation' => 'Nueva#1234', 'pin' => '1234', 'pin_confirmation' => '1234',
         ])->assertUnprocessable()->assertJsonValidationErrors('pin');
 
         $app()->postJson('/api/me/first-access', [
-            'password' => 'nueva1234', 'password_confirmation' => 'nueva1234', 'pin' => '246810', 'pin_confirmation' => '246810',
+            'password' => 'Nueva#1234', 'password_confirmation' => 'Nueva#1234', 'pin' => '246810', 'pin_confirmation' => '246810',
         ])->assertOk()->assertJsonPath('user.must_change_password', false);
 
         $app()->getJson('/api/requests')->assertOk();

@@ -125,4 +125,13 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    // Proxies que mandan el esquema y la IP real en X-Forwarded-* (Nginx, balanceador, Cloudflare):
+    // IPs separadas por coma o "*". En local, por omisión "*" por el túnel de VS Code; sin esto los
+    // assets y redirecciones salen como http://localhost:8010 y no cargan por el túnel
+    'trusted_proxies' => env('TRUSTED_PROXIES') ?: (env('APP_ENV') === 'local' ? '*' : null),
+
+    // Primer Super Admin que crea PlatformSeeder en producción (en local usa la cuenta de prueba)
+    'superadmin_email' => env('SUPERADMIN_EMAIL'),
+    'superadmin_password' => env('SUPERADMIN_PASSWORD'),
+
 ];

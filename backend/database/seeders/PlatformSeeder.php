@@ -10,7 +10,8 @@ use App\Models\SystemSetting;
 use Illuminate\Database\Seeder;
 
 /**
- * Planes, permisos, ajustes globales y super admin.
+ * Planes, permisos, ajustes globales y super admin. Es el único seeder para producción:
+ *   php artisan db:seed --class=PlatformSeeder --force
  */
 class PlatformSeeder extends Seeder
 {
@@ -19,14 +20,32 @@ class PlatformSeeder extends Seeder
         SystemSetting::put('trial_days', 14);
         (new class { use functions; })->ensurePermissionsExist();
 
-        SuperAdmin::query()->updateOrCreate(
-            ['email' => 'superadmin@asistcontrol.test'],
-            ['name' => 'Super Admin', 'password' => 'password'],
-        );
+        $this->seedSuperAdmin();
 
         foreach ($this->plans() as $order => $plan) {
             Plan::query()->updateOrCreate(['slug' => $plan['slug']], [...$plan, 'sort_order' => $order]);
         }
+    }
+
+    /**
+     * En local, la cuenta de prueba. En producción solo con SUPERADMIN_EMAIL y SUPERADMIN_PASSWORD.
+     * firstOrCreate: volver a correr el seeder no le cambia la contraseña a nadie.
+     */
+    private function seedSuperAdmin(): void
+    {
+        $email = config('app.superadmin_email');
+        $password = config('app.superadmin_password');
+
+        if (! $email || ! $password) {
+            if (app()->isProduction()) {
+                $this->command?->warn('Sin SUPERADMIN_EMAIL/SUPERADMIN_PASSWORD: no se creó ningún Super Admin.');
+
+                return;
+            }
+            [$email, $password] = ['superadmin@asistcontrol.test', 'password'];
+        }
+
+        SuperAdmin::query()->firstOrCreate(['email' => $email], ['name' => 'Super Admin', 'password' => $password]);
     }
 
     private function plans(): array

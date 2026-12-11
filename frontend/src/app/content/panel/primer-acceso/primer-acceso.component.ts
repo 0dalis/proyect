@@ -7,6 +7,7 @@ import { AuthService } from '../../../services/auth.service';
 import { DialogService } from '../../../services/dialog.service';
 import { ToastService } from '../../../services/toast.service';
 import { errorMessage } from '../../../utils/error-message';
+import { PasswordRulesComponent, strongPassword } from '../../shippets/password-rules/password-rules.component';
 
 /** La confirmación debe ser igual al campo original. */
 function matches(field: string, confirmation: string) {
@@ -30,11 +31,12 @@ function matches(field: string, confirmation: string) {
 @Component({
   selector: 'app-primer-acceso',
   standalone: true,
-  imports: [NgIf, ReactiveFormsModule],
+  imports: [NgIf, ReactiveFormsModule, PasswordRulesComponent],
   templateUrl: './primer-acceso.component.html',
   styleUrl: './primer-acceso.component.css',
 })
 export class PrimerAccesoComponent implements OnInit {
+  showPassword = false;
   form!: FormGroup;
   saving = false;
   serverErrors: Record<string, string> = {};
@@ -59,7 +61,7 @@ export class PrimerAccesoComponent implements OnInit {
     const pinValidators = this.needsPin ? [Validators.required, Validators.pattern(/^\d{6}$/)] : [];
     this.form = this.fb.group(
       {
-        password: ['', [Validators.required, Validators.minLength(8), Validators.pattern(/^(?=.*[a-zA-Z])(?=.*\d).+$/)]],
+        password: ['', [Validators.required, strongPassword]],
         password_confirmation: ['', Validators.required],
         pin: ['', pinValidators],
         pin_confirmation: ['', this.needsPin ? [Validators.required] : []],
@@ -80,8 +82,8 @@ export class PrimerAccesoComponent implements OnInit {
     const errors = this.form.get(field)?.errors;
     if (!errors) return '';
     if (errors['required']) return 'Este campo es obligatorio.';
-    if (errors['minlength']) return 'Mínimo 8 caracteres.';
-    if (errors['pattern']) return field.startsWith('pin') ? 'Deben ser 6 dígitos.' : 'Usa letras y números.';
+    if (errors['weakPassword']) return 'Aún no cumple los requisitos.';
+    if (errors['pattern']) return 'Deben ser 6 dígitos.';
     if (errors['mismatch']) return 'No coincide.';
     return '';
   }

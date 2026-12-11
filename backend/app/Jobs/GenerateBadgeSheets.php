@@ -30,7 +30,9 @@ class GenerateBadgeSheets implements ShouldQueue
         public string $token,
         public array $employeeIds,
         public string $orientation,
-    ) {}
+    ) {
+        $this->onConnection(config('queue.long'));
+    }
 
     public static function cacheKey(string $token): string
     {

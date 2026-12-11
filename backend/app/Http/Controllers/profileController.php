@@ -111,7 +111,7 @@ class profileController extends Controller{
     public function updatePassword(Request $request): JsonResponse{
         $request->validate([
             'current_password' => ['required', 'current_password:sanctum'],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers(), 'different:current_password'],
+            'password' => ['required', 'confirmed', Password::defaults(), 'different:current_password'],
         ], [
             'current_password.current_password' => 'La contraseña actual es incorrecta.',
         ]);
@@ -151,7 +151,7 @@ class profileController extends Controller{
         $employee = $user->employee();
 
         $request->validate([
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers(),
+            'password' => ['required', 'confirmed', Password::defaults(),
                 // No puede quedarse con la temporal
                 function (string $attribute, mixed $value, \Closure $fail) use ($user) {
                     if (Hash::check((string) $value, $user->password)) {

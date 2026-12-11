@@ -8,34 +8,66 @@
   </button>
 </app-page-header>
 
-<!-- KPIs -->
-<div class="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
-  <div class="card flex items-center gap-3 !py-3.5">
-    <span class="kpi-icon bg-blue-50 text-blue-600 dark:bg-blue-950 dark:text-blue-400" aria-hidden="true"><i class="bi bi-send"></i></span>
-    <div>
-      <div class="text-xl leading-tight font-semibold tabular-nums">{{ sentThisMonth }}</div>
-      <div class="text-xs text-neutral-500">Enviados este mes</div>
+<!-- KPIs en una sola cinta: dato a la izquierda, su indicador a la derecha (igual que el Inicio) -->
+<div class="card mb-5 grid grid-cols-1 !p-0 sm:grid-cols-3 sm:divide-x sm:divide-neutral-100 dark:sm:divide-neutral-800">
+  <div class="flex min-w-0 items-center justify-between gap-3 px-5 py-4">
+    <div class="min-w-0">
+      <div class="truncate text-xs text-neutral-500">Enviados este mes</div>
+      <div class="mt-0.5 text-2xl leading-tight font-semibold tabular-nums">{{ sentThisMonth }}</div>
     </div>
+    <!-- Sin avisos en ninguno de los dos meses no hay tendencia que mostrar -->
+    <span
+      *ngIf="sentThisMonth || sentLastMonth"
+      class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums"
+      [ngClass]="sentThisMonth >= sentLastMonth ? 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300' : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300'"
+      title="Comparado con los enviados el mes pasado"
+    >
+      <i class="bi" [ngClass]="sentThisMonth >= sentLastMonth ? 'bi-arrow-up-right' : 'bi-arrow-down-right'" aria-hidden="true"></i>
+      {{ sentThisMonth - sentLastMonth > 0 ? '+' : '' }}{{ sentThisMonth - sentLastMonth }} vs mes pasado
+    </span>
   </div>
-  <div class="card flex items-center gap-3 !py-3.5">
-    <span class="kpi-icon bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400" aria-hidden="true"><i class="bi bi-eye"></i></span>
-    <div>
-      <div class="text-xl leading-tight font-semibold tabular-nums">{{ readRate === null ? '—' : readRate + '%' }}</div>
-      <div class="flex items-center gap-1 text-xs text-neutral-500">
+
+  <div class="flex min-w-0 items-center justify-between gap-3 px-5 py-4">
+    <div class="min-w-0">
+      <div class="flex items-center gap-1 truncate text-xs text-neutral-500">
         Lectura promedio
         <app-help-tip text="De todas las personas que recibieron tus avisos, cuántas los abrieron en la app."></app-help-tip>
       </div>
+      <div class="mt-0.5 text-2xl leading-tight font-semibold tabular-nums">{{ readRate === null ? '—' : readRate + '%' }}</div>
     </div>
+    <!-- Minigráfica: lectura de los últimos avisos (sin los de las últimas 24 h) -->
+    <svg
+      *ngIf="trendPoints; else noTrend"
+      viewBox="0 0 96 32"
+      class="h-8 w-24 shrink-0 overflow-visible text-green-500"
+      role="img"
+      aria-label="Lectura de tus últimos avisos"
+    >
+      <title>Lectura de tus últimos avisos</title>
+      <polyline [attr.points]="'2,29 ' + trendPoints + ' 94,29'" class="fill-green-500/10 stroke-none" />
+      <polyline [attr.points]="trendPoints" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+    </svg>
+    <ng-template #noTrend>
+      <span *ngIf="readRate === null" class="shrink-0 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+        Sin envíos
+      </span>
+    </ng-template>
   </div>
-  <div class="card flex items-center gap-3 !py-3.5">
-    <span class="kpi-icon bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400" aria-hidden="true"><i class="bi bi-clock"></i></span>
-    <div>
-      <div class="text-xl leading-tight font-semibold tabular-nums">{{ scheduledCount }}</div>
-      <div class="flex items-center gap-1 text-xs text-neutral-500">
+
+  <div class="flex min-w-0 items-center justify-between gap-3 px-5 py-4">
+    <div class="min-w-0">
+      <div class="flex items-center gap-1 truncate text-xs text-neutral-500">
         Programados
         <app-help-tip text="Avisos con fecha de envío futura. Se envían solos a esa hora; mientras tanto nadie los ve."></app-help-tip>
       </div>
+      <div class="mt-0.5 text-2xl leading-tight font-semibold tabular-nums">{{ scheduledCount }}</div>
     </div>
+    <span
+      class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold"
+      [ngClass]="scheduledCount ? 'bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-400' : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300'"
+    >
+      <i *ngIf="scheduledCount" class="bi bi-clock" aria-hidden="true"></i> {{ scheduledCount ? 'Por enviar' : 'Sin programar' }}
+    </span>
   </div>
 </div>
 

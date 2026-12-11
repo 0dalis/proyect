@@ -105,7 +105,7 @@ class dashboardController extends Controller{
 
             return collect(self::TEAM_STATES)->map(fn ($label, string $state) => (int) ($counts[$state] ?? 0))->all();
         };
-        $person = fn (array $row) => collect($row)->only(['id', 'public_id', 'name', 'office', 'shift', 'area', 'state', 'starts_at', 'check_in', 'minutes_late', 'until'])->all();
+        $person = fn (array $row) => collect($row)->only(['id', 'public_id', 'name', 'office', 'shift', 'area', 'state', 'starts_at', 'check_in', 'minutes_late', 'until', 'in_office', 'photo_url'])->all();
 
         $rows = collect();
         if ($active->isNotEmpty()) {
@@ -175,6 +175,7 @@ class dashboardController extends Controller{
                     'check_in' => $checkIn?->recorded_at->setTimezone($now->getTimezone())->format('H:i'),
                     'minutes_late' => (int) ($checkIn?->minutes_late ?? 0),
                     'in_office' => $checkIn !== null && $checkOut === null && $checkIn->status !== AttendanceStatus::Absent,
+                    'photo_url' => $this->imageUrl('web.empleados.foto.ver', $employee->photo_path, ['employee' => $employee]),
                     'until' => $request ? ($request->ends_on ?? $request->starts_on)->toDateString() : null,
                 ];
             })->values();

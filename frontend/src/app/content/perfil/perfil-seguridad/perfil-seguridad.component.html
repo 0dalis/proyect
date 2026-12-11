@@ -42,17 +42,7 @@
         />
       </div>
     </div>
-    <ul class="mt-3 grid gap-1 text-sm">
-      <li
-        *ngFor="let rule of passwordRules()"
-        class="flex items-center gap-2"
-        [class.text-green-700]="rule.ok"
-        [class.text-neutral-500]="!rule.ok"
-      >
-        <i class="bi" [class.bi-check-circle-fill]="rule.ok" [class.bi-circle]="!rule.ok" aria-hidden="true"></i>
-        {{ rule.label }}
-      </li>
-    </ul>
+    <app-password-rules class="mt-3 block" [value]="passwordForm.value.password" [confirmation]="passwordForm.value.password_confirmation"></app-password-rules>
     <div class="mt-5 flex flex-wrap items-center justify-end gap-2">
       <label class="mr-auto flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300">
         <input type="checkbox" [checked]="showPassword" (change)="showPassword = !showPassword" />

@@ -1,4 +1,4 @@
-import { DatePipe, NgFor, NgIf } from '@angular/common';
+import { DatePipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -23,7 +23,7 @@ import { SearchOption, SearchSelectComponent } from '../shippets/search-select/s
 @Component({
   selector: 'app-avisos',
   standalone: true,
-  imports: [NgIf, NgFor, DatePipe, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent, SearchSelectComponent, HelpTipComponent, ModalComponent, PaginatorComponent, PeriodPickerComponent],
+  imports: [NgIf, NgFor, NgClass, DatePipe, ReactiveFormsModule, PageHeaderComponent, SkeletonComponent, SearchSelectComponent, HelpTipComponent, ModalComponent, PaginatorComponent, PeriodPickerComponent],
   templateUrl: './avisos.component.html',
   styleUrl: './avisos.component.css',
 })
@@ -33,9 +33,12 @@ export class AvisosComponent implements OnInit {
   isFormOpen = false;
   announcements: Announcement[] = [];
   sentThisMonth = 0;
+  sentLastMonth = 0;
   /** % de lectura de todos los avisos ya enviados; null si no hay destinatarios. */
   readRate: number | null = null;
   scheduledCount = 0;
+  /** Puntos "x,y" de la minigráfica de lectura (viewBox 96x32); vacío con menos de 2 avisos. */
+  trendPoints = '';
   page = 1;
   perPage = PAGE_SIZES[0];
   /** Por omisión, los creados en los últimos 14 días. */
@@ -140,8 +143,12 @@ export class AvisosComponent implements OnInit {
         this.page = 1;
         this.loading = false;
         this.sentThisMonth = page.stats.sent_this_month;
+        this.sentLastMonth = page.stats.sent_last_month;
         this.scheduledCount = page.stats.scheduled;
         this.readRate = page.stats.read_rate;
+        const trend = page.stats.read_trend ?? [];
+        // 0% abajo y 100% arriba, con 3px de margen para que el trazo no se corte
+        this.trendPoints = trend.length < 2 ? '' : trend.map((v, i) => `${((i / (trend.length - 1)) * 92 + 2).toFixed(1)},${(29 - (v / 100) * 26).toFixed(1)}`).join(' ');
       },
       error: (e) => {
         this.loading = false;

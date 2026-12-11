@@ -24,8 +24,8 @@ class EmailVerificationTest extends TestCase
             'company_name' => 'Ferretería Luna',
             'name' => 'Ana Luna',
             'email' => 'ana@luna.test',
-            'password' => 'secreto123',
-            'password_confirmation' => 'secreto123',
+            'password' => 'Secreto#123',
+            'password_confirmation' => 'Secreto#123',
             'accept_terms' => true,
             'recaptcha_token' => 'token-ok',
             ...$overrides,
@@ -131,7 +131,7 @@ class EmailVerificationTest extends TestCase
 
         $this->postJson('/api/auth/register', [
             'company_name' => 'Bot SA', 'name' => 'Bot', 'email' => 'bot@bot.test',
-            'password' => 'secreto123', 'password_confirmation' => 'secreto123', 'accept_terms' => true,
+            'password' => 'Secreto#123', 'password_confirmation' => 'Secreto#123', 'accept_terms' => true,
             'recaptcha_token' => 'x',
         ])->assertUnprocessable()->assertJsonValidationErrors('recaptcha_token');
 

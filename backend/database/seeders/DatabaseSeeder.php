@@ -8,10 +8,9 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([
-            PlatformSeeder::class,
-            DemoCompanySeeder::class,
-            DemoHistorySeeder::class,
-        ]);
+        // En producción nunca se crean empresas ni cuentas demo
+        $this->call(app()->isProduction()
+            ? [PlatformSeeder::class]
+            : [PlatformSeeder::class, DemoCompanySeeder::class, DemoHistorySeeder::class]);
     }
 }

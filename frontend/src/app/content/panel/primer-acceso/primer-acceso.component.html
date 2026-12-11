@@ -19,25 +19,47 @@
     <div class="grid gap-x-4 sm:grid-cols-2">
       <div class="mb-4">
         <label class="label" for="fa-password">Nueva contraseña</label>
-        <input id="fa-password" type="password" autocomplete="new-password" class="field" [class.invalid]="isFieldInvalid('password')" formControlName="password" />
+        <div class="relative">
+          <input id="fa-password" [type]="showPassword ? 'text' : 'password'" autocomplete="new-password" class="field !pr-10" [class.invalid]="isFieldInvalid('password')" formControlName="password" />
+          <button
+              type="button"
+              class="absolute inset-y-0 right-0 grid w-10 cursor-pointer place-items-center text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+              [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="showPassword"
+              (click)="showPassword = !showPassword"
+            >
+              <i class="bi" [class]="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+            </button>
+        </div>
         <p *ngIf="isFieldInvalid('password')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('password') }}</p>
       </div>
       <div class="mb-4">
         <label class="label" for="fa-password-confirmation">Confírmala</label>
-        <input
-          id="fa-password-confirmation"
-          type="password"
-          autocomplete="new-password"
-          class="field"
-          [class.invalid]="isFieldInvalid('password_confirmation')"
-          formControlName="password_confirmation"
-        />
+        <div class="relative">
+          <input
+            id="fa-password-confirmation"
+            [type]="showPassword ? 'text' : 'password'"
+            autocomplete="new-password"
+            class="field !pr-10"
+            [class.invalid]="isFieldInvalid('password_confirmation')"
+            formControlName="password_confirmation"
+          />
+          <button
+              type="button"
+              class="absolute inset-y-0 right-0 grid w-10 cursor-pointer place-items-center text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+              [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="showPassword"
+              (click)="showPassword = !showPassword"
+            >
+              <i class="bi" [class]="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+            </button>
+        </div>
         <p *ngIf="isFieldInvalid('password_confirmation')" class="mt-1 text-xs text-red-600">
           {{ getErrorMessage('password_confirmation') }}
         </p>
       </div>
     </div>
-    <p class="-mt-2 mb-4 text-xs text-neutral-500">Mínimo 8 caracteres, con letras y números.</p>
+    <app-password-rules class="-mt-2 mb-4 block" [value]="form.value.password" [confirmation]="form.value.password_confirmation"></app-password-rules>
 
     <ng-container *ngIf="needsPin">
       <div class="grid gap-x-4 sm:grid-cols-2">

@@ -81,6 +81,9 @@ export interface TeamPerson {
   check_in: string | null;
   minutes_late: number;
   until: string | null;
+  /** Checó entrada y aún no checa salida. */
+  in_office: boolean;
+  photo_url: string | null;
 }
 
 export interface TeamGroup {

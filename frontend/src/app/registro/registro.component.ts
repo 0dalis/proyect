@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { PasswordRulesComponent, strongPassword } from '../content/shippets/password-rules/password-rules.component';
 import { RecaptchaNoticeComponent } from '../content/shippets/recaptcha-notice/recaptcha-notice.component';
 import { AuthService } from '../services/auth.service';
 import { RecaptchaService } from '../services/recaptcha.service';
@@ -12,7 +13,7 @@ import { errorMessage } from '../utils/error-message';
 @Component({
   selector: 'app-registro',
   standalone: true,
-  imports: [NgIf, ReactiveFormsModule, RouterLink, RecaptchaNoticeComponent],
+  imports: [NgIf, ReactiveFormsModule, RouterLink, RecaptchaNoticeComponent, PasswordRulesComponent],
   templateUrl: './registro.component.html',
 })
 export class RegistroComponent implements OnInit {
@@ -37,7 +38,7 @@ export class RegistroComponent implements OnInit {
       company_name: ['', Validators.required],
       name: ['', Validators.required],
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      password: ['', [Validators.required, strongPassword]],
       password_confirmation: ['', Validators.required],
       accept_terms: [false, Validators.requiredTrue],
       website: [''], // honeypot
@@ -58,7 +59,7 @@ export class RegistroComponent implements OnInit {
     const control = this.form.get(field);
     if (control?.hasError('required')) return 'Este campo es obligatorio.';
     if (control?.hasError('email')) return 'Escribe un correo válido.';
-    if (control?.hasError('minlength')) return 'Mínimo 8 caracteres.';
+    if (control?.hasError('weakPassword')) return 'Aún no cumple los requisitos.';
     return this.serverErrors[field]?.[0] ?? '';
   }
 

@@ -61,9 +61,21 @@
         </div>
         <div>
           <label class="label" for="password_confirmation">Confírmala</label>
-          <input id="password_confirmation" [type]="showPassword ? 'text' : 'password'" class="field" formControlName="password_confirmation" autocomplete="new-password" [class.invalid]="isFieldInvalid('password_confirmation')" />
+          <div class="relative">
+            <input id="password_confirmation" [type]="showPassword ? 'text' : 'password'" class="field !pr-10" formControlName="password_confirmation" autocomplete="new-password" [class.invalid]="isFieldInvalid('password_confirmation')" />
+            <button
+              type="button"
+              class="absolute inset-y-0 right-0 grid w-10 cursor-pointer place-items-center text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+              [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="showPassword"
+              (click)="showPassword = !showPassword"
+            >
+              <i class="bi" [class]="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+            </button>
+          </div>
           <p *ngIf="isFieldInvalid('password_confirmation')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('password_confirmation') }}</p>
         </div>
+        <app-password-rules class="col-span-2" [value]="form.value.password" [confirmation]="form.value.password_confirmation"></app-password-rules>
       </div>
       <!-- Honeypot: fuera de la pantalla (no display:none, que algunos bots se saltan). Si llega lleno, el servidor finge éxito. -->
       <div class="absolute -left-[9999px] size-px overflow-hidden" aria-hidden="true">

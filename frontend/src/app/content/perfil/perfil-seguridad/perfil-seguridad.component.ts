@@ -1,4 +1,4 @@
-import { NgFor, NgIf } from '@angular/common';
+import { NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,12 +8,13 @@ import { PerfilService } from '../../../services/perfil.service';
 import { ToastService } from '../../../services/toast.service';
 import { errorMessage } from '../../../utils/error-message';
 import { ModalComponent } from '../../shippets/modal/modal.component';
+import { PasswordRulesComponent, strongPassword } from '../../shippets/password-rules/password-rules.component';
 
 /** Contraseña, PIN de 6 dígitos (si es empleado) y "Cerrar las demás sesiones". */
 @Component({
   selector: 'app-perfil-seguridad',
   standalone: true,
-  imports: [NgIf, NgFor, ReactiveFormsModule, ModalComponent],
+  imports: [NgIf, ReactiveFormsModule, ModalComponent, PasswordRulesComponent],
   templateUrl: './perfil-seguridad.component.html',
   styleUrl: '../perfil-seccion.css',
 })
@@ -40,7 +41,7 @@ export class PerfilSeguridadComponent {
   ) {
     this.passwordForm = this.fb.group({
       current_password: ['', Validators.required],
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      password: ['', [Validators.required, strongPassword]],
       password_confirmation: ['', Validators.required],
     });
     this.pinForm = this.fb.group({
@@ -51,18 +52,9 @@ export class PerfilSeguridadComponent {
     this.sessionsForm = this.fb.group({ current_password: ['', Validators.required] });
   }
 
-  /** Mismas reglas que el backend: 8+ caracteres, letras y números. */
-  passwordRules(): { label: string; ok: boolean }[] {
-    const value: string = this.passwordForm.value.password ?? '';
-    return [
-      { label: 'Al menos 8 caracteres', ok: value.length >= 8 },
-      { label: 'Letras y números', ok: /[a-zA-Z]/.test(value) && /\d/.test(value) },
-      { label: 'Las dos coinciden', ok: !!value && value === this.passwordForm.value.password_confirmation },
-    ];
-  }
-
   canSavePassword(): boolean {
-    return this.passwordForm.valid && this.passwordRules().every((rule) => rule.ok) && !this.savingPassword;
+    const v = this.passwordForm.value;
+    return this.passwordForm.valid && v.password === v.password_confirmation && !this.savingPassword;
   }
 
   canSavePin(): boolean {
@@ -159,6 +151,7 @@ export class PerfilSeguridadComponent {
     const control = form.get(field);
     if (!control?.errors) return '';
     if (control.hasError('required')) return 'Este campo es requerido';
+    if (control.hasError('weakPassword')) return 'Aún no cumple los requisitos.';
     if (control.hasError('minlength')) return `Mínimo ${control.errors['minlength'].requiredLength} caracteres`;
     if (control.hasError('pattern')) return 'Deben ser 6 dígitos';
     if (control.hasError('server')) return control.errors['server'];

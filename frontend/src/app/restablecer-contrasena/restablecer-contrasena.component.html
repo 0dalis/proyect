@@ -26,15 +26,37 @@
     <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4">
       <div>
         <label class="label" for="reset-password">Contraseña nueva</label>
-        <input id="reset-password" type="password" class="field" formControlName="password" autocomplete="new-password" [class.invalid]="isFieldInvalid('password')" />
+        <div class="relative">
+          <input id="reset-password" [type]="showPassword ? 'text' : 'password'" class="field !pr-10" formControlName="password" autocomplete="new-password" [class.invalid]="isFieldInvalid('password')" />
+          <button
+              type="button"
+              class="absolute inset-y-0 right-0 grid w-10 cursor-pointer place-items-center text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+              [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="showPassword"
+              (click)="showPassword = !showPassword"
+            >
+              <i class="bi" [class]="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+            </button>
+        </div>
         <p *ngIf="isFieldInvalid('password')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('password') }}</p>
       </div>
       <div>
         <label class="label" for="reset-confirmation">Confírmala</label>
-        <input id="reset-confirmation" type="password" class="field" formControlName="password_confirmation" autocomplete="new-password" [class.invalid]="isFieldInvalid('password_confirmation')" />
+        <div class="relative">
+          <input id="reset-confirmation" [type]="showPassword ? 'text' : 'password'" class="field !pr-10" formControlName="password_confirmation" autocomplete="new-password" [class.invalid]="isFieldInvalid('password_confirmation')" />
+          <button
+              type="button"
+              class="absolute inset-y-0 right-0 grid w-10 cursor-pointer place-items-center text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+              [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.aria-pressed]="showPassword"
+              (click)="showPassword = !showPassword"
+            >
+              <i class="bi" [class]="showPassword ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true"></i>
+            </button>
+        </div>
         <p *ngIf="isFieldInvalid('password_confirmation')" class="mt-1 text-xs text-red-600">{{ getErrorMessage('password_confirmation') }}</p>
       </div>
-      <p class="-mt-2 text-xs text-neutral-500">Mínimo 8 caracteres, con letras y números.</p>
+      <app-password-rules class="-mt-2 block" [value]="form.value.password" [confirmation]="form.value.password_confirmation"></app-password-rules>
       <button class="btn btn-primary w-full !py-2.5" type="submit" [disabled]="form.invalid || saving">
         {{ saving ? 'Guardando…' : 'Guardar contraseña' }}
       </button>

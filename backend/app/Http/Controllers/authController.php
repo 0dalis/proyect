@@ -39,7 +39,7 @@ class authController extends Controller{
             'company_name' => ['required', 'string', 'max:120'],
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+            'password' => ['required', 'confirmed', Password::defaults()],
             'accept_terms' => ['accepted'],
             'recaptcha_token' => [new Recaptcha('register')],
         ]);

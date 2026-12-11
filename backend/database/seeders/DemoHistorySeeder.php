@@ -39,6 +39,10 @@ class DemoHistorySeeder extends Seeder
 
     public function run(TenantManager $tenants): void
     {
+        // Cuentas con contraseña "password" y PIN 123456: jamás en producción
+        if (app()->isProduction()) {
+            throw new \RuntimeException('Este seeder es solo para desarrollo.');
+        }
         $activateCompany = $registerAttendance = (new class { use functions; });
         mt_srand(2026);
 

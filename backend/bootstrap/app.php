@@ -26,11 +26,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // móvil y el kiosko siguen usando tokens.
         $middleware->statefulApi();
         $middleware->append(\App\Http\Middleware\AddContentLength::class);
-        // Solo en local: el túnel de VS Code manda el host real en X-Forwarded-*; sin esto los
-        // assets y redirecciones salen como http://localhost:8010 y no cargan por el túnel
-        if (env('APP_ENV') === 'local') {
-            $middleware->trustProxies(at: '*');
-        }
+        // Proxies de confianza: los fija AppServiceProvider con config('app.trusted_proxies'),
+        // porque aquí env() no lee el .env cuando la config está cacheada
         $middleware->appendToGroup('api', SecurityHeaders::class);
 
         // Stripe firma sus webhooks (STRIPE_WEBHOOK_SECRET); no traen token CSRF

@@ -36,7 +36,7 @@ class passwordResetController extends Controller{
         $data = $request->validate([
             'token' => ['required', 'string'],
             'email' => ['required', 'email'],
-            'password' => ['required', 'confirmed', PasswordRule::min(8)->letters()->numbers()],
+            'password' => ['required', 'confirmed', PasswordRule::defaults()],
             'recaptcha_token' => $request->header('X-Client') === 'app' ? [] : [new Recaptcha('reset_password')],
         ]);
 

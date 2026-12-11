@@ -93,6 +93,7 @@ class DashboardAndNotificationsTest extends TestCase
         $this->approved($leave, 'leave', '2026-09-28', '2026-09-28');
 
         $response = $this->as($this->owner)->getJson('/api/dashboard')->assertOk();
+        $this->assertSame(2, collect($response->json('team.people'))->where('in_office', true)->count());
 
         $response
             ->assertJsonPath('team.total', 7)
@@ -108,6 +109,8 @@ class DashboardAndNotificationsTest extends TestCase
             ->assertJsonPath('team.counts.upcoming', 1)
             ->assertJsonPath('team.counts.rest', 1)
             ->assertJsonCount(7, 'team.people')
+            // Los avatares de "En la oficina ahora" salen de estas fichas
+            ->assertJsonPath('team.people.0.photo_url', null)
             ->assertJsonPath('team.people.1.state', 'late')
             ->assertJsonPath('team.people.1.minutes_late', 25)
             ->assertJsonPath('team.people.2.name', 'Carla Ausente')
@@ -261,11 +264,40 @@ class DashboardAndNotificationsTest extends TestCase
         $this->as($this->owner)->getJson('/api/announcements?from=2026-11-20&to=2026-11-01')->assertJsonValidationErrors('to');
         $this->as($this->owner)->getJson('/api/announcements?from=ayer')->assertJsonValidationErrors('from');
 
+        // En diciembre, los de noviembre ya cuentan como "mes pasado" (el programado ya salió el 27)
+        $this->travelTo(Carbon::parse('2026-12-05 10:00', $tz));
+        $this->as($this->owner)->getJson('/api/announcements')
+            ->assertJsonPath('stats.sent_this_month', 0)
+            ->assertJsonPath('stats.sent_last_month', 3);
+
         $this->as($this->owner)->postJson('/api/events', ['title' => 'Capacitación', 'starts_at' => '2026-12-15T09:00', 'audience_type' => 'all'])->assertCreated();
         // Por la fecha del evento, no por cuándo se creó; sin "to" entran los próximos
         $this->as($this->owner)->getJson('/api/events?from=2026-12-15&to=2026-12-15')->assertJsonCount(1, 'data');
         $this->as($this->owner)->getJson('/api/events?from=2026-11-20&to=2026-11-30')->assertJsonCount(0, 'data');
         $this->as($this->owner)->getJson('/api/events?from=2026-11-07')->assertJsonCount(1, 'data');
+    }
+
+    public function test_read_trend_shows_the_last_announcements_oldest_first_without_the_last_day(): void
+    {
+        $employees = [
+            $this->createUserFor($this->company, $this->createEmployee($this->company)),
+            $this->createUserFor($this->company, $this->createEmployee($this->company)),
+        ];
+        $post = fn (string $title) => $this->as($this->owner)->postJson('/api/announcements', ['title' => $title, 'body' => 'x', 'audience_type' => 'all'])->assertCreated()->json('id');
+
+        $this->travelTo(now()->subDays(3));
+        $both = $post('Lo leyeron los dos');
+        $this->travel(1)->days();
+        $post('Nadie lo leyó');
+        $this->travelBack();
+        $recent = $post('Recién enviado');
+        foreach ($employees as $employee) {
+            $this->as($employee, 'app')->postJson("/api/notifications/{$both}/read")->assertOk();
+            $this->as($employee, 'app')->postJson("/api/notifications/{$recent}/read")->assertOk();
+        }
+
+        // Del más viejo al más nuevo; el de hoy todavía no cuenta
+        $this->as($this->owner)->getJson('/api/announcements')->assertJsonPath('stats.read_trend', [100, 0]);
     }
 
     public function test_tapping_the_push_opens_only_my_announcement_and_marks_it_read(): void

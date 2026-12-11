@@ -15,6 +15,9 @@ return [
 
     'default' => env('QUEUE_CONNECTION', 'database'),
 
+    // Conexión de los jobs largos: redis-long si las colas van en Redis; si no, la de siempre (sync en pruebas)
+    'long' => env('QUEUE_CONNECTION', 'database') === 'redis' ? 'redis-long' : env('QUEUE_CONNECTION', 'database'),
+
     /*
     |--------------------------------------------------------------------------
     | Queue Connections
@@ -69,6 +72,17 @@ return [
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
             'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
+        // Jobs largos (mover empresa a su base: 1800 s; credenciales: 600 s). retry_after debe
+        // pasar su timeout o Redis los vuelve a entregar a otro worker mientras siguen corriendo
+        'redis-long' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => env('REDIS_QUEUE', 'default'),
+            'retry_after' => 1900,
             'block_for' => null,
             'after_commit' => false,
         ],

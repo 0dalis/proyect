@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DashboardData, TeamPerson, TeamState } from '../../../models';
 import { HelpTipComponent } from '../../shippets/help-tip/help-tip.component';
+import { initialsOf } from '../../shippets/image-upload/image-upload.component';
 import { TEAM_STATE_META, TEAM_STATE_ORDER } from '../team-states';
 
 export interface Segment {
@@ -14,6 +15,13 @@ export interface Segment {
   label: string;
   percent: number;
 }
+
+/** Tonos suaves para avatares sin foto, por posición: los vecinos nunca se repiten. */
+const AVATAR_TONES = [
+  'bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200',
+  'bg-violet-100 text-violet-700 dark:bg-violet-900 dark:text-violet-200',
+  'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-200',
+];
 
 /** Minúsculas y sin acentos, para buscar por nombre. */
 const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -50,6 +58,10 @@ export class InicioEquipoComponent implements OnChanges {
   attendancePercent: number | null = null;
   /** De las entradas de hoy, cuántas fueron con retardo. */
   latePercent: number | null = null;
+  /** Quienes están en la oficina ahora; se muestran los primeros 3 como avatares. */
+  inOffice: TeamPerson[] = [];
+  initials = initialsOf;
+  tones = AVATAR_TONES;
 
   ngOnChanges(): void {
     const team = this.data.team;
@@ -59,6 +71,7 @@ export class InicioEquipoComponent implements OnChanges {
     // Porcentaje de quienes les tocaba trabajar hoy y ya checaron
     this.attendancePercent = team.scheduled ? Math.round((team.registered / team.scheduled) * 100) : null;
     this.latePercent = team.registered ? Math.round((team.counts.late / team.registered) * 100) : null;
+    this.inOffice = team.people.filter((person) => person.in_office);
   }
 
   get scopedCount(): number {

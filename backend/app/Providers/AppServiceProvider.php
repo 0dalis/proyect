@@ -12,11 +12,13 @@ use App\Models\User;
 use App\Tenancy\TenantManager;
 use App\Traits\functions;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
@@ -39,6 +41,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Regla única para toda contraseña nueva (registro, restablecer, perfil y primer acceso)
+        Password::defaults(fn () => Password::min(8)->max(64)->mixedCase()->numbers()->symbols());
+
+        if ($proxies = config('app.trusted_proxies')) {
+            TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
+
         // La empresa (no el usuario) es el cliente de Stripe
         Cashier::useCustomerModel(Company::class);
 

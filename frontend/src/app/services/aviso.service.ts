@@ -21,6 +21,9 @@ export interface NewAnnouncement {
 /** KPIs de todos los avisos (no dependen del filtro de fechas). */
 export interface AnnouncementStats {
   sent_this_month: number;
+  sent_last_month: number;
+  /** % de lectura de los últimos avisos, del más viejo al más nuevo. */
+  read_trend: number[];
   scheduled: number;
   read_rate: number | null;
 }

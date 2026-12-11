@@ -26,7 +26,7 @@ class MoveCompanyToDedicatedDatabase implements ShouldQueue
 
     public function __construct(public int $companyId)
     {
-        $this->onQueue('tenant-moves');
+        $this->onConnection(config('queue.long'))->onQueue('tenant-moves');
     }
 
     /**

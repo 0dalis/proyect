@@ -33,8 +33,22 @@ class announcementController extends Controller{
 
         return response()->json([...$page->toArray(), 'stats' => [
             'sent_this_month' => (clone $sent)->where('created_at', '>=', now($tz)->startOfMonth()->utc())->count(),
+            // Para la tendencia contra el mes pasado
+            'sent_last_month' => (clone $sent)->whereBetween('created_at', [now($tz)->subMonthNoOverflow()->startOfMonth()->utc(), now($tz)->startOfMonth()->utc()])->count(),
             'scheduled' => Announcement::query()->where('publish_at', '>', now())->count(),
             'read_rate' => $recipients ? (int) round($totals->sum('read_count') / $recipients * 100) : null,
+            // % de lectura de los últimos 8 avisos, del más viejo al más nuevo. Sin los de las
+            // últimas 24 h: recién enviados casi nadie los ha abierto y la línea caería sin razón
+            'read_trend' => (clone $sent)
+                ->whereRaw('COALESCE(publish_at, created_at) <= ?', [now()->subDay()])
+                ->has('recipients')
+                ->withCount(['recipients', ...$readCount])
+                ->orderByRaw('COALESCE(publish_at, created_at) DESC')
+                ->limit(8)
+                ->get(['id'])
+                ->reverse()
+                ->map(fn (Announcement $a) => (int) round($a->read_count / $a->recipients_count * 100))
+                ->values(),
         ]]);
     }
 

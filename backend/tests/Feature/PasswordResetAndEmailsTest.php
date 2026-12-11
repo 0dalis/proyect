@@ -63,21 +63,21 @@ class PasswordResetAndEmailsTest extends TestCase
         $token = $this->resetToken($owner);
 
         $this->postJson('/api/auth/password/reset', [
-            'token' => 'otro', 'email' => $owner->email, 'password' => 'nueva1234', 'password_confirmation' => 'nueva1234',
+            'token' => 'otro', 'email' => $owner->email, 'password' => 'Nueva#1234', 'password_confirmation' => 'Nueva#1234',
         ])->assertUnprocessable()->assertJsonValidationErrors('email');
 
         $this->postJson('/api/auth/password/reset', [
-            'token' => $token, 'email' => $owner->email, 'password' => 'nueva1234', 'password_confirmation' => 'nueva1234',
+            'token' => $token, 'email' => $owner->email, 'password' => 'Nueva#1234', 'password_confirmation' => 'Nueva#1234',
         ])->assertOk();
 
         $owner->refresh();
-        $this->assertTrue(Hash::check('nueva1234', $owner->password));
+        $this->assertTrue(Hash::check('Nueva#1234', $owner->password));
         $this->assertFalse($owner->must_change_password);
         $this->assertSame(0, $owner->tokens()->count());
 
         // El enlace solo sirve una vez
         $this->postJson('/api/auth/password/reset', [
-            'token' => $token, 'email' => $owner->email, 'password' => 'otra12345', 'password_confirmation' => 'otra12345',
+            'token' => $token, 'email' => $owner->email, 'password' => 'Otra#12345', 'password_confirmation' => 'Otra#12345',
         ])->assertUnprocessable();
     }
 
@@ -91,7 +91,7 @@ class PasswordResetAndEmailsTest extends TestCase
         $this->travel(61)->minutes();
 
         $this->postJson('/api/auth/password/reset', [
-            'token' => $token, 'email' => $owner->email, 'password' => 'nueva1234', 'password_confirmation' => 'nueva1234',
+            'token' => $token, 'email' => $owner->email, 'password' => 'Nueva#1234', 'password_confirmation' => 'Nueva#1234',
         ])->assertUnprocessable();
         $this->assertSame(1, DB::connection('central')->table('password_reset_tokens')->count());
     }
